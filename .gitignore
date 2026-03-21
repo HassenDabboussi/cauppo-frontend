@@ -5,3 +5,7 @@ dist/
 .DS_Store
 playwright-report/
 test-results/
+playwright.config.d.ts
+playwright.config.js
+vite.config.d.ts
+vite.config.js
