@@ -1,0 +1,10 @@
+# .dockerignore for frontend
+.git
+.gitignore
+*.md
+node_modules/
+dist/
+.env*
+coverage/
+*.test.tsx
+*.test.ts

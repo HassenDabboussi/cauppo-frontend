@@ -1,19 +1,24 @@
-FROM oven/bun:1.3.10 AS build
+FROM oven/bun:1.3.11-alpine AS build
 WORKDIR /app
 
-COPY package.json bun.lock tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts playwright.config.ts biome.json components.json index.html .env.example ./
+ARG FRONTEND_BUILD_VARS
+
+COPY package.json bun.lock tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts playwright.config.ts biome.json components.json index.html ./
 COPY public ./public
 COPY src ./src
 COPY tests ./tests
 COPY e2e ./e2e
 
+RUN printf '%s\n' "$FRONTEND_BUILD_VARS" > .env.production
 RUN bun install --frozen-lockfile
 RUN bun run build
 
-FROM nginx:1.27-alpine AS runtime
+# nginxinc/nginx-unprivileged: official rootless nginx for a non-root static runtime
+# Pinned to 1.29.5-alpine3.23-slim to pick up the NGINX 1.29.5 fix for CVE-2026-1642 and avoid curl's high CVE-2026-3805 present in the non-slim Alpine tag
+FROM nginxinc/nginx-unprivileged:1.29.5-alpine3.23-slim AS runtime
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
-EXPOSE 80
+EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO- http://127.0.0.1/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO- http://127.0.0.1:8080/health || exit 1

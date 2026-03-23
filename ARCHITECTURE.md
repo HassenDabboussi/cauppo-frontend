@@ -37,7 +37,7 @@ Framework: React 19.2.4 + Vite + Bun 1.3.10
 ## 3. Directory Structure
 
 ```text
-frontend/
+.
 ├── src/
 │   ├── app/                    # Router, providers, store, auth bootstrap
 │   ├── components/
@@ -240,16 +240,20 @@ Constraints:
   - `VITE_TRACE_HEADER`
   - `VITE_PWA_NAME`
   - `VITE_PWA_SHORT_NAME`
+- Environment contract:
+  - Supported build and deployment environments: `development`, `test`, `staging`, `production`.
+  - The repository-local `.env.example` is the canonical onboarding contract for the Vite variables above. No parent-workspace or sibling-repository env file is part of this frontend contract.
+  - `VITE_PUBLIC_APP_URL` must resolve to the canonical Cauppo public domain for the target environment, for example `https://app.cauppo.com` in production.
 - Required Docker configuration:
   - Multi-stage Bun build for the SPA bundle
   - Minimal static runtime image with a `/health` endpoint
-  - Expose port `5173` in dev and container runtime port `80` behind Traefik in deployed mode
+  - Expose port `5173` in local development and container runtime port `8080` behind Traefik in deployed mode
 - Health check endpoint specification:
   - `GET /health`
   - Returns static `ok` plus build version metadata
 - Port assignment:
   - Dev server `5173`
-  - Container runtime `80` behind Traefik
+  - Container runtime `8080` behind Traefik
 
 ## 11. Service-Specific Notes
 
