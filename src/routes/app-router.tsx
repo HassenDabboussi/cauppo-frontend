@@ -1,0 +1,95 @@
+import { Navigate, createBrowserRouter } from 'react-router-dom'
+
+import { RecoverableErrorShell } from '@/components/state/error-shell'
+import { NotFoundShell } from '@/components/state/not-found-shell'
+import { LoginPage } from '@/pages/auth/login-page'
+import { RegisterPage } from '@/pages/auth/register-page'
+import { RolePickerPage } from '@/pages/auth/role-picker-page'
+import { TablePage } from '@/pages/customer/table-page'
+import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
+import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
+import { AppShell, AuthRouteShell, CustomerRouteShell, ManagerRouteShell, OwnerRouteShell } from '@/routes/route-shell'
+
+const routeErrorElement = <RecoverableErrorShell />
+
+export const appRouter = createBrowserRouter(
+  [
+    {
+      path: '/',
+      element: <AppShell />,
+      errorElement: routeErrorElement,
+      children: [
+        {
+          index: true,
+          element: <Navigate replace to='/login' />,
+          errorElement: routeErrorElement,
+        },
+        {
+          element: <AuthRouteShell />,
+          errorElement: routeErrorElement,
+          children: [
+            {
+              path: 'login',
+              element: <LoginPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'register',
+              element: <RegisterPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'role-picker',
+              element: <RolePickerPage />,
+              errorElement: routeErrorElement,
+            },
+          ],
+        },
+        {
+          element: <CustomerRouteShell />,
+          errorElement: routeErrorElement,
+          children: [
+            {
+              path: 'table/:tableId',
+              element: <TablePage />,
+              errorElement: routeErrorElement,
+            },
+          ],
+        },
+        {
+          path: 'manager',
+          element: <ManagerRouteShell />,
+          errorElement: routeErrorElement,
+          children: [
+            {
+              path: 'overview',
+              element: <ManagerOverviewPage />,
+              errorElement: routeErrorElement,
+            },
+          ],
+        },
+        {
+          path: 'owner',
+          element: <OwnerRouteShell />,
+          errorElement: routeErrorElement,
+          children: [
+            {
+              path: 'overview',
+              element: <OwnerOverviewPage />,
+              errorElement: routeErrorElement,
+            },
+          ],
+        },
+        {
+          path: '*',
+          element: <NotFoundShell />,
+        },
+      ],
+    },
+  ],
+  {
+    future: {
+      v7_relativeSplatPath: true,
+    },
+  },
+)

@@ -29,10 +29,12 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      '@/contracts': fileURLToPath(new URL('./contracts', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   server: {
+    allowedHosts: ['host.docker.internal'],
     port: 5173,
   },
   test: {

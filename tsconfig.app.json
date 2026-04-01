@@ -7,7 +7,7 @@
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
-    "ignoreDeprecations": "6.0",
+    "ignoreDeprecations": "5.0",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
@@ -18,8 +18,9 @@
     "strict": true,
     "types": ["vite/client", "vitest/globals"],
     "paths": {
+      "@/contracts/*": ["./contracts/*"],
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "tests/unit"]
+  "include": ["src", "contracts", "tests/unit"]
 }
