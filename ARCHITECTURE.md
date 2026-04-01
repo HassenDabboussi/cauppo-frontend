@@ -7,6 +7,11 @@ Framework: React 19.2.4 + Vite
 ## 1. Service Responsibility
 frontend owns the installable Cauppo PWA for customers, staff, managers, and owners, including routing, client-side state, API integration, and realtime subscriptions. It does not own backend data or authentication issuance, and it must consume the contracts exposed by the backend services without introducing a new authority layer. Its main job is presenting role-specific experiences with resilient mobile-first behavior.
 
+### Runtime Status (2026-03-30)
+- The live application renders only `AppShell`, which currently shows a static title container.
+- `src/routes/` and `src/pages/` are empty, so no product route tree is registered yet.
+- RTK Query base wiring exists, but `src/services/api/base-api.ts` registers zero endpoints, so no real data calls reach backend services.
+
 ## 2. Technology Stack
 | Component | Library/Version | Purpose |
 |---|---|---|
