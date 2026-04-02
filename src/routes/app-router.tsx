@@ -6,6 +6,7 @@ import { LoginPage } from '@/pages/auth/login-page'
 import { RegisterPage } from '@/pages/auth/register-page'
 import { RolePickerPage } from '@/pages/auth/role-picker-page'
 import { TablePage } from '@/pages/customer/table-page'
+import { HomePage } from '@/pages/home-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
 import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
 import { AppShell, AuthRouteShell, CustomerRouteShell, ManagerRouteShell, OwnerRouteShell } from '@/routes/route-shell'
@@ -21,7 +22,7 @@ export const appRouter = createBrowserRouter(
       children: [
         {
           index: true,
-          element: <Navigate replace to='/login' />,
+          element: <HomePage />,
           errorElement: routeErrorElement,
         },
         {

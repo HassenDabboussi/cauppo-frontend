@@ -2,10 +2,11 @@ import type { CanonicalErrorResponse } from "./error.contract";
 import type {
   AnalyticsFreshness,
   AnalyticsPeriod,
-  ManagerAnalyticsOverviewSuccessResponse,
+  ManagerAnalyticsOrdersByHourPoint,
   ManagerAnalyticsStatsCustomRangeQuery,
   ManagerAnalyticsStatsPeriodQuery,
-  ManagerAnalyticsStatsSuccessResponse,
+  ManagerAnalyticsSummary,
+  ManagerAnalyticsTopItem,
 } from "./manager-analytics.contract";
 
 export interface OwnerAnalyticsOverviewAggregateRequest {
@@ -40,9 +41,6 @@ export interface OwnerAnalyticsOverviewAggregateMetrics {
   todayOrdersCount: number;
   todayAverageOrderValue: number;
   activeOrdersCount: number;
-  servedOrdersCount: number;
-  totalStaff: number;
-  revenueTrend: ReadonlyArray<OwnerAnalyticsRevenueTrendPoint>;
 }
 
 export interface OwnerAnalyticsOverviewRestaurantRow {
@@ -50,27 +48,18 @@ export interface OwnerAnalyticsOverviewRestaurantRow {
   name: string;
   todayRevenue: number;
   todayOrdersCount: number;
+  todayAverageOrderValue: number;
   activeOrdersCount: number;
-  averageRating?: number;
 }
 
-export interface OwnerAnalyticsOverviewAggregateResponse {
-  date: string;
-  organizationId: string;
-  organizationName: string;
-  totalRestaurants: number;
-  activeRestaurants: number;
-  aggregated: OwnerAnalyticsOverviewAggregateMetrics;
-  byRestaurant: ReadonlyArray<OwnerAnalyticsOverviewRestaurantRow>;
-  freshness: AnalyticsFreshness;
+export interface OwnerAnalyticsOverviewSuccessResponse
+  extends OwnerAnalyticsOverviewAggregateMetrics {
+  date?: string;
+  freshness?: AnalyticsFreshness;
+  organizationId?: string;
+  organizationName?: string;
+  restaurantStats: ReadonlyArray<OwnerAnalyticsOverviewRestaurantRow>;
 }
-
-export type OwnerAnalyticsOverviewFilteredResponse =
-  ManagerAnalyticsOverviewSuccessResponse;
-
-export type OwnerAnalyticsOverviewSuccessResponse =
-  | OwnerAnalyticsOverviewAggregateResponse
-  | OwnerAnalyticsOverviewFilteredResponse;
 
 type OwnerAnalyticsStatsBaseQuery =
   | ManagerAnalyticsStatsPeriodQuery
@@ -102,23 +91,18 @@ export interface OwnerAnalyticsAggregatedStats {
   totalRevenue: number;
   totalOrders: number;
   averageOrderValue: number;
-  totalDiscounts: number;
-  promotionsRedeemed: number;
+  totalStaff: number;
+  revenueTrend: ReadonlyArray<OwnerAnalyticsRevenueTrendPoint>;
 }
 
-export interface OwnerAnalyticsPerformer {
+export interface OwnerAnalyticsPerformanceHighlight {
   restaurantId: string;
   name: string;
-  revenue: number;
-  growth: number;
+  totalRevenue: number;
+  growthRate?: number;
 }
 
-export interface OwnerAnalyticsPerformanceHighlights {
-  topPerformer: OwnerAnalyticsPerformer;
-  bottomPerformer: OwnerAnalyticsPerformer;
-}
-
-export interface OwnerAnalyticsRestaurantStatsRow {
+export interface OwnerAnalyticsRestaurantBreakdownRow {
   restaurantId: string;
   name: string;
   totalRevenue: number;
@@ -126,36 +110,50 @@ export interface OwnerAnalyticsRestaurantStatsRow {
   averageOrderValue: number;
 }
 
-export interface OwnerAnalyticsStatTrends {
-  revenueChange: number;
-  ordersChange: number;
-  avgOrderChange: number;
+export type OwnerAnalyticsSummary = ManagerAnalyticsSummary;
+
+export interface OwnerAnalyticsOrdersByStatus {
+  SERVED: number;
+  CANCELLED: number;
 }
 
-export interface OwnerAnalyticsStatsAggregateResponse {
+export interface OwnerAggregateStats {
   period: AnalyticsPeriod;
   startDate: string;
   endDate: string;
-  organizationId: string;
+  organizationId?: string;
   aggregated: OwnerAnalyticsAggregatedStats;
-  performanceHighlights: OwnerAnalyticsPerformanceHighlights;
-  revenueTrend: ReadonlyArray<OwnerAnalyticsRevenueTrendPoint>;
-  byRestaurant: ReadonlyArray<OwnerAnalyticsRestaurantStatsRow>;
-  trends: OwnerAnalyticsStatTrends;
+  performanceHighlights?: ReadonlyArray<OwnerAnalyticsPerformanceHighlight>;
+  restaurantBreakdown: ReadonlyArray<OwnerAnalyticsRestaurantBreakdownRow>;
+  summary: OwnerAnalyticsSummary;
   freshness: AnalyticsFreshness;
 }
 
-export type OwnerAnalyticsStatsFilteredResponse =
-  ManagerAnalyticsStatsSuccessResponse;
+export interface OwnerRestaurantStats {
+  restaurantId: string;
+  name: string;
+  totalRevenue: number;
+  totalOrders: number;
+  averageOrderValue: number;
+  topItems: ReadonlyArray<ManagerAnalyticsTopItem>;
+  ordersByHour: ReadonlyArray<ManagerAnalyticsOrdersByHourPoint>;
+  ordersByStatus: OwnerAnalyticsOrdersByStatus;
+  summary: OwnerAnalyticsSummary;
+  freshness: AnalyticsFreshness;
+}
 
-export type OwnerAnalyticsStatsSuccessResponse =
-  | OwnerAnalyticsStatsAggregateResponse
-  | OwnerAnalyticsStatsFilteredResponse;
+export type OwnerAnalyticsStatsSuccessResponse = OwnerAggregateStats | OwnerRestaurantStats;
+
+export function isAggregateOwnerStats(
+  value: OwnerAnalyticsStatsSuccessResponse,
+): value is OwnerAggregateStats {
+  return "aggregated" in value;
+}
 
 export type OwnerAnalyticsErrorResponse = CanonicalErrorResponse;
 
 export const CONTRACT_NOTES = [
-  "docs/api-contracts.md v0.5.1 explicitly documents the aggregate owner overview branch only; the filtered overview branch remains a Sprint 8 consumer expectation, so this contract maps that filtered branch to the documented single-restaurant manager overview slice rather than inventing new field names.",
-  "Owner stats is a documented discriminated union: the aggregate branch uses aggregated, performanceHighlights, byRestaurant, and trends, while the filtered branch follows the manager analytics stats structure when restaurantId is supplied.",
-  "Sprint 8 task wording uses shorthand such as kpis, revenue, and orders, but the canonical API field names remain aggregated, todayRevenue or totalRevenue, and todayOrdersCount or totalOrders depending on the endpoint.",
+  "Sprint 8 owner analytics consumes a structural discriminated union and must branch on the presence of the aggregated key instead of a synthetic scope field.",
+  "Overview consumers only rely on todayRevenue, todayOrdersCount, todayAverageOrderValue, activeOrdersCount, and restaurantStats for the portfolio summary surface.",
+  "Restaurant detail analytics reuses the manager-style detailed branch for top items, hourly orders, and summary fields while owner aggregate analytics adds restaurantBreakdown and optional performanceHighlights.",
 ].join(" ");

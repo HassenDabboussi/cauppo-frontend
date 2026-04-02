@@ -1,0 +1,174 @@
+import type { LucideIcon } from 'lucide-react'
+import {
+  ChartColumnBig,
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  Settings2,
+  SquareStack,
+  Store,
+  Tag,
+  Users2,
+  UtensilsCrossed,
+} from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+
+import { getInitials } from '@/components/manager/manager-dashboard-helpers'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+type ManagerSidebarProps = {
+  restaurantName: string
+  managerName: string
+  onLogout: () => void | Promise<void>
+  onNavigate?: () => void
+  isLoggingOut?: boolean
+}
+
+type SidebarLinkItem = {
+  icon: LucideIcon
+  label: string
+  to?: string
+  active: boolean
+  deferred?: boolean
+}
+
+function SidebarNavItem({ item, onNavigate }: { item: SidebarLinkItem; onNavigate?: () => void }) {
+  const Icon = item.icon
+
+  if (item.deferred || !item.to) {
+    return (
+      <div
+        aria-disabled='true'
+        className='flex items-center gap-3 rounded-md px-4 py-2.5 opacity-40 pointer-events-none'
+        role='menuitem'
+      >
+        <Icon className='h-4 w-4 shrink-0 text-neutral-500' />
+        <span className='text-sm text-neutral-500'>{item.label}</span>
+      </div>
+    )
+  }
+
+  return (
+    <Link
+      className={cn(
+        'flex items-center gap-3 rounded-md px-4 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        item.active
+          ? 'border-l-4 border-primary bg-primary/10 pl-3 text-primary'
+          : 'text-neutral-500 hover:bg-background hover:text-neutral-dark',
+      )}
+      onClick={onNavigate}
+      to={item.to}
+    >
+      <Icon className='h-4 w-4 shrink-0' />
+      <span>{item.label}</span>
+    </Link>
+  )
+}
+
+export function ManagerSidebar({
+  restaurantName,
+  managerName,
+  onLogout,
+  onNavigate,
+  isLoggingOut = false,
+}: ManagerSidebarProps) {
+  const location = useLocation()
+
+  const isOverviewActive = location.pathname === '/manager/overview' && location.hash !== '#analytics'
+  const isAnalyticsActive = location.pathname === '/manager/overview' && location.hash === '#analytics'
+
+  const items: SidebarLinkItem[] = [
+    {
+      active: isOverviewActive,
+      icon: LayoutDashboard,
+      label: 'Overview',
+      to: '/manager/overview',
+    },
+    {
+      active: isAnalyticsActive,
+      icon: ChartColumnBig,
+      label: 'Analytics',
+      to: '/manager/overview#analytics',
+    },
+    {
+      active: false,
+      deferred: true,
+      icon: UtensilsCrossed,
+      label: 'Menu',
+    },
+    {
+      active: false,
+      deferred: true,
+      icon: Users2,
+      label: 'Staff',
+    },
+    {
+      active: false,
+      deferred: true,
+      icon: SquareStack,
+      label: 'Tables',
+    },
+    {
+      active: false,
+      deferred: true,
+      icon: Tag,
+      label: 'Promotions',
+    },
+    {
+      active: false,
+      deferred: true,
+      icon: MessageSquare,
+      label: 'Feedback',
+    },
+    {
+      active: false,
+      deferred: true,
+      icon: Settings2,
+      label: 'Settings',
+    },
+  ]
+
+  return (
+    <div className='flex h-full w-full flex-col'>
+      <div className='flex h-20 items-center gap-3 border-b border-neutral-200 px-4'>
+        <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
+          <Store className='h-5 w-5' />
+        </div>
+        <div className='min-w-0'>
+          <p className='truncate text-sm font-semibold text-neutral-dark'>{restaurantName}</p>
+        </div>
+      </div>
+
+      <nav aria-label='Manager navigation' className='flex-1 space-y-0.5 overflow-y-auto px-2 py-4'>
+        {items.map((item) => (
+          <SidebarNavItem item={item} key={item.label} onNavigate={onNavigate} />
+        ))}
+      </nav>
+
+      <div className='flex items-center gap-3 border-t border-neutral-200 p-4'>
+        <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary'>
+          {getInitials(managerName)}
+        </div>
+        <div className='min-w-0 flex-1'>
+          <p className='truncate text-xs font-medium text-neutral-dark'>{managerName}</p>
+          <p className='text-[10px] text-neutral-500'>Manager</p>
+        </div>
+        <Button
+          aria-label='Log out'
+          className='h-7 w-7 p-0 text-neutral-500 hover:text-neutral-dark'
+          disabled={isLoggingOut}
+          onClick={() => {
+            onNavigate?.()
+            void onLogout()
+          }}
+          size='sm'
+          type='button'
+          variant='ghost'
+        >
+          <LogOut className='h-4 w-4' />
+        </Button>
+      </div>
+    </div>
+  )
+}

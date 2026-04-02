@@ -96,6 +96,14 @@ const normalizeApiError = (error: FetchBaseQueryError): ApiError => {
 	}
 }
 
+const createRequestId = () => {
+	if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+		return crypto.randomUUID()
+	}
+
+	return `req-${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
 const rawBaseQuery = fetchBaseQuery({
 	baseUrl: '/api',
 	prepareHeaders: (headers, { endpoint, getState }) => {
@@ -106,7 +114,7 @@ const rawBaseQuery = fetchBaseQuery({
 			headers.set('Authorization', `Bearer ${token}`)
 		}
 
-		headers.set('X-Request-ID', crypto.randomUUID())
+		headers.set('X-Request-ID', createRequestId())
 
 		return headers
 	},

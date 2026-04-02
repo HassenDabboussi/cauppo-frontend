@@ -1,13 +1,28 @@
-import { RoutePlaceholder } from '@/routes/route-shell'
+import { Navigate, useLocation } from 'react-router-dom'
+
+import { AuthShell } from '@/components/auth/auth-shell'
+import { getPrimaryRoleHomePath } from '@/components/auth/auth-helpers'
+import { LoginForm } from '@/components/auth/login-form'
+import { useAppSelector } from '@/store/store'
 
 export function LoginPage() {
+  const location = useLocation()
+  const token = useAppSelector((state) => state.auth.token)
+  const tempToken = useAppSelector((state) => state.auth.tempToken)
+  const roles = useAppSelector((state) => state.auth.roles)
+  const initialMessage = (location.state as { authNotice?: string } | null)?.authNotice ?? null
+
+  if (tempToken) {
+    return <Navigate replace to='/role-picker' />
+  }
+
+  if (token) {
+    return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
+  }
+
   return (
-    <RoutePlaceholder
-      description='The login route is now mounted inside the shared auth boundary and ready for the contract-backed sign-in form.'
-      eyebrow='Auth'
-      routePath='/login'
-      supportingCopy='Email/password fields, OAuth entry points, and token exchange logic will attach to this shell without changing the surrounding layout.'
-      title='Login Placeholder'
-    />
+    <AuthShell description='Sign in to continue' title='Welcome to Cauppo'>
+      <LoginForm initialMessage={initialMessage} />
+    </AuthShell>
   )
 }
