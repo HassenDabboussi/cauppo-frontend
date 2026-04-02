@@ -8,7 +8,7 @@ import { RoleCardList } from '@/components/auth/role-card-list'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { clearCredentials, setCredentials } from '@/store/auth-slice'
-import { useSelectRoleMutation } from '@/services/api/auth-api'
+import { useMyRolesQuery, useSelectRoleMutation } from '@/services/api/auth-api'
 import { useAppDispatch, useAppSelector } from '@/store/store'
 
 type LocationState = {
@@ -25,16 +25,44 @@ export function RolePickerPage() {
   const token = useAppSelector((state) => state.auth.token)
   const tempToken = useAppSelector((state) => state.auth.tempToken)
   const roles = useAppSelector((state) => state.auth.roles)
+  const { error: rolesError, isError: hasRolesError } = useMyRolesQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+    skip: !tempToken,
+  })
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(roles[0]?.roleId ?? null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const tableId = (location.state as LocationState | null)?.tableId ?? null
   const isLoadingRoles = !prefersReducedMotion && !isMounted && roles.length > 0
+  const hasExpiredRoleBootstrapSession =
+    Boolean(tempToken)
+    && hasRolesError
+    && isApiError(rolesError)
+    && (rolesError.status === 401 || rolesError.status === 403)
 
   useEffect(() => {
     if (!selectedRoleId && roles[0]?.roleId) {
       setSelectedRoleId(roles[0].roleId)
     }
   }, [roles, selectedRoleId])
+
+  useEffect(() => {
+    if (!hasExpiredRoleBootstrapSession) {
+      return
+    }
+
+    dispatch(clearCredentials())
+  }, [dispatch, hasExpiredRoleBootstrapSession])
+
+  if (hasExpiredRoleBootstrapSession) {
+    return (
+      <Navigate
+        replace
+        state={{ authNotice: 'Your session expired, please sign in again.' }}
+        to='/login'
+      />
+    )
+  }
 
   if (!tempToken) {
     if (token) {

@@ -30,6 +30,10 @@ const resolveAuthorizationToken = (endpoint: string, state: BaseApiState) => {
 		return state.auth.tempToken
 	}
 
+	if (endpoint === 'myRoles') {
+		return state.auth.token ?? state.auth.tempToken
+	}
+
 	return state.auth.token
 }
 

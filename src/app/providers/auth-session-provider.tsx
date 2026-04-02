@@ -1,6 +1,7 @@
 import { createContext, type PropsWithChildren, useContext, useEffect } from 'react'
 
 import { useMyRolesQuery } from '@/services/api/auth-api'
+import type { AuthRole } from '@/contracts/rest/auth.contract'
 import { clearCredentials, type RolePayload } from '@/store/auth-slice'
 import { setCredentials } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
@@ -13,7 +14,7 @@ type AuthSessionContextValue = {
   isInitialized: boolean
   isAuthenticated: boolean
   primaryRoleLabel: string
-  hasRole: (role: string) => boolean
+  hasRole: (role: AuthRole) => boolean
 }
 
 const AuthSessionContext = createContext<AuthSessionContextValue | null>(null)
@@ -72,7 +73,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
     }
   }, [dispatch, error, isError, token])
 
-  const hasRole = (role: string) => roles.some((entry) => entry.role.toUpperCase() === role.toUpperCase())
+  const hasRole = (role: AuthRole) => roles.some((entry) => entry.role.toUpperCase() === role.toUpperCase())
   const primaryRoleLabel = roles[0]?.contextName ?? roles[0]?.role ?? 'Guest Session'
 
   return (

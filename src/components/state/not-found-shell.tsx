@@ -21,8 +21,11 @@ export function NotFoundShell() {
           </div>
         </CardHeader>
         <CardContent className='flex flex-col gap-3 sm:flex-row'>
-          <Button className='sm:flex-1' onClick={() => navigate('/login')}>
-            Go to Login
+          <Button
+            className='bg-primary text-white hover:bg-primary/90 sm:flex-1'
+            onClick={() => navigate('/')}
+          >
+            Go Home
           </Button>
           <Button className='sm:flex-1' onClick={() => navigate(-1)} variant='outline'>
             <MoveLeft className='size-4' />

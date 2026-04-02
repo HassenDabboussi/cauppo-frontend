@@ -33,8 +33,8 @@ export function ForbiddenShell({
         <CardContent className='space-y-5'>
           <Alert variant='destructive'>
             <Lock className='size-4' />
-            <AlertTitle>Role guard ready</AlertTitle>
-            <AlertDescription>The route shell is wired for future auth guards and will block mismatched role sessions here.</AlertDescription>
+            <AlertTitle>Role access required</AlertTitle>
+            <AlertDescription>Switch to an allowed role or return to a route that matches your current access scope.</AlertDescription>
           </Alert>
           <div className='flex flex-col gap-3 sm:flex-row'>
             <Button className='sm:flex-1' onClick={() => navigate(redirectPath)}>

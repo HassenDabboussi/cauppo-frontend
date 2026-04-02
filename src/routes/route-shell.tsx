@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { Outlet } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
 import { ForbiddenShell } from '@/components/state/forbidden-shell'
@@ -8,6 +8,7 @@ import { LoadingShell } from '@/components/state/loading-shell'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { AuthRole } from '@/contracts/rest/auth.contract'
 import { cn } from '@/lib/utils'
 import { ManagerLayout } from '@/pages/manager/manager-layout'
 import { OwnerLayout } from '@/pages/owner/owner-layout'
@@ -22,19 +23,62 @@ type PlaceholderProps = {
 }
 
 type RoleBoundaryProps = {
-  requiredRole: string
+  requiredRole: AuthRole
   children: ReactNode
 }
 
-function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
+type GuardRoleLabel = AuthRole | 'UNKNOWN'
+
+function buildForbiddenDescription(
+  activeRole: GuardRoleLabel,
+  requiredRole: AuthRole,
+  activeContextName?: string | null,
+) {
+  const baseDescription = `You are signed in as ${activeRole}. This route requires the ${requiredRole} role.`
+
+  if (activeRole !== 'MANAGER' || requiredRole !== 'OWNER') {
+    return baseDescription
+  }
+
+  const contextCopy = activeContextName
+    ? ` for the restaurant context ${activeContextName}`
+    : ''
+
+  return `${baseDescription} Manager access is scoped to a restaurant context${contextCopy}, while owner access requires organization-level scope.`
+}
+
+function useRouteGuard(requiredRole: AuthRole) {
   const { hasRole, isAuthenticated, isInitialized, roles } = useAuthSession()
+
+  const activeRole = roles[0]?.role ?? 'UNKNOWN'
+  const activeContextName = roles[0]?.contextName
+
+  return {
+    forbiddenDescription: buildForbiddenDescription(
+      activeRole,
+      requiredRole,
+      activeContextName,
+    ),
+    isAllowed: hasRole(requiredRole),
+    isAuthenticated,
+    isInitialized,
+  }
+}
+
+function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
+  const { forbiddenDescription, isAllowed, isAuthenticated, isInitialized } =
+    useRouteGuard(requiredRole)
 
   if (!isInitialized) {
     return <LoadingShell />
   }
 
-  if (!isAuthenticated || roles.length === 0 || !hasRole(requiredRole)) {
-    return <ForbiddenShell description={`The ${requiredRole.toLowerCase()} route family is registered, but the current session does not carry that role.`} />
+  if (!isAuthenticated) {
+    return <Navigate to='/login' replace />
+  }
+
+  if (!isAllowed) {
+    return <ForbiddenShell description={forbiddenDescription} />
   }
 
   return <>{children}</>
