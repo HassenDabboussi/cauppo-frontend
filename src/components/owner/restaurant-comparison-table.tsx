@@ -40,28 +40,43 @@ export function RestaurantComparisonTable({
   title,
   onSelectRestaurant,
 }: RestaurantComparisonTableProps) {
-  const orderedRows = rows ? [...rows].sort((left, right) => right.totalRevenue - left.totalRevenue) : []
+  const orderedRows = rows
+    ? [...rows].sort((left, right) => right.totalRevenue - left.totalRevenue)
+    : []
   const isInteractive = typeof onSelectRestaurant === 'function'
 
   return (
     <Card className='border-neutral-200 bg-surface shadow-sm'>
       <CardHeader className='pb-3'>
-        <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>{title}</CardTitle>
+        <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+          {title}
+        </CardTitle>
       </CardHeader>
       <CardContent className='p-0'>
         {isLoading ? (
           <Table>
             <TableHeader>
               <TableRow className='hover:bg-transparent'>
-                <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>Restaurant</TableHead>
-                <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>Revenue</TableHead>
-                <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>Orders</TableHead>
-                <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>Avg Order</TableHead>
+                <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>
+                  Restaurant
+                </TableHead>
+                <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
+                  Revenue
+                </TableHead>
+                <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
+                  Orders
+                </TableHead>
+                <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
+                  Avg Order
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {Array.from({ length: 4 }).map((_, index) => (
-                <TableSkeletonRow cols={4} key={index} />
+              {Array.from(
+                { length: 4 },
+                (_, index) => `restaurant-comparison-skeleton-${index + 1}`,
+              ).map((key) => (
+                <TableSkeletonRow cols={4} key={key} />
               ))}
             </TableBody>
           </Table>
@@ -77,26 +92,39 @@ export function RestaurantComparisonTable({
               <TableCaption className='sr-only'>{caption}</TableCaption>
               <TableHeader>
                 <TableRow className='hover:bg-transparent'>
-                  <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>Restaurant</TableHead>
-                  <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>Revenue</TableHead>
-                  <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>Orders</TableHead>
-                  <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>Avg Order</TableHead>
+                  <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>
+                    Restaurant
+                  </TableHead>
+                  <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
+                    Revenue
+                  </TableHead>
+                  <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
+                    Orders
+                  </TableHead>
+                  <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
+                    Avg Order
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {orderedRows.map((row, index) => (
                   <TableRow
-                    className={cn(isInteractive && 'cursor-pointer hover:bg-background focus-within:bg-background')}
+                    className={cn(
+                      isInteractive &&
+                        'cursor-pointer hover:bg-background focus-within:bg-background',
+                    )}
                     key={row.restaurantId}
                     onClick={isInteractive ? () => onSelectRestaurant(row.restaurantId) : undefined}
-                    onKeyDown={isInteractive
-                      ? (event) => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault()
-                            onSelectRestaurant(row.restaurantId)
+                    onKeyDown={
+                      isInteractive
+                        ? (event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault()
+                              onSelectRestaurant(row.restaurantId)
+                            }
                           }
-                        }
-                      : undefined}
+                        : undefined
+                    }
                     role={isInteractive ? 'button' : undefined}
                     tabIndex={isInteractive ? 0 : undefined}
                   >
@@ -109,13 +137,21 @@ export function RestaurantComparisonTable({
                           <div className='flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary'>
                             <Building2 className='h-4 w-4' />
                           </div>
-                          <span className='max-w-30 truncate text-sm font-medium text-neutral-dark'>{row.name}</span>
+                          <span className='max-w-30 truncate text-sm font-medium text-neutral-dark'>
+                            {row.name}
+                          </span>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className='text-right text-sm font-medium text-primary'>{formatCurrency(row.totalRevenue)}</TableCell>
-                    <TableCell className='text-right font-mono text-sm text-neutral-dark'>{row.totalOrders}</TableCell>
-                    <TableCell className='text-right text-sm text-neutral-dark'>{formatCurrency(row.averageOrderValue)}</TableCell>
+                    <TableCell className='text-right text-sm font-medium text-primary'>
+                      {formatCurrency(row.totalRevenue)}
+                    </TableCell>
+                    <TableCell className='text-right font-mono text-sm text-neutral-dark'>
+                      {row.totalOrders}
+                    </TableCell>
+                    <TableCell className='text-right text-sm text-neutral-dark'>
+                      {formatCurrency(row.averageOrderValue)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

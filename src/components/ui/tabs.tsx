@@ -1,5 +1,5 @@
-import * as React from 'react'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
+import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -10,7 +10,10 @@ const TabsList = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
-    className={cn('inline-flex items-center rounded-full bg-muted p-1 text-muted-foreground', className)}
+    className={cn(
+      'inline-flex items-center rounded-full bg-muted p-1 text-muted-foreground',
+      className,
+    )}
     ref={ref}
     {...props}
   />

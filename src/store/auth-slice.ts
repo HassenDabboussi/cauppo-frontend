@@ -1,4 +1,4 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import { type PayloadAction, createSlice } from '@reduxjs/toolkit'
 
 import type { AuthUserSummary, RolePayload } from '@/contracts/rest/auth.contract'
 
@@ -60,6 +60,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { clearCredentials, setCredentials, setTempToken } =
-  authSlice.actions
+export const { clearCredentials, setCredentials, setTempToken } = authSlice.actions
 export const authReducer = authSlice.reducer

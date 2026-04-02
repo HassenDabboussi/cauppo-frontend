@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
 import { Bot } from 'lucide-react'
+import type { ReactNode } from 'react'
 
-import { cn } from '@/lib/utils'
 import { useAuthPageMotion } from '@/components/auth/auth-helpers'
+import { cn } from '@/lib/utils'
 
 type AuthShellProps = {
   title: string

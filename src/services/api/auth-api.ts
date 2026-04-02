@@ -14,10 +14,7 @@ import { baseApi } from '@/services/api/base-api'
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    register: builder.mutation<
-      AuthRegisterSuccessResponse,
-      AuthRegisterRequest['body']
-    >({
+    register: builder.mutation<AuthRegisterSuccessResponse, AuthRegisterRequest['body']>({
       query: (body) => ({
         url: '/v1/auth/register',
         method: 'POST',
@@ -33,10 +30,7 @@ export const authApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Auth'],
     }),
-    selectRole: builder.mutation<
-      AuthSelectRoleSuccessResponse,
-      AuthSelectRoleRequest['body']
-    >({
+    selectRole: builder.mutation<AuthSelectRoleSuccessResponse, AuthSelectRoleRequest['body']>({
       query: (body) => ({
         url: '/v1/auth/select-role',
         method: 'POST',
@@ -48,10 +42,7 @@ export const authApi = baseApi.injectEndpoints({
       query: () => '/v1/auth/my-roles',
       providesTags: ['Auth'],
     }),
-    refresh: builder.mutation<
-      AuthRefreshSuccessResponse,
-      AuthRefreshRequest['body']
-    >({
+    refresh: builder.mutation<AuthRefreshSuccessResponse, AuthRefreshRequest['body']>({
       query: (body) => ({
         url: '/v1/auth/refresh',
         method: 'POST',

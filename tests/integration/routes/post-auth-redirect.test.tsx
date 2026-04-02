@@ -5,19 +5,19 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
-import { HomePage } from '@/pages/home-page'
+import type { AuthRole, AuthUserSummary } from '@/contracts/rest/auth.contract'
 import { LoginPage } from '@/pages/auth/login-page'
 import { RolePickerPage } from '@/pages/auth/role-picker-page'
+import { HomePage } from '@/pages/home-page'
 import { AppShell, AuthRouteShell } from '@/routes/route-shell'
 import { baseApi } from '@/services/api/base-api'
 import {
-  clearCredentials,
+  type RolePayload,
   authReducer,
+  clearCredentials,
   setCredentials,
   setTempToken,
-  type RolePayload,
 } from '@/store/auth-slice'
-import type { AuthRole, AuthUserSummary } from '@/contracts/rest/auth.contract'
 
 const authApiMocks = vi.hoisted(() => ({
   useLoginMutation: vi.fn(),
@@ -94,7 +94,10 @@ function createRole(role: AuthRole, index = 0, contextName: string | null = null
   }
 }
 
-function renderRoute(initialEntry: string, seedState: (store: ReturnType<typeof configureTestStore>) => void) {
+function renderRoute(
+  initialEntry: string,
+  seedState: (store: ReturnType<typeof configureTestStore>) => void,
+) {
   const store = configureTestStore()
   seedState(store)
 
@@ -123,8 +126,7 @@ function configureTestStore() {
       auth: authReducer,
       [baseApi.reducerPath]: baseApi.reducer,
     },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(baseApi.middleware),
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
   })
 }
 
@@ -173,10 +175,7 @@ describe('post-auth redirect behaviors', () => {
   })
 
   it('keeps a multi-role temp-token session on /role-picker', async () => {
-    const roles = [
-      createRole('CUSTOMER', 0),
-      createRole('MANAGER', 1, 'Downtown Kitchen'),
-    ]
+    const roles = [createRole('CUSTOMER', 0), createRole('MANAGER', 1, 'Downtown Kitchen')]
     const { router } = renderRoute('/role-picker', (store) => {
       store.dispatch(clearCredentials())
       store.dispatch(
@@ -188,9 +187,7 @@ describe('post-auth redirect behaviors', () => {
       )
     })
 
-    expect(
-      await screen.findByRole('heading', { name: /choose your role/i }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /choose your role/i })).toBeInTheDocument()
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/role-picker')
@@ -204,9 +201,7 @@ describe('post-auth redirect behaviors', () => {
       store.dispatch(clearCredentials())
     })
 
-    expect(
-      await screen.findByRole('heading', { name: /welcome to cauppo/i }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /welcome to cauppo/i })).toBeInTheDocument()
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login')
@@ -227,9 +222,7 @@ describe('post-auth redirect behaviors', () => {
       )
     })
 
-    expect(
-      await screen.findByRole('heading', { name: /choose your role/i }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /choose your role/i })).toBeInTheDocument()
 
     expect(
       screen.getByText(/no active roles assigned\. contact your administrator\./i),
@@ -239,9 +232,7 @@ describe('post-auth redirect behaviors', () => {
       expect(router.state.location.pathname).toBe('/role-picker')
     })
 
-    expect(
-      screen.queryByRole('button', { name: /select customer role/i }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /select customer role/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /welcome to cauppo/i })).not.toBeInTheDocument()
   })
 
@@ -256,10 +247,7 @@ describe('post-auth redirect behaviors', () => {
       isError: true,
     })
 
-    const roles = [
-      createRole('CUSTOMER', 0),
-      createRole('MANAGER', 1, 'Downtown Kitchen'),
-    ]
+    const roles = [createRole('CUSTOMER', 0), createRole('MANAGER', 1, 'Downtown Kitchen')]
 
     const { router } = renderRoute('/role-picker', (store) => {
       store.dispatch(clearCredentials())
@@ -276,9 +264,7 @@ describe('post-auth redirect behaviors', () => {
       expect(router.state.location.pathname).toBe('/login')
     })
 
-    expect(
-      screen.getByText(/your session expired, please sign in again\./i),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/your session expired, please sign in again\./i)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /choose your role/i })).not.toBeInTheDocument()
   })
 
@@ -295,9 +281,7 @@ describe('post-auth redirect behaviors', () => {
       )
     })
 
-    expect(
-      await screen.findByRole('heading', { name: /welcome to cauppo/i }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /welcome to cauppo/i })).toBeInTheDocument()
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login')

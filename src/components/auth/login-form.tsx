@@ -1,9 +1,15 @@
-import { useState } from 'react'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthFormField, getFieldDescribedBy } from '@/components/auth/auth-form-field'
-import { focusField, getApiErrorMessage, getRoleHomePath, isApiError, validateEmail } from '@/components/auth/auth-helpers'
+import {
+  focusField,
+  getApiErrorMessage,
+  getRoleHomePath,
+  isApiError,
+  validateEmail,
+} from '@/components/auth/auth-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -76,7 +82,8 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
     setFieldErrors(nextErrors)
     setAuthError(null)
 
-    const firstInvalidField = (Object.entries(nextErrors).find(([, value]) => value)?.[0] ?? null) as LoginFieldName | null
+    const firstInvalidField = (Object.entries(nextErrors).find(([, value]) => value)?.[0] ??
+      null) as LoginFieldName | null
 
     if (firstInvalidField) {
       focusField(firstInvalidField === 'email' ? 'login-email' : 'login-password')
@@ -134,7 +141,9 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
             type='button'
             variant='outline'
           >
-            <span aria-hidden='true' className='text-sm font-semibold text-primary'>G</span>
+            <span aria-hidden='true' className='text-sm font-semibold text-primary'>
+              G
+            </span>
             <span className='text-sm'>Google</span>
           </Button>
           <Button
@@ -145,7 +154,9 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
             type='button'
             variant='outline'
           >
-            <span aria-hidden='true' className='text-sm font-semibold text-primary'>A</span>
+            <span aria-hidden='true' className='text-sm font-semibold text-primary'>
+              A
+            </span>
             <span className='text-sm'>Apple</span>
           </Button>
         </div>
@@ -184,7 +195,10 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
           <AuthFormField error={fieldErrors.password} id='login-password' label='Password'>
             <div className='relative'>
               <Input
-                aria-describedby={getFieldDescribedBy('login-password', Boolean(fieldErrors.password))}
+                aria-describedby={getFieldDescribedBy(
+                  'login-password',
+                  Boolean(fieldErrors.password),
+                )}
                 aria-invalid={Boolean(fieldErrors.password)}
                 autoComplete='current-password'
                 className='pr-10'
@@ -244,7 +258,11 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
             disabled={isLoading}
             type='submit'
           >
-            {isLoading ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : 'Sign In'}
+            {isLoading ? (
+              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+            ) : (
+              'Sign In'
+            )}
           </Button>
         </form>
 

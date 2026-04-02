@@ -1,11 +1,11 @@
 import { Loader2, ShoppingCart } from 'lucide-react'
 
-import type { SessionParticipationMode } from '@/contracts/rest/menu.contract'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { SessionParticipationMode } from '@/contracts/rest/menu.contract'
 import { useGetMenuItemQuery } from '@/services/api/table-api'
 
 type MenuItemSheetProps = {
@@ -76,11 +76,7 @@ export function MenuItemSheet({
           <div>
             <div className='aspect-video overflow-hidden bg-neutral-100'>
               {data.imageUrl ? (
-                <img
-                  alt={data.name}
-                  className='h-full w-full object-cover'
-                  src={data.imageUrl}
-                />
+                <img alt={data.name} className='h-full w-full object-cover' src={data.imageUrl} />
               ) : (
                 <div className='flex h-full w-full items-center justify-center text-sm text-neutral-400'>
                   No preview image
@@ -91,13 +87,9 @@ export function MenuItemSheet({
               <div className='flex items-start justify-between gap-3'>
                 <div>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <h2 className='text-base font-semibold text-neutral-dark'>
-                      {data.name}
-                    </h2>
+                    <h2 className='text-base font-semibold text-neutral-dark'>{data.name}</h2>
                     {data.hasPromotion ? (
-                      <Badge className='border-0 bg-accent/20 text-[10px] text-accent'>
-                        Promo
-                      </Badge>
+                      <Badge className='border-0 bg-accent/20 text-[10px] text-accent'>Promo</Badge>
                     ) : null}
                   </div>
                   <p className='mt-1 text-xs text-neutral-500'>{data.categoryName}</p>
@@ -108,9 +100,7 @@ export function MenuItemSheet({
               </div>
 
               {data.description ? (
-                <p className='text-sm leading-relaxed text-neutral-500'>
-                  {data.description}
-                </p>
+                <p className='text-sm leading-relaxed text-neutral-500'>{data.description}</p>
               ) : null}
 
               {!data.isAvailable ? (

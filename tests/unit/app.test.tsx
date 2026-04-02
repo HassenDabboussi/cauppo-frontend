@@ -24,7 +24,7 @@ describe('App', () => {
     const { container } = render(
       <Provider store={store}>
         <App />
-      </Provider>
+      </Provider>,
     )
 
     expect(container.firstChild).toBeTruthy()

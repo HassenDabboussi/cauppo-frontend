@@ -1,11 +1,10 @@
-import { createContext, type PropsWithChildren, useContext, useEffect } from 'react'
+import { type PropsWithChildren, createContext, useContext, useEffect } from 'react'
 
-import { useMyRolesQuery } from '@/services/api/auth-api'
+import { isUnauthorizedOrForbiddenApiError } from '@/components/auth/auth-helpers'
 import type { AuthRole } from '@/contracts/rest/auth.contract'
-import { clearCredentials, type RolePayload } from '@/store/auth-slice'
-import { setCredentials } from '@/store/auth-slice'
+import { useMyRolesQuery } from '@/services/api/auth-api'
+import { type RolePayload, clearCredentials, setCredentials } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
-import { isApiError } from '@/components/auth/auth-helpers'
 
 type AuthSessionContextValue = {
   token: string | null
@@ -64,16 +63,15 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   }, [data, dispatch, token])
 
   useEffect(() => {
-    if (!token || !isError || !isApiError(error)) {
+    if (!token || !isError || !isUnauthorizedOrForbiddenApiError(error)) {
       return
     }
 
-    if (error.status === 401 || error.status === 403) {
-      dispatch(clearCredentials())
-    }
+    dispatch(clearCredentials())
   }, [dispatch, error, isError, token])
 
-  const hasRole = (role: AuthRole) => roles.some((entry) => entry.role.toUpperCase() === role.toUpperCase())
+  const hasRole = (role: AuthRole) =>
+    roles.some((entry) => entry.role.toUpperCase() === role.toUpperCase())
   const primaryRoleLabel = roles[0]?.contextName ?? roles[0]?.role ?? 'Guest Session'
 
   return (

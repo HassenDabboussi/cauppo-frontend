@@ -1,8 +1,6 @@
 import type {
   CreateTableSessionRequest,
   CreateTableSessionSuccessResponse,
-  GetTableSessionRequest,
-  GetTableSessionSuccessResponse,
   GetMenuItemRequest,
   GetMenuItemSuccessResponse,
   GetMenuRequest,
@@ -11,6 +9,8 @@ import type {
   GetMenuSuccessResponse,
   GetTableContextRequest,
   GetTableContextSuccessResponse,
+  GetTableSessionRequest,
+  GetTableSessionSuccessResponse,
   JoinTableSessionRequest,
   JoinTableSessionSuccessResponse,
 } from '@/contracts/rest/menu.contract'
@@ -18,8 +18,7 @@ import { baseApi } from '@/services/api/base-api'
 
 type CreateTableSessionArgs = CreateTableSessionRequest['body']
 type GetMenuItemArgs = GetMenuItemRequest['params']
-type GetMenuSearchArgs = GetMenuSearchRequest['params'] &
-  GetMenuSearchRequest['query']
+type GetMenuSearchArgs = GetMenuSearchRequest['params'] & GetMenuSearchRequest['query']
 type JoinTableSessionArgs = JoinTableSessionRequest['params'] &
   JoinTableSessionRequest['body'] & {
     tableId: string
@@ -49,26 +48,20 @@ export const tableApi = baseApi.injectEndpoints({
         ...(result ? [{ type: 'Table' as const, id: result.tableSession.tableId }] : []),
       ],
     }),
-    createTableSession: builder.mutation<
-      CreateTableSessionSuccessResponse,
-      CreateTableSessionArgs
-    >({
-      query: (body) => ({
-        body,
-        method: 'POST',
-        url: '/v1/customer/table-sessions',
-      }),
-      invalidatesTags: (result, _error, { tableId }) => [
-        { type: 'Table', id: tableId },
-        ...(result
-          ? [{ type: 'Table' as const, id: `session:${result.tableSession.id}` }]
-          : []),
-      ],
-    }),
-    joinTableSession: builder.mutation<
-      JoinTableSessionSuccessResponse,
-      JoinTableSessionArgs
-    >({
+    createTableSession: builder.mutation<CreateTableSessionSuccessResponse, CreateTableSessionArgs>(
+      {
+        query: (body) => ({
+          body,
+          method: 'POST',
+          url: '/v1/customer/table-sessions',
+        }),
+        invalidatesTags: (result, _error, { tableId }) => [
+          { type: 'Table', id: tableId },
+          ...(result ? [{ type: 'Table' as const, id: `session:${result.tableSession.id}` }] : []),
+        ],
+      },
+    ),
+    joinTableSession: builder.mutation<JoinTableSessionSuccessResponse, JoinTableSessionArgs>({
       query: ({ participationMode, tableId: _tableId, tableSessionId }) => ({
         body: {
           participationMode,
@@ -79,16 +72,12 @@ export const tableApi = baseApi.injectEndpoints({
       invalidatesTags: (result, _error, { tableId, tableSessionId }) => [
         { type: 'Table', id: tableId },
         { type: 'Table', id: `session:${tableSessionId}` },
-        ...(result
-          ? [{ type: 'Table' as const, id: `session:${result.tableSession.id}` }]
-          : []),
+        ...(result ? [{ type: 'Table' as const, id: `session:${result.tableSession.id}` }] : []),
       ],
     }),
     getMenu: builder.query<GetMenuSuccessResponse, GetMenuRequest['params']>({
       query: ({ menuId }) => `/v1/menus/${menuId}`,
-      providesTags: (_result, _error, { menuId }) => [
-        { type: 'Menu', id: menuId },
-      ],
+      providesTags: (_result, _error, { menuId }) => [{ type: 'Menu', id: menuId }],
     }),
     getMenuItem: builder.query<GetMenuItemSuccessResponse, GetMenuItemArgs>({
       query: ({ itemId, menuId }) => `/v1/menus/${menuId}/items/${itemId}`,

@@ -1,5 +1,5 @@
-import type { ManagerAnalyticsRevenueByCategoryPoint } from '@/contracts/rest/manager-analytics.contract'
 import { formatCurrency } from '@/components/manager/manager-dashboard-helpers'
+import type { ManagerAnalyticsRevenueByCategoryPoint } from '@/contracts/rest/manager-analytics.contract'
 
 const chartColors = ['#6b7b3c', '#c9a227', '#8a9b5c', '#4a5628', '#d7bb65', '#9a8140']
 
@@ -11,7 +11,11 @@ type RevenueByCategoryChartProps = {
 export function RevenueByCategoryChart({ data, height = 192 }: RevenueByCategoryChartProps) {
   if (!data || data.length === 0) {
     return (
-      <div aria-label='Revenue by category chart unavailable' className='flex h-full items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-background text-sm text-neutral-500' role='img'>
+      <div
+        aria-label='Revenue by category chart unavailable'
+        className='flex h-full items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-background text-sm text-neutral-500'
+        role='img'
+      >
         No data for this period
       </div>
     )
@@ -24,11 +28,29 @@ export function RevenueByCategoryChart({ data, height = 192 }: RevenueByCategory
   let currentOffset = 0
 
   return (
-    <div aria-label='Revenue by category chart' className='flex h-full flex-col items-center gap-4' role='img'>
+    <div
+      aria-label='Revenue by category chart'
+      className='flex h-full flex-col items-center gap-4'
+      role='img'
+    >
       <div className='flex items-center justify-center'>
-        <svg className='overflow-visible' height={donutSize} viewBox='0 0 120 120' width={donutSize}>
+        <svg
+          className='overflow-visible'
+          height={donutSize}
+          viewBox='0 0 120 120'
+          width={donutSize}
+        >
+          <title>Revenue by category chart</title>
           <g transform='translate(60 60) rotate(-90)'>
-            <circle className='text-neutral-200' cx='0' cy='0' fill='none' r={radius} stroke='currentColor' strokeWidth='12' />
+            <circle
+              className='text-neutral-200'
+              cx='0'
+              cy='0'
+              fill='none'
+              r={radius}
+              stroke='currentColor'
+              strokeWidth='12'
+            />
             {visibleItems.map((item, index) => {
               const segmentLength = (Math.max(item.percentage, 0) / 100) * circumference
               const dashOffset = -currentOffset
@@ -50,8 +72,20 @@ export function RevenueByCategoryChart({ data, height = 192 }: RevenueByCategory
               )
             })}
           </g>
-          <text className='fill-current text-[10px] text-neutral-500' textAnchor='middle' x='60' y='56'>Categories</text>
-          <text className='fill-current text-sm font-semibold text-neutral-dark' textAnchor='middle' x='60' y='72'>
+          <text
+            className='fill-current text-[10px] text-neutral-500'
+            textAnchor='middle'
+            x='60'
+            y='56'
+          >
+            Categories
+          </text>
+          <text
+            className='fill-current text-sm font-semibold text-neutral-dark'
+            textAnchor='middle'
+            x='60'
+            y='72'
+          >
             {visibleItems.length}
           </text>
         </svg>

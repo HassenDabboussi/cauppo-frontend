@@ -1,6 +1,6 @@
-import * as React from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
+import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -36,7 +36,10 @@ const SelectScrollUpButton = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.ScrollUpButton
-    className={cn('flex cursor-default items-center justify-center py-1 text-neutral-500', className)}
+    className={cn(
+      'flex cursor-default items-center justify-center py-1 text-neutral-500',
+      className,
+    )}
     ref={ref}
     {...props}
   >
@@ -51,7 +54,10 @@ const SelectScrollDownButton = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.ScrollDownButton
-    className={cn('flex cursor-default items-center justify-center py-1 text-neutral-500', className)}
+    className={cn(
+      'flex cursor-default items-center justify-center py-1 text-neutral-500',
+      className,
+    )}
     ref={ref}
     {...props}
   >
@@ -80,8 +86,8 @@ const SelectContent = React.forwardRef<
       <SelectPrimitive.Viewport
         className={cn(
           'p-1',
-          position === 'popper'
-            && 'h-[var(--radix-select-trigger-height)] min-w-[var(--radix-select-trigger-width)]',
+          position === 'popper' &&
+            'h-[var(--radix-select-trigger-height)] min-w-[var(--radix-select-trigger-width)]',
         )}
       >
         {children}
@@ -97,7 +103,11 @@ const SelectLabel = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Label>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
 >(({ className, ...props }, ref) => (
-  <SelectPrimitive.Label className={cn('px-2 py-1.5 text-xs font-semibold text-neutral-500', className)} ref={ref} {...props} />
+  <SelectPrimitive.Label
+    className={cn('px-2 py-1.5 text-xs font-semibold text-neutral-500', className)}
+    ref={ref}
+    {...props}
+  />
 ))
 
 SelectLabel.displayName = SelectPrimitive.Label.displayName
@@ -129,7 +139,11 @@ const SelectSeparator = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
 >(({ className, ...props }, ref) => (
-  <SelectPrimitive.Separator className={cn('-mx-1 my-1 h-px bg-neutral-200', className)} ref={ref} {...props} />
+  <SelectPrimitive.Separator
+    className={cn('-mx-1 my-1 h-px bg-neutral-200', className)}
+    ref={ref}
+    {...props}
+  />
 ))
 
 SelectSeparator.displayName = SelectPrimitive.Separator.displayName

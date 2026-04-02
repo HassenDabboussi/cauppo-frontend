@@ -95,8 +95,7 @@ function renderUnauthenticatedRoute(initialEntry: string) {
       auth: authReducer,
       [baseApi.reducerPath]: baseApi.reducer,
     },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(baseApi.middleware),
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
     preloadedState: {
       auth: {
         token: null,

@@ -1,18 +1,25 @@
-import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
+import {
+  getApiErrorMessage,
+  getPrimaryRoleHomePath,
+  getRoleHomePath,
+  isApiError,
+  isUnauthorizedOrForbiddenApiError,
+  orderSessionRoles,
+  useAuthPageMotion,
+} from '@/components/auth/auth-helpers'
 import { AuthShell } from '@/components/auth/auth-shell'
-import { getApiErrorMessage, getPrimaryRoleHomePath, getRoleHomePath, isApiError, orderSessionRoles, useAuthPageMotion } from '@/components/auth/auth-helpers'
 import { RoleCardList } from '@/components/auth/role-card-list'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { clearCredentials, setCredentials } from '@/store/auth-slice'
 import { useMyRolesQuery, useSelectRoleMutation } from '@/services/api/auth-api'
+import { clearCredentials, setCredentials } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
 
 type LocationState = {
-  authNotice?: string
   tableId?: string
 }
 
@@ -35,10 +42,7 @@ export function RolePickerPage() {
   const tableId = (location.state as LocationState | null)?.tableId ?? null
   const isLoadingRoles = !prefersReducedMotion && !isMounted && roles.length > 0
   const hasExpiredRoleBootstrapSession =
-    Boolean(tempToken)
-    && hasRolesError
-    && isApiError(rolesError)
-    && (rolesError.status === 401 || rolesError.status === 403)
+    Boolean(tempToken) && hasRolesError && isUnauthorizedOrForbiddenApiError(rolesError)
 
   useEffect(() => {
     if (!selectedRoleId && roles[0]?.roleId) {
@@ -107,7 +111,9 @@ export function RolePickerPage() {
         return
       }
 
-      setSubmitError(getApiErrorMessage(error, 'Unable to switch roles right now. Please try again.'))
+      setSubmitError(
+        getApiErrorMessage(error, 'Unable to switch roles right now. Please try again.'),
+      )
     }
   }
 
@@ -150,7 +156,11 @@ export function RolePickerPage() {
           onClick={handleSelectRole}
           type='button'
         >
-          {isSelectingRole ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : 'Continue'}
+          {isSelectingRole ? (
+            <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+          ) : (
+            'Continue'
+          )}
         </Button>
 
         <p className='pb-4 text-center text-sm text-neutral-500'>

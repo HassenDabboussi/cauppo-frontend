@@ -1,11 +1,11 @@
 import { AlertCircle, RotateCcw, Undo2 } from 'lucide-react'
 import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router-dom'
 
+import { ForbiddenShell } from '@/components/state/forbidden-shell'
+import { NotFoundShell } from '@/components/state/not-found-shell'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ForbiddenShell } from '@/components/state/forbidden-shell'
-import { NotFoundShell } from '@/components/state/not-found-shell'
 
 type RecoverableErrorShellProps = {
   message?: string
@@ -45,7 +45,9 @@ export function RecoverableErrorShell({
             <AlertCircle className='size-6' />
           </div>
           <div className='space-y-2'>
-            <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>{resolvedTitle}</CardTitle>
+            <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>
+              {resolvedTitle}
+            </CardTitle>
             <p className='text-sm text-muted-foreground'>{resolvedMessage}</p>
           </div>
         </CardHeader>
@@ -53,7 +55,10 @@ export function RecoverableErrorShell({
           <Alert variant='destructive'>
             <AlertCircle className='size-4' />
             <AlertTitle>Recoverable route failure</AlertTitle>
-            <AlertDescription>The shared route shell stayed mounted, so you can safely retry without losing the application boundary.</AlertDescription>
+            <AlertDescription>
+              The shared route shell stayed mounted, so you can safely retry without losing the
+              application boundary.
+            </AlertDescription>
           </Alert>
           <div className='flex flex-col gap-3 sm:flex-row'>
             <Button className='sm:flex-1' onClick={() => window.location.reload()}>

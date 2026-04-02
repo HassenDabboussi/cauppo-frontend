@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-export interface WsMessageEnvelope {
+interface WsMessageEnvelope {
   eventId: string
   occurredAt: string
   routingKey: string
@@ -19,15 +19,13 @@ export interface WsMessageEnvelope {
   data: Record<string, unknown>
 }
 
-export interface WsReconnectParams {
+interface WsReconnectParams {
   lastEventAt: string
   lastEventId?: string
 }
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const rfc3339Pattern =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const rfc3339Pattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0
@@ -85,9 +83,7 @@ describe('CDC Consumer Contract - Frontend WebSocket Envelope', () => {
   it('reconnect query accepts lastEventAt cursor', () => {
     const query = new URLSearchParams({
       lastEventAt: reconnectParams.lastEventAt,
-      ...(reconnectParams.lastEventId
-        ? { lastEventId: reconnectParams.lastEventId }
-        : {}),
+      ...(reconnectParams.lastEventId ? { lastEventId: reconnectParams.lastEventId } : {}),
     })
 
     expect(query.get('lastEventAt')).toBe(originalEnvelope.occurredAt)

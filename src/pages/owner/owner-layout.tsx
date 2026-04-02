@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { Menu } from 'lucide-react'
+import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
@@ -51,7 +51,10 @@ export function OwnerLayout() {
       </aside>
 
       <Sheet onOpenChange={setIsMobileSidebarOpen} open={isMobileSidebarOpen}>
-        <SheetContent className='w-64 border-r border-neutral-200 bg-surface p-0 sm:max-w-none' side='left'>
+        <SheetContent
+          className='w-64 border-r border-neutral-200 bg-surface p-0 sm:max-w-none'
+          side='left'
+        >
           <OwnerSidebar
             isLoggingOut={isLoggingOut}
             onLogout={handleLogout}
@@ -75,8 +78,12 @@ export function OwnerLayout() {
               <Menu className='h-4 w-4' />
             </Button>
             <div className='min-w-0'>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>Owner</p>
-              <p className='max-w-30 truncate text-sm font-semibold text-neutral-dark'>{ownerName}</p>
+              <p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
+                Owner
+              </p>
+              <p className='max-w-30 truncate text-sm font-semibold text-neutral-dark'>
+                {ownerName}
+              </p>
             </div>
           </div>
         </header>

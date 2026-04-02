@@ -1,7 +1,7 @@
 import { Building2 } from 'lucide-react'
 
-import type { GetTableContextSuccessResponse } from '@/contracts/rest/menu.contract'
 import { Badge } from '@/components/ui/badge'
+import type { GetTableContextSuccessResponse } from '@/contracts/rest/menu.contract'
 import { cn } from '@/lib/utils'
 
 type TableContextHeaderProps = {
@@ -40,9 +40,7 @@ export function TableContextHeader({ context, isLoading = false }: TableContextH
             </div>
           )}
           <div className='min-w-0'>
-            <p className='truncate text-sm font-semibold text-neutral-dark'>
-              {restaurantName}
-            </p>
+            <p className='truncate text-sm font-semibold text-neutral-dark'>{restaurantName}</p>
             <p className='truncate text-[11px] text-neutral-500'>
               {context ? serviceModeLabel[context.restaurant.serviceMode] : 'Loading table context'}
             </p>

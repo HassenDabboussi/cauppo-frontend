@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @theme {
   --color-background: #fafafa;
@@ -29,7 +29,7 @@
   color: var(--color-foreground);
   background-color: var(--color-background);
   color-scheme: light;
-  font-family: Inter, 'Segoe UI', sans-serif;
+  font-family: Inter, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -61,7 +61,8 @@ a {
 }
 
 .app-atmosphere {
-  background-image: radial-gradient(circle at top, rgb(107 123 60 / 0.14) 0%, transparent 38%), linear-gradient(180deg, #fafafa 0%, #f2f3ea 100%);
+  background-image: radial-gradient(circle at top, rgb(107 123 60 / 0.14) 0%, transparent 38%),
+    linear-gradient(180deg, #fafafa 0%, #f2f3ea 100%);
 }
 
 .fade-up {

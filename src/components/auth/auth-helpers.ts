@@ -58,7 +58,17 @@ export function isApiError(error: unknown): error is ApiError {
     return false
   }
 
-  return 'status' in error && 'code' in error && 'message' in error
+  const candidate = error as Partial<ApiError>
+
+  return (
+    (typeof candidate.status === 'number' || typeof candidate.status === 'string') &&
+    typeof candidate.code === 'string' &&
+    typeof candidate.message === 'string'
+  )
+}
+
+export function isUnauthorizedOrForbiddenApiError(error: unknown) {
+  return isApiError(error) && (error.status === 401 || error.status === 403)
 }
 
 export function getApiErrorMessage(error: unknown, fallbackMessage: string) {
@@ -158,9 +168,6 @@ export function getRoleHomePath(role: AuthRole | undefined, tableId?: string | n
       return '/owner/overview'
     case 'CUSTOMER':
       return tableId ? `/table/${tableId}` : '/'
-    case 'WAITER':
-    case 'CHEF':
-    case 'CASHIER':
     default:
       return '/'
   }

@@ -170,18 +170,14 @@ describe('GET /v1/manager/analytics/stats', () => {
     })
 
     expect(typeof statsSuccess.summary.peakHour).toBe('string')
-    statsSuccess.ordersByHour.forEach((point) => {
+    for (const point of statsSuccess.ordersByHour) {
       expect(typeof point.hour).toBe('string')
-    })
+    }
   })
 })
 
 describe('manager analytics error envelopes', () => {
   it('accepts forbidden payloads in the canonical error envelope', () => {
-    expectCanonicalErrorEnvelope(
-      forbiddenError,
-      'FORBIDDEN',
-      '/v1/manager/analytics/overview',
-    )
+    expectCanonicalErrorEnvelope(forbiddenError, 'FORBIDDEN', '/v1/manager/analytics/overview')
   })
 })

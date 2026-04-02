@@ -4,20 +4,20 @@ import { Provider } from 'react-redux'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
+import { RecoverableErrorShell } from '@/components/state/error-shell'
+import { NotFoundShell } from '@/components/state/not-found-shell'
 import type {
   AuthMyRolesSuccessResponse,
   AuthRole,
   AuthUserSummary,
   RolePayload,
 } from '@/contracts/rest/auth.contract'
-import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
-import { RecoverableErrorShell } from '@/components/state/error-shell'
-import { NotFoundShell } from '@/components/state/not-found-shell'
 import { LoginPage } from '@/pages/auth/login-page'
 import { TablePage } from '@/pages/customer/table-page'
-import { AuthRouteShell, AppShell, CustomerRouteShell } from '@/routes/route-shell'
+import { AppShell, AuthRouteShell, CustomerRouteShell } from '@/routes/route-shell'
 import { baseApi } from '@/services/api/base-api'
-import { authReducer, clearCredentials, type AuthState } from '@/store/auth-slice'
+import { type AuthState, authReducer, clearCredentials } from '@/store/auth-slice'
 
 const authApiMocks = vi.hoisted(() => ({
   useLogoutMutation: vi.fn(() => [vi.fn(), { isLoading: false }] as const),
@@ -181,17 +181,15 @@ function renderRoute(initialEntry: string, authState?: AuthState) {
       auth: authReducer,
       [baseApi.reducerPath]: baseApi.reducer,
     },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(baseApi.middleware),
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
     preloadedState: {
-      auth:
-        authState ?? {
-          token: null,
-          tempToken: null,
-          roles: [],
-          user: null,
-          isInitialized: true,
-        },
+      auth: authState ?? {
+        token: null,
+        tempToken: null,
+        roles: [],
+        user: null,
+        isInitialized: true,
+      },
     },
   })
 
@@ -219,10 +217,7 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
     const customerRolesResponse = createMyRolesResponse('CUSTOMER', null)
 
     routeMockState.tablePageMode = 'actual'
-    authApiMocks.useLogoutMutation.mockReturnValue([
-      vi.fn(),
-      { isLoading: false },
-    ])
+    authApiMocks.useLogoutMutation.mockReturnValue([vi.fn(), { isLoading: false }])
     authApiMocks.useMyRolesQuery.mockImplementation((_arg, options) => {
       if (options?.skip) {
         return {
@@ -253,10 +248,7 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
   it('clears stale protected route content and redirects to /login after a refresh failure clears credentials', async () => {
     routeMockState.tablePageMode = 'protected'
 
-    const { router, store } = renderRoute(
-      '/table/table-42',
-      createAuthState('CUSTOMER', null),
-    )
+    const { router, store } = renderRoute('/table/table-42', createAuthState('CUSTOMER', null))
 
     expect(
       await screen.findByRole('heading', { name: /customer table experience/i }),
@@ -272,12 +264,8 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
       expect(router.state.location.pathname).toBe('/login')
     })
 
-    expect(
-      screen.getByRole('heading', { name: /welcome to cauppo/i }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByText(/stale protected table state/i),
-    ).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /welcome to cauppo/i })).toBeInTheDocument()
+    expect(screen.queryByText(/stale protected table state/i)).not.toBeInTheDocument()
   })
 
   it('renders the shared 404 shell with a home recovery action for an unknown route', async () => {
@@ -287,9 +275,7 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
       expect(router.state.location.pathname).toBe('/this-path-does-not-exist')
     })
 
-    expect(
-      screen.getByRole('heading', { name: /page not found/i }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument()
     expect(screen.getByText('404')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /go home/i })).toBeInTheDocument()
   })
@@ -297,20 +283,13 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
   it('shows a recoverable error shell for a failing customer route while leaving public navigation usable', async () => {
     routeMockState.tablePageMode = 'throw'
 
-    const { router } = renderRoute(
-      '/table/table-42',
-      createAuthState('CUSTOMER', null),
-    )
+    const { router } = renderRoute('/table/table-42', createAuthState('CUSTOMER', null))
 
     expect(
       await screen.findByRole('heading', { name: /something went wrong/i }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/simulated customer route outage/i),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(/recoverable route failure/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/simulated customer route outage/i)).toBeInTheDocument()
+    expect(screen.getByText(/recoverable route failure/i)).toBeInTheDocument()
 
     await act(async () => {
       await router.navigate('/login')
@@ -320,8 +299,6 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
       expect(router.state.location.pathname).toBe('/login')
     })
 
-    expect(
-      screen.getByRole('heading', { name: /welcome to cauppo/i }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /welcome to cauppo/i })).toBeInTheDocument()
   })
 })

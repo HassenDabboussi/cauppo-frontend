@@ -1,30 +1,23 @@
-import { startTransition, useEffect, useState } from 'react'
 import { Clock3, Loader2, RefreshCw } from 'lucide-react'
+import { startTransition, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import type {
-  OwnerAggregateStats,
-  OwnerAnalyticsOverviewSuccessResponse,
-  OwnerAnalyticsStatsSuccessResponse,
-  OwnerRestaurantStats,
-} from '@/contracts/rest/owner-analytics.contract'
-import type { AnalyticsFreshness } from '@/contracts/rest/manager-analytics.contract'
 import { getApiErrorMessage } from '@/components/auth/auth-helpers'
 import {
-  formatDashboardDate,
   formatCurrency,
+  formatDashboardDate,
   getFreshnessBadgeClass,
   getFreshnessBadgeLabel,
   getFreshnessSummary,
 } from '@/components/manager/manager-dashboard-helpers'
+import { OrdersByHourChart } from '@/components/owner/charts/orders-by-hour-chart'
+import { OrdersStatusChart } from '@/components/owner/charts/orders-status-chart'
+import { RevenueTrendChart } from '@/components/owner/charts/revenue-trend-chart'
 import { OverviewKpis } from '@/components/owner/overview-kpis'
 import { PerformanceHighlights } from '@/components/owner/performance-highlights'
 import { RestaurantComparisonTable } from '@/components/owner/restaurant-comparison-table'
 import { RestaurantSummaryGrid } from '@/components/owner/restaurant-summary-grid'
 import { TopItemsTable } from '@/components/owner/top-items-table'
-import { OrdersByHourChart } from '@/components/owner/charts/orders-by-hour-chart'
-import { OrdersStatusChart } from '@/components/owner/charts/orders-status-chart'
-import { RevenueTrendChart } from '@/components/owner/charts/revenue-trend-chart'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -38,8 +31,15 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useGetOwnerOverviewQuery, useGetOwnerStatsQuery } from '@/services/api/analytics-api'
+import type { AnalyticsFreshness } from '@/contracts/rest/manager-analytics.contract'
+import type {
+  OwnerAggregateStats,
+  OwnerAnalyticsOverviewSuccessResponse,
+  OwnerAnalyticsStatsSuccessResponse,
+  OwnerRestaurantStats,
+} from '@/contracts/rest/owner-analytics.contract'
 import { cn } from '@/lib/utils'
+import { useGetOwnerOverviewQuery, useGetOwnerStatsQuery } from '@/services/api/analytics-api'
 
 type DashboardPeriod = 'today' | 'week' | 'month'
 
@@ -61,13 +61,18 @@ function FreshnessBadge({ freshness }: { freshness?: AnalyticsFreshness }) {
 
   return (
     <div className='flex items-center gap-2'>
-      <Badge className={getFreshnessBadgeClass(freshness.status)}>{getFreshnessBadgeLabel(freshness.status)}</Badge>
+      <Badge className={getFreshnessBadgeClass(freshness.status)}>
+        {getFreshnessBadgeLabel(freshness.status)}
+      </Badge>
       <span className='text-xs text-neutral-500'>{getFreshnessSummary(freshness)}</span>
     </div>
   )
 }
 
-function AggregateKpiCards({ isLoading, stats }: { isLoading: boolean; stats?: OwnerAggregateStats }) {
+function AggregateKpiCards({
+  isLoading,
+  stats,
+}: { isLoading: boolean; stats?: OwnerAggregateStats }) {
   const cards = [
     {
       label: 'Total Revenue',
@@ -93,7 +98,11 @@ function AggregateKpiCards({ isLoading, stats }: { isLoading: boolean; stats?: O
         <Card className='border-neutral-200 bg-surface shadow-sm' key={card.label}>
           <CardContent className='p-5'>
             <p className='text-sm text-neutral-500'>{card.label}</p>
-            {isLoading ? <Skeleton className='mt-2 h-8 w-28 bg-neutral-200' /> : <p className='mt-2 text-3xl font-bold text-neutral-dark'>{card.value}</p>}
+            {isLoading ? (
+              <Skeleton className='mt-2 h-8 w-28 bg-neutral-200' />
+            ) : (
+              <p className='mt-2 text-3xl font-bold text-neutral-dark'>{card.value}</p>
+            )}
           </CardContent>
         </Card>
       ))}
@@ -101,7 +110,10 @@ function AggregateKpiCards({ isLoading, stats }: { isLoading: boolean; stats?: O
   )
 }
 
-function RestaurantKpiCards({ isLoading, stats }: { isLoading: boolean; stats?: OwnerRestaurantStats }) {
+function RestaurantKpiCards({
+  isLoading,
+  stats,
+}: { isLoading: boolean; stats?: OwnerRestaurantStats }) {
   const cards = [
     {
       label: 'Revenue',
@@ -127,7 +139,11 @@ function RestaurantKpiCards({ isLoading, stats }: { isLoading: boolean; stats?: 
         <Card className='border-neutral-200 bg-surface shadow-sm' key={card.label}>
           <CardContent className='p-5'>
             <p className='text-sm text-neutral-500'>{card.label}</p>
-            {isLoading ? <Skeleton className='mt-2 h-8 w-28 bg-neutral-200' /> : <p className='mt-2 text-3xl font-bold text-neutral-dark'>{card.value}</p>}
+            {isLoading ? (
+              <Skeleton className='mt-2 h-8 w-28 bg-neutral-200' />
+            ) : (
+              <p className='mt-2 text-3xl font-bold text-neutral-dark'>{card.value}</p>
+            )}
           </CardContent>
         </Card>
       ))}
@@ -167,12 +183,17 @@ function SummaryCard({
   return (
     <Card className='border-neutral-200 bg-surface shadow-sm'>
       <CardHeader className='pb-3'>
-        <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>{title}</CardTitle>
+        <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+          {title}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className='grid gap-3 sm:grid-cols-2'>
           {summaryItems.map((item) => (
-            <div className='rounded-lg border border-neutral-200 bg-background px-3 py-3' key={item.label}>
+            <div
+              className='rounded-lg border border-neutral-200 bg-background px-3 py-3'
+              key={item.label}
+            >
               <p className='text-xs text-neutral-500'>{item.label}</p>
               <p className='mt-1 text-sm font-semibold text-neutral-dark'>{item.value}</p>
             </div>
@@ -187,14 +208,16 @@ function AnalyticsLoadingState() {
   return (
     <div className='space-y-4'>
       <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-4'>
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Card className='border-neutral-200 bg-surface shadow-sm' key={index}>
-            <CardContent className='space-y-3 p-5'>
-              <Skeleton className='h-4 w-24 bg-neutral-200' />
-              <Skeleton className='h-8 w-28 bg-neutral-200' />
-            </CardContent>
-          </Card>
-        ))}
+        {Array.from({ length: 4 }, (_, index) => `owner-overview-skeleton-${index + 1}`).map(
+          (key) => (
+            <Card className='border-neutral-200 bg-surface shadow-sm' key={key}>
+              <CardContent className='space-y-3 p-5'>
+                <Skeleton className='h-4 w-24 bg-neutral-200' />
+                <Skeleton className='h-8 w-28 bg-neutral-200' />
+              </CardContent>
+            </Card>
+          ),
+        )}
       </div>
       <Card className='border-neutral-200 bg-surface shadow-sm'>
         <CardContent className='p-5'>
@@ -231,15 +254,15 @@ export function OwnerOverviewPage() {
 
   const overviewQuery = useGetOwnerOverviewQuery()
   const statsQuery = useGetOwnerStatsQuery(
-    selectedRestaurantId
-      ? { period, restaurantId: selectedRestaurantId }
-      : { period },
+    selectedRestaurantId ? { period, restaurantId: selectedRestaurantId } : { period },
   )
 
   const overview = overviewQuery.data
   const stats = statsQuery.data
   const restaurants = overview?.restaurantStats ?? []
-  const selectedRestaurant = restaurants.find((restaurant) => restaurant.restaurantId === selectedRestaurantId)
+  const selectedRestaurant = restaurants.find(
+    (restaurant) => restaurant.restaurantId === selectedRestaurantId,
+  )
   const isOverviewLoading = overviewQuery.isLoading && !overview
   const isStatsLoading = statsQuery.isLoading && !stats
   const isAnalyticsSwitching = statsQuery.isFetching && Boolean(stats)
@@ -252,7 +275,9 @@ export function OwnerOverviewPage() {
     : null
   const controlsDisabled = statsQuery.isError && !stats
   const currentFreshness = overview?.freshness ?? stats?.freshness
-  const analyticsTitle = selectedRestaurant ? `${selectedRestaurant.name} · ${periodOptions.find((option) => option.value === period)?.label}` : `All Restaurants · ${periodOptions.find((option) => option.value === period)?.label}`
+  const analyticsTitle = selectedRestaurant
+    ? `${selectedRestaurant.name} · ${periodOptions.find((option) => option.value === period)?.label}`
+    : `All Restaurants · ${periodOptions.find((option) => option.value === period)?.label}`
 
   useEffect(() => {
     if (location.hash !== '#analytics') {
@@ -302,7 +327,8 @@ export function OwnerOverviewPage() {
         <div>
           <h1 className='text-2xl font-semibold text-neutral-dark'>Portfolio Overview</h1>
           <p className='mt-0.5 text-sm text-neutral-500'>
-            {restaurants.length} restaurant{restaurants.length === 1 ? '' : 's'} · {formatDashboardDate(overview?.date)}
+            {restaurants.length} restaurant{restaurants.length === 1 ? '' : 's'} ·{' '}
+            {formatDashboardDate(overview?.date)}
           </p>
         </div>
 
@@ -316,7 +342,11 @@ export function OwnerOverviewPage() {
             type='button'
             variant='outline'
           >
-            {isRefreshing ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : <RefreshCw className='h-4 w-4' aria-hidden='true' />}
+            {isRefreshing ? (
+              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+            ) : (
+              <RefreshCw className='h-4 w-4' aria-hidden='true' />
+            )}
             Refresh
           </Button>
         </div>
@@ -327,7 +357,12 @@ export function OwnerOverviewPage() {
           <AlertTitle>Overview unavailable</AlertTitle>
           <AlertDescription className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <span>{overviewErrorMessage}</span>
-            <Button className='border-red-200 bg-white text-red-700 hover:bg-red-50' onClick={() => void overviewQuery.refetch()} type='button' variant='outline'>
+            <Button
+              className='border-red-200 bg-white text-red-700 hover:bg-red-50'
+              onClick={() => void overviewQuery.refetch()}
+              type='button'
+              variant='outline'
+            >
               Retry
             </Button>
           </AlertDescription>
@@ -347,7 +382,9 @@ export function OwnerOverviewPage() {
             <div className='flex items-center justify-between gap-3'>
               <div>
                 <h2 className='text-xl font-semibold text-neutral-dark'>Restaurant Snapshot</h2>
-                <p className='text-sm text-neutral-500'>Quick performance cards for every restaurant in the portfolio.</p>
+                <p className='text-sm text-neutral-500'>
+                  Quick performance cards for every restaurant in the portfolio.
+                </p>
               </div>
             </div>
 
@@ -389,7 +426,11 @@ export function OwnerOverviewPage() {
               {periodOptions.map((option) => (
                 <Button
                   aria-pressed={period === option.value}
-                  className={period === option.value ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border-neutral-200 bg-surface text-neutral-dark hover:bg-background'}
+                  className={
+                    period === option.value
+                      ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                      : 'border-neutral-200 bg-surface text-neutral-dark hover:bg-background'
+                  }
                   disabled={controlsDisabled}
                   key={option.value}
                   onClick={() => handlePeriodChange(option.value)}
@@ -424,7 +465,10 @@ export function OwnerOverviewPage() {
         {restaurants.length === 0 && !isOverviewLoading ? (
           <Alert>
             <AlertTitle>No portfolio analytics yet</AlertTitle>
-            <AlertDescription>Add at least one restaurant before owner analytics can show comparisons and drill-down trends.</AlertDescription>
+            <AlertDescription>
+              Add at least one restaurant before owner analytics can show comparisons and drill-down
+              trends.
+            </AlertDescription>
           </Alert>
         ) : null}
 
@@ -433,7 +477,12 @@ export function OwnerOverviewPage() {
             <AlertTitle>Analytics unavailable</AlertTitle>
             <AlertDescription className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
               <span>{statsErrorMessage}</span>
-              <Button className='border-red-200 bg-white text-red-700 hover:bg-red-50' onClick={() => void statsQuery.refetch()} type='button' variant='outline'>
+              <Button
+                className='border-red-200 bg-white text-red-700 hover:bg-red-50'
+                onClick={() => void statsQuery.refetch()}
+                type='button'
+                variant='outline'
+              >
                 Retry
               </Button>
             </AlertDescription>
@@ -450,21 +499,28 @@ export function OwnerOverviewPage() {
         {currentFreshness?.status === 'unavailable' ? (
           <Alert>
             <AlertTitle>Daily rollup unavailable</AlertTitle>
-            <AlertDescription>These portfolio numbers are shown without implying live accuracy. Refresh after the analytics rollup recovers.</AlertDescription>
+            <AlertDescription>
+              These portfolio numbers are shown without implying live accuracy. Refresh after the
+              analytics rollup recovers.
+            </AlertDescription>
           </Alert>
         ) : null}
 
         {isStatsLoading ? (
           <AnalyticsLoadingState />
         ) : stats ? (
-          <div className={cn('space-y-6', isAnalyticsSwitching && 'pointer-events-none opacity-60')}>
+          <div
+            className={cn('space-y-6', isAnalyticsSwitching && 'pointer-events-none opacity-60')}
+          >
             {isAggregateStats(stats) ? (
               <>
                 <AggregateKpiCards isLoading={false} stats={stats} />
 
                 <Card className='border-neutral-200 bg-surface shadow-sm'>
                   <CardHeader className='pb-3'>
-                    <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>Revenue Trend</CardTitle>
+                    <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+                      Revenue Trend
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className='h-72 p-5 pt-0'>
                     <RevenueTrendChart
@@ -486,7 +542,9 @@ export function OwnerOverviewPage() {
                     totalOrders={stats.summary.totalOrders}
                     totalRevenue={stats.summary.totalRevenue}
                   />
-                  {stats.performanceHighlights && stats.performanceHighlights.length > 0 ? <PerformanceHighlights highlights={stats.performanceHighlights} /> : null}
+                  {stats.performanceHighlights && stats.performanceHighlights.length > 0 ? (
+                    <PerformanceHighlights highlights={stats.performanceHighlights} />
+                  ) : null}
                 </div>
 
                 <RestaurantComparisonTable
@@ -519,7 +577,9 @@ export function OwnerOverviewPage() {
                 <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]'>
                   <Card className='border-neutral-200 bg-surface shadow-sm'>
                     <CardHeader className='pb-3'>
-                      <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>Orders by Hour</CardTitle>
+                      <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+                        Orders by Hour
+                      </CardTitle>
                     </CardHeader>
                     <CardContent className='h-60 p-5 pt-0'>
                       <OrdersByHourChart data={stats.ordersByHour} height={240} />
@@ -528,10 +588,15 @@ export function OwnerOverviewPage() {
 
                   <Card className='border-neutral-200 bg-surface shadow-sm'>
                     <CardHeader className='pb-3'>
-                      <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>Orders by Status</CardTitle>
+                      <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+                        Orders by Status
+                      </CardTitle>
                     </CardHeader>
                     <CardContent className='h-60 p-5 pt-0'>
-                      <OrdersStatusChart cancelled={stats.ordersByStatus.CANCELLED} served={stats.ordersByStatus.SERVED} />
+                      <OrdersStatusChart
+                        cancelled={stats.ordersByStatus.CANCELLED}
+                        served={stats.ordersByStatus.SERVED}
+                      />
                     </CardContent>
                   </Card>
                 </div>

@@ -1,4 +1,3 @@
-import type { KeyboardEvent } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Building2,
@@ -10,10 +9,9 @@ import {
   UtensilsCrossed,
 } from 'lucide-react'
 
-import type { RolePayload } from '@/contracts/rest/auth.contract'
 import { getRoleScopeLabel } from '@/components/auth/auth-helpers'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
+import type { RolePayload } from '@/contracts/rest/auth.contract'
 import { cn } from '@/lib/utils'
 
 type RoleCardProps = {
@@ -35,15 +33,8 @@ const iconByRole: Record<RolePayload['role'], LucideIcon> = {
 export function RoleCard({ role, selected, onSelect, index }: RoleCardProps) {
   const Icon = iconByRole[role.role]
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      onSelect(role.roleId)
-    }
-  }
-
   return (
-    <Card
+    <button
       aria-label={`Select ${role.role} role${role.contextName ? ` at ${role.contextName}` : ''}`}
       aria-pressed={selected}
       className={cn(
@@ -53,10 +44,8 @@ export function RoleCard({ role, selected, onSelect, index }: RoleCardProps) {
           : 'hover:border-primary/40 active:motion-safe:scale-[0.98]',
       )}
       onClick={() => onSelect(role.roleId)}
-      onKeyDown={handleKeyDown}
-      role='button'
       style={{ transitionDelay: `${index * 50}ms` }}
-      tabIndex={0}
+      type='button'
     >
       <div className='flex items-center gap-4'>
         <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
@@ -64,7 +53,9 @@ export function RoleCard({ role, selected, onSelect, index }: RoleCardProps) {
         </div>
         <div className='min-w-0 flex-1 space-y-1'>
           <div className='flex flex-wrap items-center gap-2'>
-            <p className='text-sm font-medium uppercase tracking-[0.12em] text-neutral-dark'>{role.role}</p>
+            <p className='text-sm font-medium uppercase tracking-[0.12em] text-neutral-dark'>
+              {role.role}
+            </p>
             <Badge variant='outline'>{getRoleScopeLabel(role.role)}</Badge>
           </div>
           <p className='truncate text-xs text-neutral-500'>
@@ -73,6 +64,6 @@ export function RoleCard({ role, selected, onSelect, index }: RoleCardProps) {
         </div>
         {selected ? <CheckCircle2 className='h-5 w-5 text-primary' aria-hidden='true' /> : null}
       </div>
-    </Card>
+    </button>
   )
 }

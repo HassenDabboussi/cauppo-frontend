@@ -1,5 +1,11 @@
 import { Eye, LogOut, RefreshCw, ShoppingBag, UtensilsCrossed } from 'lucide-react'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Separator } from '@/components/ui/separator'
 import type {
   ActiveTableSession,
   GetTableSessionSuccessResponse,
@@ -7,12 +13,6 @@ import type {
   TableSessionParticipantRole,
   TableSessionStatus,
 } from '@/contracts/rest/menu.contract'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
 type SessionViewPanelProps = {
@@ -81,9 +81,7 @@ export function SessionViewPanel({
             </span>
           </div>
           {participantRole === 'ORGANIZER' ? (
-            <Badge className='border-0 bg-accent/20 text-xs text-accent'>
-              Organizer
-            </Badge>
+            <Badge className='border-0 bg-accent/20 text-xs text-accent'>Organizer</Badge>
           ) : null}
         </div>
       </div>
@@ -118,9 +116,7 @@ export function SessionViewPanel({
             <Separator />
             <p className='text-xs text-neutral-500'>
               Organizer:{' '}
-              <span className='font-medium text-neutral-dark'>
-                {activeSession.organizerName}
-              </span>
+              <span className='font-medium text-neutral-dark'>{activeSession.organizerName}</span>
             </p>
           </CardContent>
         </Card>
@@ -130,11 +126,8 @@ export function SessionViewPanel({
             Participants
           </p>
           <ScrollArea className='w-full whitespace-nowrap'>
-            <div className='flex gap-2 pb-1' role='list'>
-              <div
-                className='flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-surface px-2.5 py-1.5'
-                role='listitem'
-              >
+            <ul className='flex list-none gap-2 pb-1'>
+              <li className='flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-surface px-2.5 py-1.5'>
                 <div className='flex size-5 items-center justify-center rounded-full bg-primary/20 text-[8px] font-bold text-primary'>
                   {getInitials(activeSession.organizerName)}
                 </div>
@@ -144,22 +137,18 @@ export function SessionViewPanel({
                 <Badge className='h-4 border-0 bg-accent/20 px-1 text-[9px] text-accent'>
                   Organizer
                 </Badge>
-              </div>
+              </li>
               {participantCount > 1 ? (
-                <div
-                  className='flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-500'
-                  role='listitem'
-                >
+                <li className='flex shrink-0 items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-500'>
                   +{participantCount - 1} more
-                </div>
+                </li>
               ) : null}
-              <Badge
-                className='h-6 shrink-0 border-0 bg-neutral-100 px-2 text-[9px] text-neutral-500'
-                role='listitem'
-              >
-                {sessionDetail.tableSession.myParticipationMode}
-              </Badge>
-            </div>
+              <li>
+                <Badge className='h-6 shrink-0 border-0 bg-neutral-100 px-2 text-[9px] text-neutral-500'>
+                  {sessionDetail.tableSession.myParticipationMode}
+                </Badge>
+              </li>
+            </ul>
           </ScrollArea>
         </div>
 
@@ -230,7 +219,12 @@ export function SessionViewPanel({
             <RefreshCw aria-hidden='true' className='size-4' />
             Change Participation
           </Button>
-          <Button className='h-10 w-full gap-2 text-red-500 hover:bg-red-50 hover:text-red-700' disabled type='button' variant='ghost'>
+          <Button
+            className='h-10 w-full gap-2 text-red-500 hover:bg-red-50 hover:text-red-700'
+            disabled
+            type='button'
+            variant='ghost'
+          >
             <LogOut aria-hidden='true' className='size-4' />
             Leave Session
           </Button>

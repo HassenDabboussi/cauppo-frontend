@@ -144,11 +144,11 @@ const expectCanonicalErrorEnvelope = (
     path: expectedPath,
   })
 
-  fixture.error.details?.forEach((detail) => {
+  for (const detail of fixture.error.details ?? []) {
     expect(detail).toMatchObject({
       message: expect.any(String),
     })
-  })
+  }
 }
 
 const getLoginBranch = (response: AuthLoginSuccessResponse) =>
@@ -217,11 +217,7 @@ describe('POST /v1/auth/register', () => {
   })
 
   it('accepts validation failures in the canonical error envelope', () => {
-    expectCanonicalErrorEnvelope(
-      validationError,
-      'VALIDATION_ERROR',
-      '/v1/auth/register',
-    )
+    expectCanonicalErrorEnvelope(validationError, 'VALIDATION_ERROR', '/v1/auth/register')
     expect(validationError.error.details).toEqual([
       {
         field: 'email',

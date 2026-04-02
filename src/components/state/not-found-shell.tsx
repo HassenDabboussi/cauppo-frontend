@@ -16,8 +16,12 @@ export function NotFoundShell() {
           </div>
           <div className='space-y-2'>
             <p className='text-5xl font-bold tracking-tight text-primary'>404</p>
-            <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>Page Not Found</CardTitle>
-            <p className='text-sm text-muted-foreground'>The route exists in neither the shared shell nor the current Sprint 8 scope.</p>
+            <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>
+              Page Not Found
+            </CardTitle>
+            <p className='text-sm text-muted-foreground'>
+              The route exists in neither the shared shell nor the current Sprint 8 scope.
+            </p>
           </div>
         </CardHeader>
         <CardContent className='flex flex-col gap-3 sm:flex-row'>

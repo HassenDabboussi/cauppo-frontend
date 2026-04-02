@@ -49,7 +49,8 @@ export function OwnerSidebar({
   const location = useLocation()
 
   const isOverviewActive = location.pathname === '/owner/overview' && location.hash !== '#analytics'
-  const isAnalyticsActive = location.pathname === '/owner/overview' && location.hash === '#analytics'
+  const isAnalyticsActive =
+    location.pathname === '/owner/overview' && location.hash === '#analytics'
 
   const items: SidebarLinkItem[] = [
     {

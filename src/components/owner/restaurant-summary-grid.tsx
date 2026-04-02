@@ -1,12 +1,12 @@
 import { ArrowRight, Building2 } from 'lucide-react'
 
-import type { OwnerAnalyticsOverviewRestaurantRow } from '@/contracts/rest/owner-analytics.contract'
 import { formatCurrency } from '@/components/manager/manager-dashboard-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { OwnerAnalyticsOverviewRestaurantRow } from '@/contracts/rest/owner-analytics.contract'
 
 type RestaurantSummaryGridProps = {
   restaurants?: ReadonlyArray<OwnerAnalyticsOverviewRestaurantRow>
@@ -22,18 +22,20 @@ export function RestaurantSummaryGrid({
   if (isLoading) {
     return (
       <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
-        {Array.from({ length: 3 }).map((_, index) => (
-          <Card className='border-neutral-200 bg-surface shadow-sm' key={index}>
-            <CardHeader className='space-y-3'>
-              <Skeleton className='h-5 w-2/3 bg-neutral-200' />
-              <Skeleton className='h-4 w-1/3 bg-neutral-200' />
-            </CardHeader>
-            <CardContent className='space-y-4'>
-              <Skeleton className='h-16 w-full bg-neutral-200' />
-              <Skeleton className='h-10 w-full bg-neutral-200' />
-            </CardContent>
-          </Card>
-        ))}
+        {Array.from({ length: 3 }, (_, index) => `restaurant-summary-skeleton-${index + 1}`).map(
+          (key) => (
+            <Card className='border-neutral-200 bg-surface shadow-sm' key={key}>
+              <CardHeader className='space-y-3'>
+                <Skeleton className='h-5 w-2/3 bg-neutral-200' />
+                <Skeleton className='h-4 w-1/3 bg-neutral-200' />
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                <Skeleton className='h-16 w-full bg-neutral-200' />
+                <Skeleton className='h-10 w-full bg-neutral-200' />
+              </CardContent>
+            </Card>
+          ),
+        )}
       </div>
     )
   }
@@ -41,7 +43,9 @@ export function RestaurantSummaryGrid({
   if (!restaurants || restaurants.length === 0) {
     return (
       <Alert>
-        <AlertDescription>No restaurants are connected to this owner portfolio yet.</AlertDescription>
+        <AlertDescription>
+          No restaurants are connected to this owner portfolio yet.
+        </AlertDescription>
       </Alert>
     )
   }
@@ -57,11 +61,19 @@ export function RestaurantSummaryGrid({
                   <Building2 className='h-5 w-5' />
                 </div>
                 <div className='min-w-0'>
-                  <CardTitle className='max-w-30 truncate text-base text-neutral-dark'>{restaurant.name}</CardTitle>
+                  <CardTitle className='max-w-30 truncate text-base text-neutral-dark'>
+                    {restaurant.name}
+                  </CardTitle>
                   <p className='text-xs text-neutral-500'>Portfolio snapshot</p>
                 </div>
               </div>
-              <Badge className={restaurant.activeOrdersCount > 0 ? 'bg-primary/10 text-primary' : 'bg-neutral-100 text-neutral-500'}>
+              <Badge
+                className={
+                  restaurant.activeOrdersCount > 0
+                    ? 'bg-primary/10 text-primary'
+                    : 'bg-neutral-100 text-neutral-500'
+                }
+              >
                 {restaurant.activeOrdersCount} active
               </Badge>
             </div>
@@ -70,15 +82,21 @@ export function RestaurantSummaryGrid({
             <div className='grid grid-cols-3 gap-3'>
               <div>
                 <p className='text-xs text-neutral-500'>Revenue</p>
-                <p className='text-sm font-semibold text-neutral-dark'>{formatCurrency(restaurant.todayRevenue)}</p>
+                <p className='text-sm font-semibold text-neutral-dark'>
+                  {formatCurrency(restaurant.todayRevenue)}
+                </p>
               </div>
               <div>
                 <p className='text-xs text-neutral-500'>Orders</p>
-                <p className='text-sm font-semibold text-neutral-dark'>{restaurant.todayOrdersCount}</p>
+                <p className='text-sm font-semibold text-neutral-dark'>
+                  {restaurant.todayOrdersCount}
+                </p>
               </div>
               <div>
                 <p className='text-xs text-neutral-500'>Avg Order</p>
-                <p className='text-sm font-semibold text-neutral-dark'>{formatCurrency(restaurant.todayAverageOrderValue)}</p>
+                <p className='text-sm font-semibold text-neutral-dark'>
+                  {formatCurrency(restaurant.todayAverageOrderValue)}
+                </p>
               </div>
             </div>
             {onSelectRestaurant ? (

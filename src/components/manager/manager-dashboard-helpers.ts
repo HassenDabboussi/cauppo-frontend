@@ -99,9 +99,7 @@ export function formatFreshnessSource(value: string) {
     return 'Unknown source'
   }
 
-  return value
-    .replace(/[-_]+/g, ' ')
-    .replace(/\b\w/g, (character) => character.toUpperCase())
+  return value.replace(/[-_]+/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase())
 }
 
 export function getInitials(value: string | null | undefined) {
@@ -140,7 +138,6 @@ export function getOrderStatusBadgeClass(status: OrderStatus) {
       return 'bg-emerald-100 text-emerald-700'
     case 'CANCELLED':
       return 'bg-red-100 text-red-700'
-    case 'PENDING':
     default:
       return 'bg-amber-100 text-amber-700'
   }
@@ -152,7 +149,6 @@ export function getFreshnessBadgeClass(status: AnalyticsFreshnessStatus) {
       return 'bg-accent/20 text-accent'
     case 'unavailable':
       return 'bg-neutral-100 text-neutral-500'
-    case 'fresh':
     default:
       return 'bg-primary/10 text-primary'
   }
@@ -164,7 +160,6 @@ export function getFreshnessBadgeLabel(status: AnalyticsFreshnessStatus) {
       return 'Stale data'
     case 'unavailable':
       return 'Unavailable'
-    case 'fresh':
     default:
       return 'Fresh'
   }

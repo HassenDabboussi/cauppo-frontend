@@ -1,10 +1,6 @@
 import { Eye, Loader2, LogIn, User, Users2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import type {
-  GetTableContextSuccessResponse,
-  SessionParticipationMode,
-} from '@/contracts/rest/menu.contract'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,6 +14,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import type {
+  GetTableContextSuccessResponse,
+  SessionParticipationMode,
+} from '@/contracts/rest/menu.contract'
 import { cn } from '@/lib/utils'
 
 type SessionChoicePanelProps = {
@@ -106,9 +106,7 @@ export function SessionChoicePanel({
           <CardContent className='space-y-3 p-4'>
             <div className='flex items-start justify-between gap-3'>
               <div>
-                <p className='text-sm font-medium text-neutral-dark'>
-                  {context.restaurant.name}
-                </p>
+                <p className='text-sm font-medium text-neutral-dark'>{context.restaurant.name}</p>
                 <p className='mt-0.5 text-xs text-neutral-500'>
                   Table {context.table.number} ·{' '}
                   {hasActiveSession ? 'Session is active at this table' : 'No active session'}
@@ -117,9 +115,7 @@ export function SessionChoicePanel({
               <Badge
                 className={cn(
                   'border-0 text-xs',
-                  hasActiveSession
-                    ? 'bg-accent/20 text-accent'
-                    : 'bg-neutral-100 text-neutral-500',
+                  hasActiveSession ? 'bg-accent/20 text-accent' : 'bg-neutral-100 text-neutral-500',
                 )}
               >
                 {hasActiveSession ? 'Active' : 'Open'}
@@ -132,8 +128,8 @@ export function SessionChoicePanel({
                 </p>
                 <p className='mt-1 text-xs text-neutral-500'>
                   {context.activeSession.participantCount} participant
-                  {context.activeSession.participantCount === 1 ? '' : 's'} already joined.
-                  Choose how you want to participate before opening the menu.
+                  {context.activeSession.participantCount === 1 ? '' : 's'} already joined. Choose
+                  how you want to participate before opening the menu.
                 </p>
               </div>
             ) : null}
@@ -257,12 +253,8 @@ export function SessionChoicePanel({
                   >
                     <div className='flex w-full items-start justify-between gap-3'>
                       <div>
-                        <p className='text-sm font-medium text-neutral-dark'>
-                          {modeLabel(mode)}
-                        </p>
-                        <p className='mt-1 text-xs text-neutral-500'>
-                          {modeDescriptions[mode]}
-                        </p>
+                        <p className='text-sm font-medium text-neutral-dark'>{modeLabel(mode)}</p>
+                        <p className='mt-1 text-xs text-neutral-500'>{modeDescriptions[mode]}</p>
                       </div>
                       <div
                         className={cn(
@@ -285,9 +277,7 @@ export function SessionChoicePanel({
                 onClick={() => void handleJoinSubmit()}
                 type='button'
               >
-                {isJoining ? (
-                  <Loader2 aria-hidden='true' className='size-4 animate-spin' />
-                ) : null}
+                {isJoining ? <Loader2 aria-hidden='true' className='size-4 animate-spin' /> : null}
                 Join Session
               </Button>
               <Button

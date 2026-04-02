@@ -1,13 +1,13 @@
 import '@testing-library/jest-dom/vitest'
 
 class ResizeObserverMock {
-	observe() {}
+  observe() {}
 
-	unobserve() {}
+  unobserve() {}
 
-	disconnect() {}
+  disconnect() {}
 }
 
 if (typeof globalThis.ResizeObserver === 'undefined') {
-	globalThis.ResizeObserver = ResizeObserverMock as typeof ResizeObserver
+  globalThis.ResizeObserver = ResizeObserverMock as typeof ResizeObserver
 }

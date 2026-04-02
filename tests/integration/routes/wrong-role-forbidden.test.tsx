@@ -1,18 +1,18 @@
-import type { ReactElement } from 'react'
 import { configureStore } from '@reduxjs/toolkit'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { Provider } from 'react-redux'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
+import type { AuthRole, AuthUserSummary, RolePayload } from '@/contracts/rest/auth.contract'
 import { LoginPage } from '@/pages/auth/login-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
 import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
 import { AppShell, ManagerRouteShell, OwnerRouteShell } from '@/routes/route-shell'
 import { baseApi } from '@/services/api/base-api'
-import { authReducer, type AuthState } from '@/store/auth-slice'
-import type { AuthRole, AuthUserSummary, RolePayload } from '@/contracts/rest/auth.contract'
+import { type AuthState, authReducer } from '@/store/auth-slice'
 
 const authApiMocks = vi.hoisted(() => ({
   useMyRolesQuery: vi.fn(),
@@ -162,8 +162,7 @@ function renderProtectedRoute(initialEntry: Scenario['expectedPath'], authState:
       auth: authReducer,
       [baseApi.reducerPath]: baseApi.reducer,
     },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(baseApi.middleware),
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
     preloadedState: {
       auth: authState,
     },
@@ -210,20 +209,12 @@ describe('wrong-role protected routes', () => {
     const failures: string[] = []
 
     for (const scenario of scenarios) {
-      const authState = createAuthState(
-        scenario.currentRole,
-        scenario.currentContextName,
-      )
-      const { router, unmount } = renderProtectedRoute(
-        scenario.expectedPath,
-        authState,
-      )
+      const authState = createAuthState(scenario.currentRole, scenario.currentContextName)
+      const { router, unmount } = renderProtectedRoute(scenario.expectedPath, authState)
 
       try {
         await waitFor(() => {
-          expect(
-            screen.getByRole('heading', { name: /access denied/i }),
-          ).toBeInTheDocument()
+          expect(screen.getByRole('heading', { name: /access denied/i })).toBeInTheDocument()
         })
       } catch {
         failures.push(
@@ -255,8 +246,8 @@ describe('wrong-role protected routes', () => {
       }
 
       if (
-        scenario.requiresScopeAwareCopy
-        && !/(scope|context|organization|restaurant)/i.test(forbiddenCopy)
+        scenario.requiresScopeAwareCopy &&
+        !/(scope|context|organization|restaurant)/i.test(forbiddenCopy)
       ) {
         failures.push(
           `${scenario.currentRole} -> ${scenario.expectedPath} missing scope-aware forbidden messaging`,

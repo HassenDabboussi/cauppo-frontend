@@ -1,9 +1,9 @@
 import { DollarSign, Layers, ShoppingBag, TrendingUp } from 'lucide-react'
 
-import type { ManagerAnalyticsOverviewSuccessResponse } from '@/contracts/rest/manager-analytics.contract'
 import { formatCurrency } from '@/components/manager/manager-dashboard-helpers'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { ManagerAnalyticsOverviewSuccessResponse } from '@/contracts/rest/manager-analytics.contract'
 
 type OverviewKpisProps = {
   overview?: ManagerAnalyticsOverviewSuccessResponse
@@ -44,7 +44,10 @@ export function OverviewKpis({ overview, isLoading }: OverviewKpisProps) {
         const Icon = card.icon
 
         return (
-          <Card className='border-neutral-200 bg-surface shadow-sm motion-safe:transition-opacity motion-safe:duration-200' key={card.label}>
+          <Card
+            className='border-neutral-200 bg-surface shadow-sm motion-safe:transition-opacity motion-safe:duration-200'
+            key={card.label}
+          >
             <CardContent className='p-5'>
               <div className='flex items-start justify-between gap-4'>
                 <div className='space-y-1'>
@@ -55,7 +58,11 @@ export function OverviewKpis({ overview, isLoading }: OverviewKpisProps) {
                     <p className='text-3xl font-bold text-neutral-dark'>{card.value}</p>
                   )}
                   {card.description ? (
-                    isLoading ? <Skeleton className='h-4 w-20 bg-neutral-200' /> : <p className='text-sm font-medium text-neutral-500'>{card.description}</p>
+                    isLoading ? (
+                      <Skeleton className='h-4 w-20 bg-neutral-200' />
+                    ) : (
+                      <p className='text-sm font-medium text-neutral-500'>{card.description}</p>
+                    )
                   ) : null}
                 </div>
                 <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>

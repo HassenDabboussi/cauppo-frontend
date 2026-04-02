@@ -9,7 +9,13 @@ import { TablePage } from '@/pages/customer/table-page'
 import { HomePage } from '@/pages/home-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
 import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
-import { AppShell, AuthRouteShell, CustomerRouteShell, ManagerRouteShell, OwnerRouteShell } from '@/routes/route-shell'
+import {
+  AppShell,
+  AuthRouteShell,
+  CustomerRouteShell,
+  ManagerRouteShell,
+  OwnerRouteShell,
+} from '@/routes/route-shell'
 
 const routeErrorElement = <RecoverableErrorShell />
 

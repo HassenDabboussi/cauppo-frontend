@@ -26,7 +26,9 @@ export function ForbiddenShell({
             <Lock className='size-6' />
           </div>
           <div className='space-y-2'>
-            <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>Access Denied</CardTitle>
+            <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>
+              Access Denied
+            </CardTitle>
             <p className='text-sm text-muted-foreground'>{description}</p>
           </div>
         </CardHeader>
@@ -34,7 +36,9 @@ export function ForbiddenShell({
           <Alert variant='destructive'>
             <Lock className='size-4' />
             <AlertTitle>Role access required</AlertTitle>
-            <AlertDescription>Switch to an allowed role or return to a route that matches your current access scope.</AlertDescription>
+            <AlertDescription>
+              Switch to an allowed role or return to a route that matches your current access scope.
+            </AlertDescription>
           </Alert>
           <div className='flex flex-col gap-3 sm:flex-row'>
             <Button className='sm:flex-1' onClick={() => navigate(redirectPath)}>

@@ -1,9 +1,9 @@
 import { DollarSign, Layers, ShoppingBag, TrendingUp } from 'lucide-react'
 
-import type { OwnerAnalyticsOverviewSuccessResponse } from '@/contracts/rest/owner-analytics.contract'
 import { formatCurrency } from '@/components/manager/manager-dashboard-helpers'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { OwnerAnalyticsOverviewSuccessResponse } from '@/contracts/rest/owner-analytics.contract'
 
 type OverviewKpisProps = {
   overview?: OwnerAnalyticsOverviewSuccessResponse
@@ -40,7 +40,10 @@ export function OverviewKpis({ overview, isLoading }: OverviewKpisProps) {
         const Icon = card.icon
 
         return (
-          <Card className='border-neutral-200 bg-surface shadow-sm motion-safe:transition-opacity motion-safe:duration-200' key={card.label}>
+          <Card
+            className='border-neutral-200 bg-surface shadow-sm motion-safe:transition-opacity motion-safe:duration-200'
+            key={card.label}
+          >
             <CardContent className='p-5'>
               <div className='flex items-start justify-between gap-4'>
                 <div className='space-y-1'>

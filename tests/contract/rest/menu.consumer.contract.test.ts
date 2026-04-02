@@ -235,10 +235,6 @@ describe('menu error envelopes', () => {
   })
 
   it('accepts not-found payloads in the canonical error envelope', () => {
-    expectCanonicalErrorEnvelope(
-      notFoundError,
-      'MENU_NOT_FOUND',
-      '/v1/menus/does-not-exist',
-    )
+    expectCanonicalErrorEnvelope(notFoundError, 'MENU_NOT_FOUND', '/v1/menus/does-not-exist')
   })
 })

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
@@ -40,9 +40,7 @@ function buildForbiddenDescription(
     return baseDescription
   }
 
-  const contextCopy = activeContextName
-    ? ` for the restaurant context ${activeContextName}`
-    : ''
+  const contextCopy = activeContextName ? ` for the restaurant context ${activeContextName}` : ''
 
   return `${baseDescription} Manager access is scoped to a restaurant context${contextCopy}, while owner access requires organization-level scope.`
 }
@@ -54,11 +52,7 @@ function useRouteGuard(requiredRole: AuthRole) {
   const activeContextName = roles[0]?.contextName
 
   return {
-    forbiddenDescription: buildForbiddenDescription(
-      activeRole,
-      requiredRole,
-      activeContextName,
-    ),
+    forbiddenDescription: buildForbiddenDescription(activeRole, requiredRole, activeContextName),
     isAllowed: hasRole(requiredRole),
     isAuthenticated,
     isInitialized,
@@ -120,17 +114,30 @@ export function OwnerRouteShell() {
   )
 }
 
-export function RoutePlaceholder({ eyebrow, title, routePath, description, supportingCopy, skeletonCount = 3 }: PlaceholderProps) {
+export function RoutePlaceholder({
+  eyebrow,
+  title,
+  routePath,
+  description,
+  supportingCopy,
+  skeletonCount = 3,
+}: PlaceholderProps) {
   return (
     <div className='fade-up space-y-5'>
       <div className='flex flex-wrap items-center gap-3'>
-        <span className='rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-primary'>{eyebrow}</span>
+        <span className='rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-primary'>
+          {eyebrow}
+        </span>
         <span className='text-sm text-muted-foreground'>{routePath}</span>
       </div>
       <Card className='border-border/70 bg-surface/95 shadow-lg'>
         <CardHeader className='space-y-3'>
-          <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>{title}</CardTitle>
-          <CardDescription className='text-base leading-relaxed text-muted-foreground'>{description}</CardDescription>
+          <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>
+            {title}
+          </CardTitle>
+          <CardDescription className='text-base leading-relaxed text-muted-foreground'>
+            {description}
+          </CardDescription>
         </CardHeader>
         <CardContent className='space-y-6'>
           <Alert>
@@ -139,8 +146,19 @@ export function RoutePlaceholder({ eyebrow, title, routePath, description, suppo
             <AlertDescription>{supportingCopy}</AlertDescription>
           </Alert>
           <div className='grid gap-4 md:grid-cols-2'>
-            {Array.from({ length: skeletonCount }).map((_, index) => (
-              <Card className={cn('border-border/70 bg-muted/70 shadow-none', skeletonCount % 2 === 1 && index === skeletonCount - 1 && 'md:col-span-2')} key={`${routePath}-${index}`}>
+            {Array.from({ length: skeletonCount }, (_, index) => ({
+              classIndex: index,
+              key: `${routePath}-skeleton-${index + 1}`,
+            })).map((skeleton) => (
+              <Card
+                className={cn(
+                  'border-border/70 bg-muted/70 shadow-none',
+                  skeletonCount % 2 === 1 &&
+                    skeleton.classIndex === skeletonCount - 1 &&
+                    'md:col-span-2',
+                )}
+                key={skeleton.key}
+              >
                 <CardHeader className='space-y-3'>
                   <Skeleton className='h-5 w-2/5' />
                   <Skeleton className='h-4 w-4/5' />

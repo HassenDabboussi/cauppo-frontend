@@ -1,13 +1,6 @@
 import { Search, Sparkles, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useState } from 'react'
 
-import type {
-  GetMenuSuccessResponse,
-  MenuItemSummary,
-  MenuSearchResult,
-  RestaurantServiceMode,
-  SessionParticipationMode,
-} from '@/contracts/rest/menu.contract'
 import { MenuItemSheet } from '@/components/customer/menu-item-sheet'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -17,6 +10,13 @@ import { Input } from '@/components/ui/input'
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import type {
+  GetMenuSuccessResponse,
+  MenuItemSummary,
+  MenuSearchResult,
+  RestaurantServiceMode,
+  SessionParticipationMode,
+} from '@/contracts/rest/menu.contract'
 import { cn } from '@/lib/utils'
 import { useGetMenuQuery, useSearchMenuQuery } from '@/services/api/table-api'
 
@@ -161,8 +161,7 @@ export function MenuBrowse({
     }
 
     const categoryExists =
-      activeCategory === 'all'
-      || menu.categories.some((category) => category.id === activeCategory)
+      activeCategory === 'all' || menu.categories.some((category) => category.id === activeCategory)
 
     if (!categoryExists) {
       setActiveCategory('all')
@@ -171,19 +170,17 @@ export function MenuBrowse({
 
   const allItems = flattenMenu(menu)
   const itemsById = Object.fromEntries(allItems.map((item) => [item.id, item]))
-  const selectedCategoryName =
-    menu?.categories.find((category) => category.id === activeCategory)?.name
+  const selectedCategoryName = menu?.categories.find(
+    (category) => category.id === activeCategory,
+  )?.name
   const visibleItems = searchIsActive
     ? (searchResults?.results ?? []).map((result) => mergeSearchResult(result, itemsById))
     : activeCategory === 'all'
       ? allItems.map(toDisplayItem)
-      : (
-          menu?.categories
-            .find((category) => category.id === activeCategory)
-            ?.items.map((item) =>
-              toDisplayItem({ ...item, categoryName: selectedCategoryName }),
-            ) ?? []
-        )
+      : (menu?.categories
+          .find((category) => category.id === activeCategory)
+          ?.items.map((item) => toDisplayItem({ ...item, categoryName: selectedCategoryName })) ??
+        [])
 
   const isBrowseOnly = sessionMode === 'BROWSE_ONLY'
   const showLoadingState = isMenuLoading || (isMenuFetching && !menu)
@@ -272,7 +269,8 @@ export function MenuBrowse({
           <div className='mx-4'>
             <Alert className='border-accent/30 bg-accent/10'>
               <AlertDescription className='text-xs text-neutral-dark'>
-                You&apos;re in browse-only mode. Order submission will be available in a future update.
+                You&apos;re in browse-only mode. Order submission will be available in a future
+                update.
               </AlertDescription>
             </Alert>
           </div>
@@ -286,8 +284,11 @@ export function MenuBrowse({
 
         {showLoadingState ? (
           <div className='grid grid-cols-2 gap-3 px-4 pb-6'>
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div className='space-y-2 rounded-md border border-neutral-200 bg-surface p-2' key={`menu-skeleton-${index}`}>
+            {Array.from({ length: 6 }, (_, index) => `menu-skeleton-${index + 1}`).map((key) => (
+              <div
+                className='space-y-2 rounded-md border border-neutral-200 bg-surface p-2'
+                key={key}
+              >
                 <Skeleton className='aspect-4/3 w-full rounded-md' />
                 <Skeleton className='h-4 w-3/4' />
                 <Skeleton className='h-4 w-1/2' />
@@ -331,7 +332,9 @@ export function MenuBrowse({
                   <Search aria-hidden='true' className='size-5' />
                 </div>
                 <div>
-                  <p className='text-sm font-medium text-neutral-dark'>No items match your search</p>
+                  <p className='text-sm font-medium text-neutral-dark'>
+                    No items match your search
+                  </p>
                   <p className='mt-1 text-xs text-neutral-500'>
                     Try a different keyword or clear the current search.
                   </p>

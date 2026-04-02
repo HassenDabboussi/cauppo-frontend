@@ -41,7 +41,6 @@ function SidebarNavItem({ item, onNavigate }: { item: SidebarLinkItem; onNavigat
       <div
         aria-disabled='true'
         className='flex items-center gap-3 rounded-md px-4 py-2.5 opacity-40 pointer-events-none'
-        role='menuitem'
       >
         <Icon className='h-4 w-4 shrink-0 text-neutral-500' />
         <span className='text-sm text-neutral-500'>{item.label}</span>
@@ -75,8 +74,10 @@ export function ManagerSidebar({
 }: ManagerSidebarProps) {
   const location = useLocation()
 
-  const isOverviewActive = location.pathname === '/manager/overview' && location.hash !== '#analytics'
-  const isAnalyticsActive = location.pathname === '/manager/overview' && location.hash === '#analytics'
+  const isOverviewActive =
+    location.pathname === '/manager/overview' && location.hash !== '#analytics'
+  const isAnalyticsActive =
+    location.pathname === '/manager/overview' && location.hash === '#analytics'
 
   const items: SidebarLinkItem[] = [
     {

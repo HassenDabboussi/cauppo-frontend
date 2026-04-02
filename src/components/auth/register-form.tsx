@@ -1,9 +1,18 @@
-import { useMemo, useState } from 'react'
 import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { AuthFormField, getFieldDescribedBy } from '@/components/auth/auth-form-field'
-import { focusField, getApiErrorMessage, getPasswordStrength, isApiError, joinFullName, validateEmail, validatePassword, validateRequiredName } from '@/components/auth/auth-helpers'
+import {
+  focusField,
+  getApiErrorMessage,
+  getPasswordStrength,
+  isApiError,
+  joinFullName,
+  validateEmail,
+  validatePassword,
+  validateRequiredName,
+} from '@/components/auth/auth-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -90,7 +99,8 @@ export function RegisterForm() {
     setSubmitError(null)
     setConfirmTouched(true)
 
-    const firstInvalidField = (Object.entries(nextErrors).find(([, value]) => value)?.[0] ?? null) as RegisterFieldName | null
+    const firstInvalidField = (Object.entries(nextErrors).find(([, value]) => value)?.[0] ??
+      null) as RegisterFieldName | null
 
     if (firstInvalidField) {
       const fieldIdMap: Record<RegisterFieldName, string> = {
@@ -127,7 +137,9 @@ export function RegisterForm() {
         return
       }
 
-      setSubmitError(getApiErrorMessage(error, 'Unable to create your account right now. Please try again.'))
+      setSubmitError(
+        getApiErrorMessage(error, 'Unable to create your account right now. Please try again.'),
+      )
     }
   }
 
@@ -152,9 +164,17 @@ export function RegisterForm() {
       <CardContent className='space-y-4 px-8 pb-8'>
         <form className='space-y-4' onSubmit={handleSubmit} noValidate>
           <div className='grid grid-cols-2 gap-3'>
-            <AuthFormField error={fieldErrors.firstName} id='reg-first-name' label='First name' required>
+            <AuthFormField
+              error={fieldErrors.firstName}
+              id='reg-first-name'
+              label='First name'
+              required
+            >
               <Input
-                aria-describedby={getFieldDescribedBy('reg-first-name', Boolean(fieldErrors.firstName))}
+                aria-describedby={getFieldDescribedBy(
+                  'reg-first-name',
+                  Boolean(fieldErrors.firstName),
+                )}
                 aria-invalid={Boolean(fieldErrors.firstName)}
                 autoComplete='given-name'
                 disabled={isLoading}
@@ -170,9 +190,17 @@ export function RegisterForm() {
                 value={firstName}
               />
             </AuthFormField>
-            <AuthFormField error={fieldErrors.lastName} id='reg-last-name' label='Last name' required>
+            <AuthFormField
+              error={fieldErrors.lastName}
+              id='reg-last-name'
+              label='Last name'
+              required
+            >
               <Input
-                aria-describedby={getFieldDescribedBy('reg-last-name', Boolean(fieldErrors.lastName))}
+                aria-describedby={getFieldDescribedBy(
+                  'reg-last-name',
+                  Boolean(fieldErrors.lastName),
+                )}
                 aria-invalid={Boolean(fieldErrors.lastName)}
                 autoComplete='family-name'
                 disabled={isLoading}
@@ -229,7 +257,11 @@ export function RegisterForm() {
                     />
                   ))}
                 </div>
-                <p className='mt-1 text-xs text-neutral-500' id='reg-password-strength' aria-live='polite'>
+                <p
+                  className='mt-1 text-xs text-neutral-500'
+                  id='reg-password-strength'
+                  aria-live='polite'
+                >
                   {passwordStrength.label}
                 </p>
                 <ul className='mt-1 space-y-0.5 text-xs' aria-live='polite'>
@@ -239,7 +271,10 @@ export function RegisterForm() {
                     [passwordStrength.hasNumber, 'One number'],
                     [passwordStrength.hasSpecial, 'One special character'],
                   ].map(([met, label]) => (
-                    <li className={met ? 'text-primary' : 'text-neutral-500/70'} key={label as string}>
+                    <li
+                      className={met ? 'text-primary' : 'text-neutral-500/70'}
+                      key={label as string}
+                    >
                       {met ? '✓' : '◯'} {label}
                     </li>
                   ))}
@@ -253,7 +288,11 @@ export function RegisterForm() {
           >
             <div className='relative'>
               <Input
-                aria-describedby={getFieldDescribedBy('reg-password', Boolean(fieldErrors.password), 'reg-password-strength')}
+                aria-describedby={getFieldDescribedBy(
+                  'reg-password',
+                  Boolean(fieldErrors.password),
+                  'reg-password-strength',
+                )}
                 aria-invalid={Boolean(fieldErrors.password)}
                 autoComplete='new-password'
                 className='pr-10'
@@ -286,9 +325,17 @@ export function RegisterForm() {
             </div>
           </AuthFormField>
 
-          <AuthFormField error={fieldErrors.confirmPassword} id='reg-confirm-password' label='Confirm password' required>
+          <AuthFormField
+            error={fieldErrors.confirmPassword}
+            id='reg-confirm-password'
+            label='Confirm password'
+            required
+          >
             <Input
-              aria-describedby={getFieldDescribedBy('reg-confirm-password', Boolean(fieldErrors.confirmPassword))}
+              aria-describedby={getFieldDescribedBy(
+                'reg-confirm-password',
+                Boolean(fieldErrors.confirmPassword),
+              )}
               aria-invalid={Boolean(fieldErrors.confirmPassword)}
               autoComplete='new-password'
               disabled={isLoading}
@@ -326,13 +373,26 @@ export function RegisterForm() {
                   }
                 }}
               />
-              <Label className='cursor-pointer text-sm font-normal leading-snug text-neutral-500' htmlFor='reg-terms'>
+              <Label
+                className='cursor-pointer text-sm font-normal leading-snug text-neutral-500'
+                htmlFor='reg-terms'
+              >
                 I agree to the{' '}
-                <a className='text-primary underline underline-offset-2' href='/terms' rel='noopener noreferrer' target='_blank'>
+                <a
+                  className='text-primary underline underline-offset-2'
+                  href='/terms'
+                  rel='noopener noreferrer'
+                  target='_blank'
+                >
                   Terms of Service
                 </a>{' '}
                 and{' '}
-                <a className='text-primary underline underline-offset-2' href='/privacy' rel='noopener noreferrer' target='_blank'>
+                <a
+                  className='text-primary underline underline-offset-2'
+                  href='/privacy'
+                  rel='noopener noreferrer'
+                  target='_blank'
+                >
                   Privacy Policy
                 </a>
               </Label>
@@ -356,7 +416,11 @@ export function RegisterForm() {
             disabled={isLoading || !termsAccepted || isMismatch || passwordStrength.score < 2}
             type='submit'
           >
-            {isLoading ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : 'Create Account'}
+            {isLoading ? (
+              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+            ) : (
+              'Create Account'
+            )}
           </Button>
         </form>
 

@@ -1,11 +1,11 @@
-import { startTransition, useEffect, useState } from 'react'
 import { Clock3, DollarSign, Loader2, RefreshCw, ShoppingBag, TrendingUp } from 'lucide-react'
+import { startTransition, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import type {
-  AnalyticsFreshness,
-  AnalyticsPeriod,
-} from '@/contracts/rest/manager-analytics.contract'
+import { getApiErrorMessage } from '@/components/auth/auth-helpers'
+import { OrdersByHourChart } from '@/components/manager/charts/orders-by-hour-chart'
+import { RevenueByCategoryChart } from '@/components/manager/charts/revenue-by-category-chart'
+import { RevenueTrendChart } from '@/components/manager/charts/revenue-trend-chart'
 import {
   formatCurrency,
   formatDashboardDate,
@@ -17,16 +17,16 @@ import { OverviewKpis } from '@/components/manager/overview-kpis'
 import { PeriodInsights } from '@/components/manager/period-insights'
 import { PopularItemsTable } from '@/components/manager/popular-items-table'
 import { RecentOrdersTable } from '@/components/manager/recent-orders-table'
-import { OrdersByHourChart } from '@/components/manager/charts/orders-by-hour-chart'
-import { RevenueByCategoryChart } from '@/components/manager/charts/revenue-by-category-chart'
-import { RevenueTrendChart } from '@/components/manager/charts/revenue-trend-chart'
-import { getApiErrorMessage } from '@/components/auth/auth-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import type {
+  AnalyticsFreshness,
+  AnalyticsPeriod,
+} from '@/contracts/rest/manager-analytics.contract'
 import { useGetManagerOverviewQuery, useGetManagerStatsQuery } from '@/services/api/analytics-api'
 
 type DashboardPeriod = Exclude<AnalyticsPeriod, 'year'>
@@ -38,7 +38,9 @@ function FreshnessBadge({ freshness }: { freshness?: AnalyticsFreshness }) {
 
   return (
     <div className='flex items-center gap-2'>
-      <Badge className={getFreshnessBadgeClass(freshness.status)}>{getFreshnessBadgeLabel(freshness.status)}</Badge>
+      <Badge className={getFreshnessBadgeClass(freshness.status)}>
+        {getFreshnessBadgeLabel(freshness.status)}
+      </Badge>
       <span className='text-xs text-neutral-500'>{getFreshnessSummary(freshness)}</span>
     </div>
   )
@@ -67,7 +69,8 @@ function AnalyticsSummaryCards({
       description: undefined,
       icon: DollarSign,
       label: 'Revenue',
-      value: isUnavailable || totalRevenue === undefined ? 'Unavailable' : formatCurrency(totalRevenue),
+      value:
+        isUnavailable || totalRevenue === undefined ? 'Unavailable' : formatCurrency(totalRevenue),
     },
     {
       description: undefined,
@@ -79,7 +82,10 @@ function AnalyticsSummaryCards({
       description: undefined,
       icon: TrendingUp,
       label: 'Avg Order Value',
-      value: isUnavailable || averageOrderValue === undefined ? 'Unavailable' : formatCurrency(averageOrderValue),
+      value:
+        isUnavailable || averageOrderValue === undefined
+          ? 'Unavailable'
+          : formatCurrency(averageOrderValue),
     },
     {
       description: isUnavailable ? undefined : peakDay,
@@ -106,7 +112,11 @@ function AnalyticsSummaryCards({
                     <p className='text-2xl font-bold text-neutral-dark'>{card.value}</p>
                   )}
                   {card.description ? (
-                    isLoading ? <Skeleton className='h-4 w-24 bg-neutral-200' /> : <p className='text-sm text-neutral-500'>{card.description}</p>
+                    isLoading ? (
+                      <Skeleton className='h-4 w-24 bg-neutral-200' />
+                    ) : (
+                      <p className='text-sm text-neutral-500'>{card.description}</p>
+                    )
                   ) : null}
                 </div>
                 <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
@@ -133,8 +143,12 @@ export function ManagerOverviewPage() {
   const isOverviewLoading = overviewQuery.isLoading && !overview
   const isStatsLoading = statsQuery.isLoading && !stats
   const isRefreshing = overviewQuery.isFetching || statsQuery.isFetching
-  const overviewErrorMessage = overviewQuery.error ? getApiErrorMessage(overviewQuery.error, 'Unable to load the manager overview right now.') : null
-  const statsErrorMessage = statsQuery.error ? getApiErrorMessage(statsQuery.error, 'Unable to load analytics right now.') : null
+  const overviewErrorMessage = overviewQuery.error
+    ? getApiErrorMessage(overviewQuery.error, 'Unable to load the manager overview right now.')
+    : null
+  const statsErrorMessage = statsQuery.error
+    ? getApiErrorMessage(statsQuery.error, 'Unable to load analytics right now.')
+    : null
 
   useEffect(() => {
     if (location.hash !== '#analytics') {
@@ -180,7 +194,11 @@ export function ManagerOverviewPage() {
             type='button'
             variant='outline'
           >
-            {isRefreshing ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : <RefreshCw className='h-4 w-4' aria-hidden='true' />}
+            {isRefreshing ? (
+              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+            ) : (
+              <RefreshCw className='h-4 w-4' aria-hidden='true' />
+            )}
             Refresh
           </Button>
         </div>
@@ -191,7 +209,12 @@ export function ManagerOverviewPage() {
           <AlertTitle>Overview unavailable</AlertTitle>
           <AlertDescription className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <span>{overviewErrorMessage}</span>
-            <Button className='border-red-200 bg-white text-red-700 hover:bg-red-50' onClick={() => void overviewQuery.refetch()} type='button' variant='outline'>
+            <Button
+              className='border-red-200 bg-white text-red-700 hover:bg-red-50'
+              onClick={() => void overviewQuery.refetch()}
+              type='button'
+              variant='outline'
+            >
               Retry
             </Button>
           </AlertDescription>
@@ -242,19 +265,23 @@ export function ManagerOverviewPage() {
 
         <Card className='border-neutral-200 bg-surface shadow-sm'>
           <CardHeader className='pb-3'>
-            <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>Revenue Trend</CardTitle>
+            <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+              Revenue Trend
+            </CardTitle>
           </CardHeader>
           <CardContent className='h-64 p-5 pt-0'>
             {isStatsLoading ? (
               <Skeleton className='h-full w-full rounded-lg bg-neutral-200' />
             ) : (
               <RevenueTrendChart
-                data={stats?.freshness.status === 'unavailable'
-                  ? []
-                  : stats?.revenueByDay.map((point) => ({
-                      label: point.date,
-                      value: point.revenue,
-                    }))}
+                data={
+                  stats?.freshness.status === 'unavailable'
+                    ? []
+                    : stats?.revenueByDay.map((point) => ({
+                        label: point.date,
+                        value: point.revenue,
+                      }))
+                }
                 height={256}
               />
             )}
@@ -264,26 +291,36 @@ export function ManagerOverviewPage() {
         <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]'>
           <Card className='border-neutral-200 bg-surface shadow-sm'>
             <CardHeader className='pb-3'>
-              <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>Orders by Hour</CardTitle>
+              <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+                Orders by Hour
+              </CardTitle>
             </CardHeader>
             <CardContent className='h-48 p-5 pt-0'>
               {isStatsLoading ? (
                 <Skeleton className='h-full w-full rounded-lg bg-neutral-200' />
               ) : (
-                <OrdersByHourChart data={stats?.freshness.status === 'unavailable' ? [] : stats?.ordersByHour} height={192} />
+                <OrdersByHourChart
+                  data={stats?.freshness.status === 'unavailable' ? [] : stats?.ordersByHour}
+                  height={192}
+                />
               )}
             </CardContent>
           </Card>
 
           <Card className='border-neutral-200 bg-surface shadow-sm'>
             <CardHeader className='pb-3'>
-              <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>Revenue by Category</CardTitle>
+              <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+                Revenue by Category
+              </CardTitle>
             </CardHeader>
             <CardContent className='h-48 p-5 pt-0'>
               {isStatsLoading ? (
                 <Skeleton className='h-full w-full rounded-lg bg-neutral-200' />
               ) : (
-                <RevenueByCategoryChart data={stats?.freshness.status === 'unavailable' ? [] : stats?.revenueByCategory} height={192} />
+                <RevenueByCategoryChart
+                  data={stats?.freshness.status === 'unavailable' ? [] : stats?.revenueByCategory}
+                  height={192}
+                />
               )}
             </CardContent>
           </Card>

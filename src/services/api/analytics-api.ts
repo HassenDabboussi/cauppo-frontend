@@ -15,19 +15,15 @@ import { baseApi } from '@/services/api/base-api'
 type SerializableParamValue = boolean | number | string | undefined
 
 type ManagerStatsArgs = ManagerAnalyticsStatsRequest['query']
-type OwnerOverviewArgs = OwnerAnalyticsOverviewRequest['query'] | void
+type OwnerOverviewArgs = OwnerAnalyticsOverviewRequest['query'] | undefined
 type OwnerStatsArgs = OwnerAnalyticsStatsRequest['query']
 
-const serializeParams = (
-  params: object | undefined,
-) => {
+const serializeParams = (params: object | undefined) => {
   if (!params) {
     return 'default'
   }
 
-  const pairs = Object.entries(
-    params as Record<string, SerializableParamValue>,
-  )
+  const pairs = Object.entries(params as Record<string, SerializableParamValue>)
     .filter(([, value]) => value !== undefined)
     .sort(([left], [right]) => left.localeCompare(right))
 
@@ -35,24 +31,16 @@ const serializeParams = (
     return 'default'
   }
 
-  return pairs
-    .map(([key, value]) => `${key}=${String(value)}`)
-    .join('&')
+  return pairs.map(([key, value]) => `${key}=${String(value)}`).join('&')
 }
 
 export const analyticsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getManagerOverview: builder.query<
-      ManagerAnalyticsOverviewSuccessResponse,
-      void
-    >({
+    getManagerOverview: builder.query<ManagerAnalyticsOverviewSuccessResponse, void>({
       query: () => '/v1/manager/analytics/overview',
       providesTags: ['ManagerAnalytics'],
     }),
-    getManagerStats: builder.query<
-      ManagerAnalyticsStatsSuccessResponse,
-      ManagerStatsArgs
-    >({
+    getManagerStats: builder.query<ManagerAnalyticsStatsSuccessResponse, ManagerStatsArgs>({
       query: (params) => ({
         url: '/v1/manager/analytics/stats',
         params,
@@ -61,10 +49,7 @@ export const analyticsApi = baseApi.injectEndpoints({
         { type: 'ManagerAnalytics', id: serializeParams(params) },
       ],
     }),
-    getOwnerOverview: builder.query<
-      OwnerAnalyticsOverviewSuccessResponse,
-      OwnerOverviewArgs
-    >({
+    getOwnerOverview: builder.query<OwnerAnalyticsOverviewSuccessResponse, OwnerOverviewArgs>({
       query: (params) => ({
         url: '/v1/owner/analytics/overview',
         ...(params ? { params } : {}),
@@ -73,10 +58,7 @@ export const analyticsApi = baseApi.injectEndpoints({
         { type: 'OwnerAnalytics', id: serializeParams(params ?? undefined) },
       ],
     }),
-    getOwnerStats: builder.query<
-      OwnerAnalyticsStatsSuccessResponse,
-      OwnerStatsArgs
-    >({
+    getOwnerStats: builder.query<OwnerAnalyticsStatsSuccessResponse, OwnerStatsArgs>({
       query: (params) => ({
         url: '/v1/owner/analytics/stats',
         params,

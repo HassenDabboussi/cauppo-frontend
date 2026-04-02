@@ -1,12 +1,6 @@
 import { startTransition, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
-import type { ApiError } from '@/services/api/base-api'
-import type {
-  ActiveTableSession,
-  SessionParticipationMode,
-  TableSessionParticipantRole,
-} from '@/contracts/rest/menu.contract'
 import { CustomerShell } from '@/components/customer/customer-shell'
 import { MenuBrowse } from '@/components/customer/menu-browse'
 import { SessionChoicePanel } from '@/components/customer/session-choice-panel'
@@ -15,6 +9,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import type {
+  ActiveTableSession,
+  SessionParticipationMode,
+  TableSessionParticipantRole,
+} from '@/contracts/rest/menu.contract'
+import type { ApiError } from '@/services/api/base-api'
 import {
   useCreateTableSessionMutation,
   useGetTableContextQuery,
@@ -44,16 +44,16 @@ function TableExperienceSkeleton() {
         </CardContent>
       </Card>
       <div className='grid grid-cols-3 gap-2'>
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div className='space-y-2 rounded-lg border border-neutral-100 bg-surface p-3' key={`choice-${index}`}>
+        {Array.from({ length: 3 }, (_, index) => `choice-skeleton-${index + 1}`).map((key) => (
+          <div className='space-y-2 rounded-lg border border-neutral-100 bg-surface p-3' key={key}>
             <Skeleton className='mx-auto size-8 rounded-full' />
             <Skeleton className='h-4 w-full' />
             <Skeleton className='h-3 w-4/5' />
           </div>
         ))}
       </div>
-      {Array.from({ length: 3 }).map((_, index) => (
-        <Skeleton className='h-12 w-full rounded-xl' key={`action-${index}`} />
+      {Array.from({ length: 3 }, (_, index) => `action-skeleton-${index + 1}`).map((key) => (
+        <Skeleton className='h-12 w-full rounded-xl' key={key} />
       ))}
     </div>
   )
@@ -80,8 +80,7 @@ export function TablePage() {
     },
   )
 
-  const [createTableSession, createTableSessionState] =
-    useCreateTableSessionMutation()
+  const [createTableSession, createTableSessionState] = useCreateTableSessionMutation()
   const [joinTableSession, joinTableSessionState] = useJoinTableSessionMutation()
 
   const resolvedSessionId = context?.activeSession?.id ?? pendingSessionId
@@ -227,7 +226,12 @@ export function TablePage() {
   }
 
   return (
-    <CustomerShell activeView={activeView} context={context} isLoading={isContextFetching} onOpenMenu={openMenu}>
+    <CustomerShell
+      activeView={activeView}
+      context={context}
+      isLoading={isContextFetching}
+      onOpenMenu={openMenu}
+    >
       {activeView === 'menu' ? (
         <MenuBrowse
           hasSessionView={hasJoinedSession}
@@ -261,7 +265,12 @@ export function TablePage() {
           />
           {activeSession && !sessionDetailUnavailableForGuest && isSessionError ? (
             <div className='px-4 pb-6'>
-              <Button className='w-full' onClick={() => void refetchSession()} type='button' variant='outline'>
+              <Button
+                className='w-full'
+                onClick={() => void refetchSession()}
+                type='button'
+                variant='outline'
+              >
                 Retry session details
               </Button>
             </div>

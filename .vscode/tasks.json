@@ -1,21 +1,13 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "frontend-dev-smoke",
-			"type": "shell",
-			"command": "bun",
-			"args": [
-				"run",
-				"dev",
-				"--",
-				"--host",
-				"127.0.0.1",
-				"--port",
-				"4173"
-			],
-			"isBackground": true,
-			"group": "build"
-		}
-	]
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "frontend-dev-smoke",
+      "type": "shell",
+      "command": "bun",
+      "args": ["run", "dev", "--", "--host", "127.0.0.1", "--port", "4173"],
+      "isBackground": true,
+      "group": "build"
+    }
+  ]
 }

@@ -11,10 +11,16 @@ export function LoadingShell({
   description = 'Preparing shared state, routes, and the next screen.',
 }: LoadingShellProps) {
   return (
-    <div aria-label='Loading…' aria-live='polite' className='flex min-h-screen items-center justify-center px-4 py-10 md:px-8'>
+    <div
+      aria-label='Loading…'
+      aria-live='polite'
+      className='flex min-h-screen items-center justify-center px-4 py-10 md:px-8'
+    >
       <Card className='w-full max-w-xl border-border/70 bg-surface/95 shadow-lg'>
         <CardHeader className='space-y-2'>
-          <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>{title}</CardTitle>
+          <CardTitle className='text-2xl font-bold tracking-tight text-neutral-dark'>
+            {title}
+          </CardTitle>
           <p className='text-sm text-muted-foreground'>{description}</p>
         </CardHeader>
         <CardContent className='space-y-4'>

@@ -340,10 +340,6 @@ describe('GET /v1/owner/analytics/stats', () => {
 
 describe('owner analytics error envelopes', () => {
   it('accepts forbidden payloads in the canonical error envelope', () => {
-    expectCanonicalErrorEnvelope(
-      forbiddenError,
-      'FORBIDDEN',
-      '/v1/owner/analytics/stats',
-    )
+    expectCanonicalErrorEnvelope(forbiddenError, 'FORBIDDEN', '/v1/owner/analytics/stats')
   })
 })

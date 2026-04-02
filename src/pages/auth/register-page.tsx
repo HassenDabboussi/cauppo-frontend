@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom'
 
-import { AuthShell } from '@/components/auth/auth-shell'
 import { getPrimaryRoleHomePath } from '@/components/auth/auth-helpers'
+import { AuthShell } from '@/components/auth/auth-shell'
 import { RegisterForm } from '@/components/auth/register-form'
 import { useAppSelector } from '@/store/store'
 
