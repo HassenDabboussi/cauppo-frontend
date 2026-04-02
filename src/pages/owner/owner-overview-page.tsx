@@ -252,7 +252,7 @@ export function OwnerOverviewPage() {
   const [period, setPeriod] = useState<DashboardPeriod>('today')
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | undefined>(undefined)
 
-  const overviewQuery = useGetOwnerOverviewQuery()
+  const overviewQuery = useGetOwnerOverviewQuery(undefined)
   const statsQuery = useGetOwnerStatsQuery(
     selectedRestaurantId ? { period, restaurantId: selectedRestaurantId } : { period },
   )

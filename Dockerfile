@@ -6,6 +6,7 @@ ARG FRONTEND_BUILD_VARS
 COPY package.json bun.lock tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts playwright.config.ts biome.json components.json index.html ./
 COPY public ./public
 COPY src ./src
+COPY contracts ./contracts
 COPY tests ./tests
 COPY e2e ./e2e
 

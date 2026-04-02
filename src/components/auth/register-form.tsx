@@ -159,7 +159,6 @@ export function RegisterForm() {
           </Button>
           <CardTitle className='text-xl font-semibold text-neutral-dark'>Create Account</CardTitle>
         </div>
-        <p className='text-xs text-neutral-500'>Step 1 of 2</p>
       </CardHeader>
       <CardContent className='space-y-4 px-8 pb-8'>
         <form className='space-y-4' onSubmit={handleSubmit} noValidate>

@@ -73,7 +73,7 @@ export function RecentOrdersTable({ orders, isLoading }: RecentOrdersTableProps)
             </Alert>
           </div>
         ) : (
-          <ScrollArea className='max-h-[22rem]'>
+          <ScrollArea className='max-h-88'>
             <Table>
               <TableHeader>
                 <TableRow className='hover:bg-transparent'>

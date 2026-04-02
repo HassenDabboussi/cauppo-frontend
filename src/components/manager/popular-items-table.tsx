@@ -38,7 +38,7 @@ export function PopularItemsTable({ items, isLoading }: PopularItemsTableProps) 
             </Alert>
           </div>
         ) : (
-          <ScrollArea className='max-h-[22rem]'>
+          <ScrollArea className='max-h-88'>
             <div className='divide-y divide-neutral-100'>
               {items.map((item, index) => (
                 <div

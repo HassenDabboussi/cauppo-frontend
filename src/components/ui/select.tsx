@@ -74,7 +74,7 @@ const SelectContent = React.forwardRef<
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       className={cn(
-        'relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-md border border-neutral-200 bg-surface text-neutral-dark shadow-md',
+        'relative z-50 max-h-80 min-w-32 overflow-hidden rounded-md border border-neutral-200 bg-surface text-neutral-dark shadow-md',
         position === 'popper' && 'translate-y-1',
         className,
       )}
@@ -87,7 +87,7 @@ const SelectContent = React.forwardRef<
         className={cn(
           'p-1',
           position === 'popper' &&
-            'h-[var(--radix-select-trigger-height)] min-w-[var(--radix-select-trigger-width)]',
+            'h-(--radix-select-trigger-height) min-w-(--radix-select-trigger-width)',
         )}
       >
         {children}
@@ -118,7 +118,7 @@ const SelectItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Item
     className={cn(
-      'relative flex w-full cursor-default select-none items-center rounded-sm py-2 pl-8 pr-2 text-sm text-neutral-dark outline-none focus:bg-background focus:text-neutral-dark data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex w-full cursor-default select-none items-center rounded-sm py-2 pl-8 pr-2 text-sm text-neutral-dark outline-none focus:bg-background focus:text-neutral-dark data-disabled:pointer-events-none data-disabled:opacity-50',
       className,
     )}
     ref={ref}

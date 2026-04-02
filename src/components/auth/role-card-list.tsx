@@ -32,7 +32,7 @@ export function RoleCardList({ roles, selectedRoleId, onSelect, isLoading }: Rol
         <Badge variant='secondary'>Available Roles</Badge>
         <span className='text-xs text-neutral-500'>{roles.length} active</span>
       </div>
-      <ScrollArea className='max-h-[24rem] pr-3'>
+      <ScrollArea className='max-h-96'>
         <div className='space-y-3'>
           {customerRoles.map((role, index) => (
             <RoleCard
