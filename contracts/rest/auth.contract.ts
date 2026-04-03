@@ -115,17 +115,59 @@ export interface AuthRefreshRequest {
 
 export interface AuthRefreshSuccessResponse {
   accessToken: string
+  refreshToken: string
   expiresIn: number
   tokenType: 'Bearer'
 }
 
 export interface AuthLogoutRequest {
-  headers: {
-    authorization: string
+  body: {
+    refreshToken: string
   }
 }
 
 export interface AuthLogoutSuccessResponse {
+  message: string
+}
+
+export interface AuthForgotPasswordRequest {
+  body: {
+    email: string
+  }
+}
+
+export interface AuthForgotPasswordSuccessResponse {
+  message: string
+}
+
+export interface AuthResetPasswordValidateRequest {
+  query: {
+    userID: string
+    code: string
+  }
+}
+
+export type AuthResetPasswordValidateSuccessResponse =
+  | {
+      valid: true
+      provider: 'zitadel'
+      emailHint: string
+      expiresAt: string
+    }
+  | {
+      valid: false
+      error: string
+    }
+
+export interface AuthResetPasswordRequest {
+  body: {
+    userID: string
+    code: string
+    newPassword: string
+  }
+}
+
+export interface AuthResetPasswordSuccessResponse {
   message: string
 }
 
@@ -136,6 +178,6 @@ export const CONTRACT_NOTES = [
   'The login discriminated union uses requiresRoleSelection as the wire-level discriminator: true yields tempToken for role selection, false yields accessToken and refreshToken for an authenticated session.',
   'Role payloads in the auth docs include contextId in addition to roleId, role, and contextName; the task summary omitted contextId.',
   'POST /v1/auth/select-role returns selectedRole metadata and tokens, not a nested user object.',
-  "POST /v1/auth/refresh documents accessToken, expiresIn, and tokenType only; the task summary's refreshed refreshToken is not present in the API baseline.",
-  'POST /v1/auth/logout documents 200 with a message body in the API baseline, while the task brief describes 204 No Content.',
+  'POST /v1/auth/refresh returns a rotated refreshToken in the live user-service implementation, even though docs/api-contracts.md v0.5.1 still omits it.',
+  'POST /v1/auth/logout uses a refreshToken request body and returns a message body in the canonical Sprint 9 contract.',
 ].join(' ')

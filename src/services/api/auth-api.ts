@@ -1,10 +1,16 @@
 import type {
+  AuthForgotPasswordRequest,
+  AuthForgotPasswordSuccessResponse,
   AuthLoginRequest,
   AuthLoginSuccessResponse,
+  AuthLogoutRequest,
   AuthLogoutSuccessResponse,
   AuthMyRolesSuccessResponse,
   AuthRefreshRequest,
   AuthRefreshSuccessResponse,
+  AuthResetPasswordRequest,
+  AuthResetPasswordSuccessResponse,
+  AuthResetPasswordValidateSuccessResponse,
   AuthRegisterRequest,
   AuthRegisterSuccessResponse,
   AuthSelectRoleRequest,
@@ -14,6 +20,16 @@ import { baseApi } from '@/services/api/base-api'
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    forgotPassword: builder.mutation<
+      AuthForgotPasswordSuccessResponse,
+      AuthForgotPasswordRequest['body']
+    >({
+      query: (body) => ({
+        url: '/v1/auth/forgot-password',
+        method: 'POST',
+        body,
+      }),
+    }),
     register: builder.mutation<AuthRegisterSuccessResponse, AuthRegisterRequest['body']>({
       query: (body) => ({
         url: '/v1/auth/register',
@@ -50,10 +66,28 @@ export const authApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Auth'],
     }),
-    logout: builder.mutation<AuthLogoutSuccessResponse, void>({
-      query: () => ({
+    resetPasswordValidate: builder.query<
+      AuthResetPasswordValidateSuccessResponse,
+      { userID: string; code: string }
+    >({
+      query: ({ userID, code }) =>
+        `/v1/auth/reset-password/validate?${new URLSearchParams({ userID, code }).toString()}`,
+    }),
+    resetPassword: builder.mutation<
+      AuthResetPasswordSuccessResponse,
+      AuthResetPasswordRequest['body']
+    >({
+      query: (body) => ({
+        url: '/v1/auth/reset-password',
+        method: 'POST',
+        body,
+      }),
+    }),
+    logout: builder.mutation<AuthLogoutSuccessResponse, AuthLogoutRequest['body']>({
+      query: (body) => ({
         url: '/v1/auth/logout',
         method: 'POST',
+        body,
       }),
       invalidatesTags: ['Auth'],
     }),
@@ -61,11 +95,15 @@ export const authApi = baseApi.injectEndpoints({
   overrideExisting: false,
 })
 
+
 export const {
+  useForgotPasswordMutation,
   useLoginMutation,
   useLogoutMutation,
   useMyRolesQuery,
   useRefreshMutation,
   useRegisterMutation,
+  useResetPasswordMutation,
+  useResetPasswordValidateQuery,
   useSelectRoleMutation,
 } = authApi

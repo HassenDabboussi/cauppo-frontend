@@ -17,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
+import { clearAuthSession, saveAuthSession } from '@/lib/auth-storage'
 import { useLoginMutation } from '@/services/api/auth-api'
 import { setCredentials, setTempToken } from '@/store/auth-slice'
 import { useAppDispatch } from '@/store/store'
@@ -97,6 +98,7 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
       }).unwrap()
 
       if (response.requiresRoleSelection) {
+        clearAuthSession()
         dispatch(
           setTempToken({
             tempToken: response.tempToken,
@@ -108,9 +110,11 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
         return
       }
 
+      saveAuthSession(response.refreshToken)
       dispatch(
         setCredentials({
           token: response.accessToken,
+          refreshToken: response.refreshToken,
           roles: [response.selectedRole],
           user: response.user,
         }),
@@ -241,9 +245,12 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
                 Remember me
               </Label>
             </div>
-            <span aria-hidden='true' className='select-none text-xs text-neutral-500/60'>
+            <Link
+              className='text-sm text-primary underline-offset-4 hover:underline'
+              to='/forgot-password'
+            >
               Forgot password?
-            </span>
+            </Link>
           </div>
 
           {authError ? (

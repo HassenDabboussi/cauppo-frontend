@@ -23,7 +23,14 @@ export type ApiError = {
   path?: string
 }
 
-const unauthenticatedEndpoints = new Set(['login', 'refresh', 'register'])
+const unauthenticatedEndpoints = new Set([
+  'forgotPassword',
+  'login',
+  'refresh',
+  'register',
+  'resetPassword',
+  'resetPasswordValidate',
+])
 
 const resolveAuthorizationToken = (endpoint: string, state: BaseApiState) => {
   if (unauthenticatedEndpoints.has(endpoint)) {

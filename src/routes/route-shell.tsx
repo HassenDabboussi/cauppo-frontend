@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
+import { getPrimaryRoleHomePath } from '@/components/auth/auth-helpers'
 import { ForbiddenShell } from '@/components/state/forbidden-shell'
 import { LoadingShell } from '@/components/state/loading-shell'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -87,6 +88,16 @@ export function AppShell() {
 }
 
 export function AuthRouteShell() {
+  const { isAuthenticated, isInitialized, roles } = useAuthSession()
+
+  if (!isInitialized) {
+    return <LoadingShell />
+  }
+
+  if (isAuthenticated) {
+    return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
+  }
+
   return <Outlet />
 }
 

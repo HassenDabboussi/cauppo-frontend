@@ -1,13 +1,16 @@
-import { type PropsWithChildren, createContext, useContext, useEffect } from 'react'
+import { Loader2 } from 'lucide-react'
+import { type PropsWithChildren, createContext, useContext, useEffect, useRef, useState } from 'react'
 
 import { isUnauthorizedOrForbiddenApiError } from '@/components/auth/auth-helpers'
 import type { AuthRole } from '@/contracts/rest/auth.contract'
-import { useMyRolesQuery } from '@/services/api/auth-api'
+import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/lib/auth-storage'
+import { useMyRolesQuery, useRefreshMutation } from '@/services/api/auth-api'
 import { type RolePayload, clearCredentials, setCredentials } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
 
 type AuthSessionContextValue = {
   token: string | null
+  tempToken: string | null
   roles: RolePayload[]
   userName: string | null
   isInitialized: boolean
@@ -21,20 +24,73 @@ const AuthSessionContext = createContext<AuthSessionContextValue | null>(null)
 export function AuthSessionProvider({ children }: PropsWithChildren) {
   const dispatch = useAppDispatch()
   const token = useAppSelector((state) => state.auth.token)
+  const tempToken = useAppSelector((state) => state.auth.tempToken)
   const roles = useAppSelector((state) => state.auth.roles)
   const user = useAppSelector((state) => state.auth.user)
   const isInitialized = useAppSelector((state) => state.auth.isInitialized)
+  const [refresh] = useRefreshMutation()
+  const [isRestoring, setIsRestoring] = useState(false)
+  const hasMountedRef = useRef(false)
   const { data, error, isError } = useMyRolesQuery(undefined, {
     refetchOnFocus: true,
     refetchOnReconnect: true,
-    skip: !token,
+    skip: !token || isRestoring,
   })
 
   useEffect(() => {
-    if (!isInitialized) {
-      dispatch(clearCredentials())
+    if (hasMountedRef.current) {
+      return
     }
-  }, [dispatch, isInitialized])
+
+    hasMountedRef.current = true
+
+    const storedRefreshToken = loadAuthSession()
+
+    if (!storedRefreshToken) {
+      clearAuthSession()
+      dispatch(clearCredentials())
+      return
+    }
+
+    let isActive = true
+
+    setIsRestoring(true)
+
+    void refresh({ refreshToken: storedRefreshToken })
+      .unwrap()
+      .then((result) => {
+        if (!isActive) {
+          return
+        }
+
+        saveAuthSession(result.refreshToken)
+        dispatch(
+          setCredentials({
+            token: result.accessToken,
+            roles: [],
+            user: null,
+            refreshToken: result.refreshToken,
+          }),
+        )
+      })
+      .catch(() => {
+        if (!isActive) {
+          return
+        }
+
+        clearAuthSession()
+        dispatch(clearCredentials())
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsRestoring(false)
+        }
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!token || !data) {
@@ -67,6 +123,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
       return
     }
 
+    clearAuthSession()
     dispatch(clearCredentials())
   }, [dispatch, error, isError, token])
 
@@ -74,10 +131,25 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
     roles.some((entry) => entry.role.toUpperCase() === role.toUpperCase())
   const primaryRoleLabel = roles[0]?.contextName ?? roles[0]?.role ?? 'Guest Session'
 
+  if (isRestoring) {
+    return (
+      <div
+        aria-label='Restoring your session, please wait.'
+        aria-live='polite'
+        className='flex min-h-screen flex-col items-center justify-center gap-4 bg-background'
+        role='status'
+      >
+        <span className='text-2xl font-bold text-primary'>Cauppo</span>
+        <Loader2 className='h-8 w-8 animate-spin text-primary' />
+      </div>
+    )
+  }
+
   return (
     <AuthSessionContext.Provider
       value={{
         token,
+        tempToken,
         roles,
         userName: user?.name ?? null,
         isAuthenticated: Boolean(token),

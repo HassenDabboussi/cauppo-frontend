@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { ChartColumnBig, Crown, LayoutDashboard, LogOut } from 'lucide-react'
+import { ChartColumnBig, Crown, LayoutDashboard, Loader2, LogOut } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { getInitials } from '@/components/manager/manager-dashboard-helpers'
@@ -97,17 +97,18 @@ export function OwnerSidebar({
         </div>
 
         <Button
-          className='w-full justify-start gap-2 border-neutral-200 bg-surface text-neutral-dark hover:bg-background'
+          aria-label='Sign out of your account'
+          className='w-full justify-start gap-2 text-neutral-500 hover:bg-background hover:text-neutral-dark'
           disabled={isLoggingOut}
           onClick={() => {
             onNavigate?.()
             void onLogout()
           }}
           type='button'
-          variant='outline'
+          variant='ghost'
         >
-          <LogOut className='h-4 w-4' />
-          Log out
+          {isLoggingOut ? <Loader2 className='h-4 w-4 animate-spin' /> : <LogOut className='h-4 w-4' />}
+          <span>{isLoggingOut ? 'Signing out...' : 'Sign out'}</span>
         </Button>
       </div>
     </div>

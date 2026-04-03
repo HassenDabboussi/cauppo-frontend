@@ -14,6 +14,8 @@ import { AuthShell } from '@/components/auth/auth-shell'
 import { RoleCardList } from '@/components/auth/role-card-list'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { useAuthSession } from '@/app/providers/auth-session-provider'
+import { clearAuthSession, saveAuthSession } from '@/lib/auth-storage'
 import { useSelectRoleMutation } from '@/services/api/auth-api'
 import { clearCredentials, setCredentials } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
@@ -26,11 +28,9 @@ export function RolePickerPage() {
   const dispatch = useAppDispatch()
   const location = useLocation()
   const navigate = useNavigate()
+  const { roles, tempToken, token } = useAuthSession()
   const { isMounted, prefersReducedMotion } = useAuthPageMotion()
   const [selectRole, { isLoading: isSelectingRole }] = useSelectRoleMutation()
-  const token = useAppSelector((state) => state.auth.token)
-  const tempToken = useAppSelector((state) => state.auth.tempToken)
-  const roles = useAppSelector((state) => state.auth.roles)
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(roles[0]?.roleId ?? null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const tableId = (location.state as LocationState | null)?.tableId ?? null
@@ -42,11 +42,11 @@ export function RolePickerPage() {
     }
   }, [roles, selectedRoleId])
 
-  if (!tempToken) {
-    if (token) {
-      return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
-    }
+  if (token) {
+    return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
+  }
 
+  if (!tempToken) {
     return <Navigate replace state={{ authNotice: 'Sign in to choose a role.' }} to='/login' />
   }
 
@@ -68,15 +68,18 @@ export function RolePickerPage() {
       const response = await selectRole({ roleId: selectedRoleId }).unwrap()
       const sessionRoles = orderSessionRoles(response.selectedRole, roles)
 
+      saveAuthSession(response.refreshToken)
       dispatch(
         setCredentials({
           token: response.accessToken,
+          refreshToken: response.refreshToken,
           roles: sessionRoles,
         }),
       )
       navigate(getRoleHomePath(response.selectedRole.role, tableId), { replace: true })
     } catch (error) {
       if (isApiError(error) && error.status === 401) {
+        clearAuthSession()
         dispatch(clearCredentials())
         navigate('/login', {
           replace: true,
@@ -92,6 +95,7 @@ export function RolePickerPage() {
   }
 
   const handleLogout = () => {
+    clearAuthSession()
     dispatch(clearCredentials())
     navigate('/login', { replace: true })
   }

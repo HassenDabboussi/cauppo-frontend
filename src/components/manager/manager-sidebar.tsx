@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   ChartColumnBig,
   LayoutDashboard,
+  Loader2,
   LogOut,
   MessageSquare,
   Settings2,
@@ -148,27 +149,31 @@ export function ManagerSidebar({
       </nav>
 
       <div className='flex items-center gap-3 border-t border-neutral-200 p-4'>
-        <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary'>
-          {getInitials(managerName)}
-        </div>
         <div className='min-w-0 flex-1'>
-          <p className='truncate text-xs font-medium text-neutral-dark'>{managerName}</p>
-          <p className='text-[10px] text-neutral-500'>Manager</p>
+          <div className='mb-3 flex items-center gap-3'>
+            <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary'>
+              {getInitials(managerName)}
+            </div>
+            <div className='min-w-0 flex-1'>
+              <p className='truncate text-xs font-medium text-neutral-dark'>{managerName}</p>
+              <p className='text-[10px] text-neutral-500'>Manager</p>
+            </div>
+          </div>
+          <Button
+            aria-label='Sign out of your account'
+            className='h-10 w-full justify-start gap-2 text-neutral-500 hover:bg-background hover:text-neutral-dark'
+            disabled={isLoggingOut}
+            onClick={() => {
+              onNavigate?.()
+              void onLogout()
+            }}
+            type='button'
+            variant='ghost'
+          >
+            {isLoggingOut ? <Loader2 className='h-4 w-4 animate-spin' /> : <LogOut className='h-4 w-4' />}
+            <span>{isLoggingOut ? 'Signing out...' : 'Sign out'}</span>
+          </Button>
         </div>
-        <Button
-          aria-label='Log out'
-          className='h-7 w-7 p-0 text-neutral-500 hover:text-neutral-dark'
-          disabled={isLoggingOut}
-          onClick={() => {
-            onNavigate?.()
-            void onLogout()
-          }}
-          size='sm'
-          type='button'
-          variant='ghost'
-        >
-          <LogOut className='h-4 w-4' />
-        </Button>
       </div>
     </div>
   )

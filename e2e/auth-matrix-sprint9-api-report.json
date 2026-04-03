@@ -1,0 +1,95 @@
+﻿{
+    "generatedAt":  "2026-04-03T02:06:39.0042029Z",
+    "testEmail":  "e2etest_1775181998@test.local",
+    "overallVerdict":  "FAIL",
+    "flows":  [
+                  {
+                      "flow":  "Flow 1 - Registration",
+                      "result":  "FAIL",
+                      "httpStatus":  "400",
+                      "expected":  "201 with id, name, email, username, role CUSTOMER, createdAt",
+                      "actual":  "{\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Validation failed\",\"details\":[]},\"traceId\":\"6381feb1-bbc1-42cf-a27f-01cee031a74d\",\"timestamp\":\"2026-04-03T02:06:38.675Z\",\"path\":\"/v1/auth/register\"}",
+                      "notes":  ""
+                  },
+                  {
+                      "flow":  "Flow 2 - Login",
+                      "result":  "FAIL",
+                      "httpStatus":  "400",
+                      "expected":  "200 with accessToken and refreshToken for single-role customer login",
+                      "actual":  "{\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Validation failed\",\"details\":[]},\"traceId\":\"0f438a37-3dfa-4606-adf8-8d129c6f1c6a\",\"timestamp\":\"2026-04-03T02:06:38.711Z\",\"path\":\"/v1/auth/login\"}",
+                      "notes":  ""
+                  },
+                  {
+                      "flow":  "Flow 3 - Refresh token rotation",
+                      "result":  "FAIL",
+                      "httpStatus":  "000",
+                      "expected":  "Two successful refresh calls returning rotated refresh tokens; pre-rotation token rejected afterward",
+                      "actual":  "Blocked because login did not yield a refreshToken.",
+                      "notes":  ""
+                  },
+                  {
+                      "flow":  "Flow 4 - Logout",
+                      "result":  "FAIL",
+                      "httpStatus":  "000",
+                      "expected":  "200 with message Successfully logged out",
+                      "actual":  "Blocked because login/refresh did not yield the required access and refresh tokens.",
+                      "notes":  ""
+                  },
+                  {
+                      "flow":  "Flow 5 - Revoked token rejected",
+                      "result":  "FAIL",
+                      "httpStatus":  "000",
+                      "expected":  "401 unauthorized for the revoked refresh token",
+                      "actual":  "Blocked because logout could not be executed.",
+                      "notes":  ""
+                  },
+                  {
+                      "flow":  "Flow 6 - Forgot password",
+                      "result":  "FAIL",
+                      "httpStatus":  "400",
+                      "expected":  "200 or 202 with the generic forgot-password message",
+                      "actual":  "{\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Validation failed\",\"details\":[]},\"traceId\":\"ba2bd5f2-1578-4911-9e39-4b685925dccc\",\"timestamp\":\"2026-04-03T02:06:38.748Z\",\"path\":\"/v1/auth/forgot-password\"}",
+                      "notes":  ""
+                  },
+                  {
+                      "flow":  "Flow 7 - Check Mailpit for reset email",
+                      "result":  "FAIL",
+                      "httpStatus":  "000",
+                      "expected":  "Mailpit contains a new reset email and a reset-link token/code can be extracted",
+                      "actual":  "No Mailpit message detail captured.",
+                      "notes":  "No reset email for the generated test address appeared in Mailpit."
+                  },
+                  {
+                      "flow":  "Flow 8 - Reset password validate",
+                      "result":  "FAIL",
+                      "httpStatus":  "000",
+                      "expected":  "200 with valid true, provider zitadel, emailHint, expiresAt",
+                      "actual":  "Blocked because no reset token/code could be extracted from Mailpit.",
+                      "notes":  "No reset email for the generated test address appeared in Mailpit."
+                  },
+                  {
+                      "flow":  "Flow 9 - Reset password",
+                      "result":  "FAIL",
+                      "httpStatus":  "000",
+                      "expected":  "200 with password reset success message",
+                      "actual":  "Blocked because no reset token/code could be extracted from Mailpit.",
+                      "notes":  "No reset email for the generated test address appeared in Mailpit."
+                  },
+                  {
+                      "flow":  "Flow 10 - Login with new password",
+                      "result":  "FAIL",
+                      "httpStatus":  "400",
+                      "expected":  "200 with new accessToken and refreshToken using the updated password",
+                      "actual":  "{\"error\":{\"code\":\"VALIDATION_ERROR\",\"message\":\"Validation failed\",\"details\":[]},\"traceId\":\"ee717d7f-c5bd-4e47-8229-80720d6185cc\",\"timestamp\":\"2026-04-03T02:06:38.900Z\",\"path\":\"/v1/auth/login\"}",
+                      "notes":  ""
+                  },
+                  {
+                      "flow":  "Flow 11 - Invalid reset token",
+                      "result":  "PASS",
+                      "httpStatus":  "200",
+                      "expected":  "200 with valid false or 401 for a fabricated reset token",
+                      "actual":  "{\"valid\":false,\"error\":\"This link is invalid or expired. Request a new one.\"}",
+                      "notes":  ""
+                  }
+              ]
+}

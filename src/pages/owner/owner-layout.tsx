@@ -1,39 +1,19 @@
 import { Menu } from 'lucide-react'
 import { useState } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
 import { OwnerSidebar } from '@/components/owner/owner-sidebar'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import { useLogoutMutation } from '@/services/api/auth-api'
-import { clearCredentials } from '@/store/auth-slice'
-import { useAppDispatch } from '@/store/store'
+import { useLogout } from '@/hooks/use-logout'
 
 export function OwnerLayout() {
-  const dispatch = useAppDispatch()
-  const navigate = useNavigate()
   const { userName } = useAuthSession()
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
-  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation()
+  const { isLoggingOut, logout } = useLogout()
 
   const ownerName = userName ?? 'Owner'
-
-  const handleLogout = async () => {
-    try {
-      await logout().unwrap()
-    } catch {
-      // The local session still needs to clear even if the API call fails.
-    }
-
-    dispatch(clearCredentials())
-    navigate('/login', {
-      replace: true,
-      state: {
-        authNotice: 'You have been logged out.',
-      },
-    })
-  }
 
   const closeMobileSidebar = () => {
     setIsMobileSidebarOpen(false)
@@ -44,7 +24,7 @@ export function OwnerLayout() {
       <aside className='hidden h-screen border-r border-neutral-200 bg-surface md:flex'>
         <OwnerSidebar
           isLoggingOut={isLoggingOut}
-          onLogout={handleLogout}
+          onLogout={logout}
           onNavigate={closeMobileSidebar}
           ownerName={ownerName}
         />
@@ -57,7 +37,7 @@ export function OwnerLayout() {
         >
           <OwnerSidebar
             isLoggingOut={isLoggingOut}
-            onLogout={handleLogout}
+            onLogout={logout}
             onNavigate={closeMobileSidebar}
             ownerName={ownerName}
           />
