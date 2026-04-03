@@ -34,6 +34,16 @@ export const appRouter = createBrowserRouter(
           errorElement: routeErrorElement,
         },
         {
+          path: 'forgot-password',
+          element: <ForgotPasswordPage />,
+          errorElement: routeErrorElement,
+        },
+        {
+          path: 'reset-password',
+          element: <ResetPasswordPage />,
+          errorElement: routeErrorElement,
+        },
+        {
           element: <AuthRouteShell />,
           errorElement: routeErrorElement,
           children: [
@@ -45,16 +55,6 @@ export const appRouter = createBrowserRouter(
             {
               path: 'register',
               element: <RegisterPage />,
-              errorElement: routeErrorElement,
-            },
-            {
-              path: 'forgot-password',
-              element: <ForgotPasswordPage />,
-              errorElement: routeErrorElement,
-            },
-            {
-              path: 'reset-password',
-              element: <ResetPasswordPage />,
               errorElement: routeErrorElement,
             },
             {
