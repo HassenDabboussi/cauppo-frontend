@@ -43,7 +43,8 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<LoginFieldName, string>>>({})
-  const [authError, setAuthError] = useState<string | null>(initialMessage ?? null)
+  const [authNotice, setAuthNotice] = useState<string | null>(initialMessage ?? null)
+  const [authError, setAuthError] = useState<string | null>(null)
 
   const tableId = (location.state as LocationState | null)?.tableId ?? null
 
@@ -82,6 +83,7 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
 
     setFieldErrors(nextErrors)
     setAuthError(null)
+    setAuthNotice(null)
 
     const firstInvalidField = (Object.entries(nextErrors).find(([, value]) => value)?.[0] ??
       null) as LoginFieldName | null
@@ -252,6 +254,12 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
               Forgot password?
             </Link>
           </div>
+
+          {authNotice ? (
+            <Alert className='border-green-200 bg-green-50 text-green-800 transition-all duration-150 ease-out dark:border-green-800 dark:bg-green-950 dark:text-green-200'>
+              <AlertDescription>{authNotice}</AlertDescription>
+            </Alert>
+          ) : null}
 
           {authError ? (
             <Alert className='transition-all duration-150 ease-out' variant='destructive'>
