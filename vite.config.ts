@@ -1,5 +1,3 @@
-/// <reference types="vitest/config" />
-
 import { URL, fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -32,15 +30,10 @@ export default defineConfig({
       '@/contracts': fileURLToPath(new URL('./contracts', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
+    dedupe: ['react', 'react-dom'],
   },
   server: {
     allowedHosts: ['host.docker.internal'],
     port: 5173,
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    include: ['tests/**/*.{test,spec,contract}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    setupFiles: ['./tests/unit/setup.ts'],
   },
 })

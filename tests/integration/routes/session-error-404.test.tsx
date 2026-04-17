@@ -8,11 +8,13 @@ import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
 import { RecoverableErrorShell } from '@/components/state/error-shell'
 import { NotFoundShell } from '@/components/state/not-found-shell'
 import type {
+  AuthRefreshSuccessResponse,
   AuthMyRolesSuccessResponse,
   AuthRole,
   AuthUserSummary,
   RolePayload,
 } from '@/contracts/rest/auth.contract'
+import { clearAuthSession, saveAuthSession } from '@/lib/auth-storage'
 import { LoginPage } from '@/pages/auth/login-page'
 import { TablePage } from '@/pages/customer/table-page'
 import { AppShell, AuthRouteShell, CustomerRouteShell } from '@/routes/route-shell'
@@ -22,6 +24,7 @@ import { type AuthState, authReducer, clearCredentials } from '@/store/auth-slic
 const authApiMocks = vi.hoisted(() => ({
   useLogoutMutation: vi.fn(() => [vi.fn(), { isLoading: false }] as const),
   useMyRolesQuery: vi.fn(),
+  useRefreshMutation: vi.fn(),
 }))
 
 const routeMockState = vi.hoisted(() => ({
@@ -35,6 +38,7 @@ vi.mock('@/services/api/auth-api', async () => {
     ...actual,
     useLogoutMutation: authApiMocks.useLogoutMutation,
     useMyRolesQuery: authApiMocks.useMyRolesQuery,
+    useRefreshMutation: authApiMocks.useRefreshMutation,
   }
 })
 
@@ -140,6 +144,7 @@ function createRole(role: AuthRole, contextName: string | null): RolePayload {
     roleId: `${role.toLowerCase()}-role`,
     role: role,
     contextId: contextName ? `${role.toLowerCase()}-context` : null,
+    contextType: contextName ? 'RESTAURANT' : null,
     contextName,
   }
 }
@@ -147,6 +152,7 @@ function createRole(role: AuthRole, contextName: string | null): RolePayload {
 function createAuthState(role: AuthRole, contextName: string | null): AuthState {
   return {
     token: `access-token-for-${role.toLowerCase()}`,
+    refreshToken: `refresh-token-for-${role.toLowerCase()}`,
     tempToken: null,
     roles: [createRole(role, contextName)],
     user: createUser(role),
@@ -175,7 +181,23 @@ function createMyRolesResponse(
   }
 }
 
+function persistAuthSession(authState?: AuthState) {
+  clearAuthSession()
+
+  if (!authState?.token || !authState.refreshToken || !authState.user) {
+    return
+  }
+
+  saveAuthSession({
+    refreshToken: authState.refreshToken,
+    roles: authState.roles,
+    user: authState.user,
+  })
+}
+
 function renderRoute(initialEntry: string, authState?: AuthState) {
+  persistAuthSession(authState)
+
   const store = configureStore({
     reducer: {
       auth: authReducer,
@@ -185,6 +207,7 @@ function renderRoute(initialEntry: string, authState?: AuthState) {
     preloadedState: {
       auth: authState ?? {
         token: null,
+        refreshToken: null,
         tempToken: null,
         roles: [],
         user: null,
@@ -215,9 +238,21 @@ function renderRoute(initialEntry: string, authState?: AuthState) {
 describe('session expiry, recoverable error, and 404 route behaviors', () => {
   beforeEach(() => {
     const customerRolesResponse = createMyRolesResponse('CUSTOMER', null)
+    const refreshResult: AuthRefreshSuccessResponse = {
+      accessToken: 'restored-customer-access-token',
+      refreshToken: 'restored-customer-refresh-token',
+      expiresIn: 900,
+      tokenType: 'Bearer',
+    }
 
     routeMockState.tablePageMode = 'actual'
     authApiMocks.useLogoutMutation.mockReturnValue([vi.fn(), { isLoading: false }])
+    authApiMocks.useRefreshMutation.mockReturnValue([
+      vi.fn(() => ({
+        unwrap: () => Promise.resolve(refreshResult),
+      })),
+      { isLoading: false },
+    ])
     authApiMocks.useMyRolesQuery.mockImplementation((_arg, options) => {
       if (options?.skip) {
         return {
@@ -237,6 +272,7 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
 
   afterEach(() => {
     cleanup()
+    clearAuthSession()
     routeMockState.tablePageMode = 'actual'
     vi.clearAllMocks()
   })
@@ -280,7 +316,7 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
     expect(screen.getByRole('button', { name: /go home/i })).toBeInTheDocument()
   })
 
-  it('shows a recoverable error shell for a failing customer route while leaving public navigation usable', async () => {
+  it('shows a recoverable error shell for a failing customer route and redirects authenticated navigation away from /login', async () => {
     routeMockState.tablePageMode = 'throw'
 
     const { router } = renderRoute('/table/table-42', createAuthState('CUSTOMER', null))
@@ -296,9 +332,10 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
     })
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/login')
+      expect(router.state.location.pathname).toBe('/')
     })
 
-    expect(screen.getByRole('heading', { name: /welcome to cauppo/i })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /welcome to cauppo/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/simulated customer route outage/i)).not.toBeInTheDocument()
   })
 })

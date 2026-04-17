@@ -8,8 +8,11 @@
     "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:integration:compose-backed": "vitest run --config vitest.compose-backed.config.ts",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --pass-with-no-tests",
+    "test:e2e": "node ./e2e/run-playwright.mjs host-run",
+    "test:e2e:host-run": "node ./e2e/run-playwright.mjs host-run",
+    "test:e2e:compose-backed": "node ./e2e/run-playwright.mjs compose-backed",
     "lint": "bunx @biomejs/biome lint .",
     "format": "bunx @biomejs/biome format --write .",
     "type-check": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"

@@ -28,6 +28,7 @@ export function RolePickerPage() {
   const dispatch = useAppDispatch()
   const location = useLocation()
   const navigate = useNavigate()
+  const currentUser = useAppSelector((state) => state.auth.user)
   const { roles, tempToken, token } = useAuthSession()
   const { isMounted, prefersReducedMotion } = useAuthPageMotion()
   const [selectRole, { isLoading: isSelectingRole }] = useSelectRoleMutation()
@@ -68,7 +69,11 @@ export function RolePickerPage() {
       const response = await selectRole({ roleId: selectedRoleId }).unwrap()
       const sessionRoles = orderSessionRoles(response.selectedRole, roles)
 
-      saveAuthSession(response.refreshToken)
+      saveAuthSession({
+        refreshToken: response.refreshToken,
+        roles: sessionRoles,
+        user: currentUser,
+      })
       dispatch(
         setCredentials({
           token: response.accessToken,

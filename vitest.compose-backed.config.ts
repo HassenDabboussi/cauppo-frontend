@@ -1,0 +1,22 @@
+import viteConfig from './vite.config'
+import { defineProject, mergeConfig } from 'vitest/config'
+
+const composeBackedIntegrationFiles = [
+  'tests/integration/compose-e2e-sequencing.red.test.ts',
+  'tests/integration/playwright-harness-env-isolation.test.ts',
+]
+
+export default mergeConfig(
+  viteConfig,
+  defineProject({
+    test: {
+      name: 'frontend-isolated-test-compose-backed',
+      environment: 'jsdom',
+      globals: true,
+      include: composeBackedIntegrationFiles,
+      setupFiles: ['./tests/unit/setup.ts'],
+      fileParallelism: false,
+      hookTimeout: 300_000,
+    },
+  }),
+)

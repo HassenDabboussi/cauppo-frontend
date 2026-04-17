@@ -21,6 +21,32 @@ type AuthSessionContextValue = {
 
 const AuthSessionContext = createContext<AuthSessionContextValue | null>(null)
 
+export function shouldHydrateMyRolesQuery({
+  isRestoring,
+  rolesLength,
+  token,
+}: {
+  isRestoring: boolean
+  rolesLength: number
+  token: string | null
+}) {
+  return Boolean(token) && !isRestoring && rolesLength === 0
+}
+
+export function shouldClearSessionFromMyRolesError({
+  error,
+  isError,
+  shouldHydrateRoles,
+  token,
+}: {
+  error: unknown
+  isError: boolean
+  shouldHydrateRoles: boolean
+  token: string | null
+}) {
+  return Boolean(token) && shouldHydrateRoles && isError && isUnauthorizedOrForbiddenApiError(error)
+}
+
 export function AuthSessionProvider({ children }: PropsWithChildren) {
   const dispatch = useAppDispatch()
   const token = useAppSelector((state) => state.auth.token)
@@ -31,10 +57,15 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   const [refresh] = useRefreshMutation()
   const [isRestoring, setIsRestoring] = useState(false)
   const hasMountedRef = useRef(false)
+  const shouldHydrateRoles = shouldHydrateMyRolesQuery({
+    isRestoring,
+    rolesLength: roles.length,
+    token,
+  })
   const { data, error, isError } = useMyRolesQuery(undefined, {
     refetchOnFocus: true,
     refetchOnReconnect: true,
-    skip: !token || isRestoring,
+    skip: !shouldHydrateRoles,
   })
 
   useEffect(() => {
@@ -44,9 +75,9 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
     hasMountedRef.current = true
 
-    const storedRefreshToken = loadAuthSession()
+    const storedSession = loadAuthSession()
 
-    if (!storedRefreshToken) {
+    if (!storedSession) {
       clearAuthSession()
       dispatch(clearCredentials())
       return
@@ -56,19 +87,23 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
     setIsRestoring(true)
 
-    void refresh({ refreshToken: storedRefreshToken })
+    void refresh({ refreshToken: storedSession.refreshToken })
       .unwrap()
       .then((result) => {
         if (!isActive) {
           return
         }
 
-        saveAuthSession(result.refreshToken)
+        saveAuthSession({
+          refreshToken: result.refreshToken,
+          roles: storedSession.roles,
+          user: storedSession.user,
+        })
         dispatch(
           setCredentials({
             token: result.accessToken,
-            roles: [],
-            user: null,
+            roles: storedSession.roles,
+            user: storedSession.user,
             refreshToken: result.refreshToken,
           }),
         )
@@ -90,18 +125,19 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
     return () => {
       isActive = false
     }
-  }, [])
+  }, [dispatch, refresh])
 
   useEffect(() => {
-    if (!token || !data) {
+    if (!shouldHydrateRoles || !token || !data) {
       return
     }
 
     const activeRoles = data.roles
       .filter((role) => role.isActive)
-      .map(({ contextId, contextName, role, roleId }) => ({
+      .map(({ contextId, contextName, contextType, role, roleId }) => ({
         contextId,
         contextName,
+        contextType,
         role,
         roleId,
       }))
@@ -116,16 +152,23 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
         roles: nextRoles,
       }),
     )
-  }, [data, dispatch, token])
+  }, [data, dispatch, shouldHydrateRoles, token])
 
   useEffect(() => {
-    if (!token || !isError || !isUnauthorizedOrForbiddenApiError(error)) {
+    if (
+      !shouldClearSessionFromMyRolesError({
+        error,
+        isError,
+        shouldHydrateRoles,
+        token,
+      })
+    ) {
       return
     }
 
     clearAuthSession()
     dispatch(clearCredentials())
-  }, [dispatch, error, isError, token])
+  }, [dispatch, error, isError, shouldHydrateRoles, token])
 
   const hasRole = (role: AuthRole) =>
     roles.some((entry) => entry.role.toUpperCase() === role.toUpperCase())
@@ -133,15 +176,14 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
   if (isRestoring) {
     return (
-      <div
+      <output
         aria-label='Restoring your session, please wait.'
         aria-live='polite'
         className='flex min-h-screen flex-col items-center justify-center gap-4 bg-background'
-        role='status'
       >
         <span className='text-2xl font-bold text-primary'>Cauppo</span>
         <Loader2 className='h-8 w-8 animate-spin text-primary' />
-      </div>
+      </output>
     )
   }
 

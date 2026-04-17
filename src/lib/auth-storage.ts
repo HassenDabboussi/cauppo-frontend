@@ -1,14 +1,28 @@
+import type { AuthUserSummary, RolePayload } from '@/contracts/rest/auth.contract'
+
 const AUTH_STORAGE_KEY = 'cauppo_auth_v1'
-const AUTH_STORAGE_VERSION = 1
+const AUTH_STORAGE_VERSION = 2
 
 type AuthStorageRecord = {
   version: typeof AUTH_STORAGE_VERSION
   refreshToken: string
+  roles?: RolePayload[]
+  user?: AuthUserSummary | null
+}
+
+export type StoredAuthSession = {
+  refreshToken: string
+  roles: RolePayload[]
+  user: AuthUserSummary | null
 }
 
 const hasLocalStorage = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
 
-export function saveAuthSession(refreshToken: string): void {
+export function saveAuthSession({
+  refreshToken,
+  roles = [],
+  user = null,
+}: StoredAuthSession): void {
   if (!hasLocalStorage()) {
     return
   }
@@ -17,6 +31,8 @@ export function saveAuthSession(refreshToken: string): void {
     const record: AuthStorageRecord = {
       version: AUTH_STORAGE_VERSION,
       refreshToken,
+      roles: [...roles],
+      user,
     }
 
     window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(record))
@@ -25,7 +41,7 @@ export function saveAuthSession(refreshToken: string): void {
   }
 }
 
-export function loadAuthSession(): string | null {
+export function loadAuthSession(): StoredAuthSession | null {
   if (!hasLocalStorage()) {
     return null
   }
@@ -48,7 +64,12 @@ export function loadAuthSession(): string | null {
       return null
     }
 
-    return parsedValue.refreshToken
+    return {
+      refreshToken: parsedValue.refreshToken,
+      roles: Array.isArray(parsedValue.roles) ? parsedValue.roles : [],
+      user:
+        parsedValue.user && typeof parsedValue.user === 'object' ? (parsedValue.user as AuthUserSummary) : null,
+    }
   } catch {
     return null
   }

@@ -165,7 +165,7 @@ export function getRoleHomePath(role: AuthRole | undefined, tableId?: string | n
     case 'MANAGER':
       return '/manager/overview'
     case 'OWNER':
-      return '/owner/overview'
+      return '/owner'
     case 'CUSTOMER':
       return tableId ? `/table/${tableId}` : '/'
     default:

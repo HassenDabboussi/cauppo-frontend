@@ -6,7 +6,13 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
-import type { AuthRole, AuthUserSummary, RolePayload } from '@/contracts/rest/auth.contract'
+import type {
+  AuthRefreshSuccessResponse,
+  AuthRole,
+  AuthUserSummary,
+  RolePayload,
+} from '@/contracts/rest/auth.contract'
+import { clearAuthSession, saveAuthSession } from '@/lib/auth-storage'
 import { LoginPage } from '@/pages/auth/login-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
 import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
@@ -17,6 +23,7 @@ import { type AuthState, authReducer } from '@/store/auth-slice'
 const authApiMocks = vi.hoisted(() => ({
   useMyRolesQuery: vi.fn(),
   useLogoutMutation: vi.fn(() => [vi.fn(), { isLoading: false }] as const),
+  useRefreshMutation: vi.fn(),
 }))
 
 vi.mock('@/services/api/auth-api', async () => {
@@ -26,6 +33,7 @@ vi.mock('@/services/api/auth-api', async () => {
     ...actual,
     useLogoutMutation: authApiMocks.useLogoutMutation,
     useMyRolesQuery: authApiMocks.useMyRolesQuery,
+    useRefreshMutation: authApiMocks.useRefreshMutation,
   }
 })
 
@@ -149,6 +157,7 @@ function createRole(role: AuthRole, contextName: string | null): RolePayload {
 function createAuthState(role: AuthRole, contextName: string | null): AuthState {
   return {
     token: `access-token-for-${role.toLowerCase()}`,
+    refreshToken: `refresh-token-for-${role.toLowerCase()}`,
     tempToken: null,
     roles: [createRole(role, contextName)],
     user: createUser(role),
@@ -156,7 +165,23 @@ function createAuthState(role: AuthRole, contextName: string | null): AuthState 
   }
 }
 
+function persistAuthSession(authState: AuthState) {
+  clearAuthSession()
+
+  if (!authState.token || !authState.refreshToken || !authState.user) {
+    return
+  }
+
+  saveAuthSession({
+    refreshToken: authState.refreshToken,
+    roles: authState.roles,
+    user: authState.user,
+  })
+}
+
 function renderProtectedRoute(initialEntry: Scenario['expectedPath'], authState: AuthState) {
+  persistAuthSession(authState)
+
   const store = configureStore({
     reducer: {
       auth: authReducer,
@@ -188,16 +213,30 @@ function renderProtectedRoute(initialEntry: Scenario['expectedPath'], authState:
 
 describe('wrong-role protected routes', () => {
   beforeEach(() => {
+    const refreshResult: AuthRefreshSuccessResponse = {
+      accessToken: 'restored-wrong-role-access-token',
+      refreshToken: 'restored-wrong-role-refresh-token',
+      expiresIn: 900,
+      tokenType: 'Bearer',
+    }
+
     authApiMocks.useMyRolesQuery.mockReturnValue({
       data: undefined,
       error: undefined,
       isError: false,
     })
     authApiMocks.useLogoutMutation.mockReturnValue([vi.fn(), { isLoading: false }])
+    authApiMocks.useRefreshMutation.mockReturnValue([
+      vi.fn(() => ({
+        unwrap: () => Promise.resolve(refreshResult),
+      })),
+      { isLoading: false },
+    ])
   })
 
   afterEach(() => {
     cleanup()
+    clearAuthSession()
     vi.clearAllMocks()
   })
 

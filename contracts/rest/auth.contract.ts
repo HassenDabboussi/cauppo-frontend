@@ -15,6 +15,7 @@ export interface RolePayload {
   roleId: string
   role: AuthRole
   contextId: string | null
+  contextType: string | null
   contextName: string | null
 }
 
@@ -176,7 +177,7 @@ export type AuthErrorResponse = CanonicalErrorResponse
 export const CONTRACT_NOTES = [
   'docs/api-contracts.md v0.5.1 defines register success as a top-level user projection, not a nested user object.',
   'The login discriminated union uses requiresRoleSelection as the wire-level discriminator: true yields tempToken for role selection, false yields accessToken and refreshToken for an authenticated session.',
-  'Role payloads in the auth docs include contextId in addition to roleId, role, and contextName; the task summary omitted contextId.',
+  'Role payloads in the auth docs include contextId and contextType in addition to roleId, role, and contextName; the task summary omitted some of that selected-role context.',
   'POST /v1/auth/select-role returns selectedRole metadata and tokens, not a nested user object.',
   'POST /v1/auth/refresh returns a rotated refreshToken in the live user-service implementation, even though docs/api-contracts.md v0.5.1 still omits it.',
   'POST /v1/auth/logout uses a refreshToken request body and returns a message body in the canonical Sprint 9 contract.',
