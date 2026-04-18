@@ -1,0 +1,146 @@
+﻿{
+  "executionsResponse": {
+    "body": "{\"code\":\"unauthenticated\",\"message\":\"Errors.Token.Invalid (AUTH-7fs1e)\",\"details\":[{\"type\":\"zitadel.v1.ErrorDetail\",\"value\":\"CgpBVVRILTdmczFlEhRFcnJvcnMuVG9rZW4uSW52YWxpZA\",\"debug\":{\"id\":\"AUTH-7fs1e\",\"message\":\"Errors.Token.Invalid\"}}]}",
+    "ok": false,
+    "status": 401
+  },
+  "observedActionRequests": [
+    {
+      "authorizationPreview": "Bearer eyJhbGciOiJSU...(1013)",
+      "headers": {
+        "sec-ch-ua-platform": "\"Windows\"",
+        "referer": "http://auth.cauppo.localhost/ui/console/",
+        "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"HeadlessChrome\";v=\"145\", \"Chromium\";v=\"145\"",
+        "sec-ch-ua-mobile": "?0",
+        "connect-protocol-version": "1",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+        "content-type": "application/json"
+      },
+      "method": "POST",
+      "url": "http://auth.cauppo.localhost/zitadel.action.v2.ActionService/ListTargets"
+    },
+    {
+      "authorizationPreview": "Bearer eyJhbGciOiJSU...(1013)",
+      "headers": {
+        "sec-ch-ua-platform": "\"Windows\"",
+        "referer": "http://auth.cauppo.localhost/ui/console/actions",
+        "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"HeadlessChrome\";v=\"145\", \"Chromium\";v=\"145\"",
+        "sec-ch-ua-mobile": "?0",
+        "connect-protocol-version": "1",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+        "content-type": "application/json"
+      },
+      "method": "POST",
+      "url": "http://auth.cauppo.localhost/zitadel.action.v2.ActionService/ListExecutions"
+    }
+  ],
+  "observedActionResponses": [
+    {
+      "bodyPreview": "{\"code\":\"unauthenticated\",\"message\":\"Errors.Token.Invalid (AUTH-7fs1e)\",\"details\":[{\"type\":\"zitadel.v1.ErrorDetail\",\"value\":\"CgpBVVRILTdmczFlEhRFcnJvcnMuVG9rZW4uSW52YWxpZA\",\"debug\":{\"id\":\"AUTH-7fs1e\",\"message\":\"Errors.Token.Invalid\"}}]}",
+      "status": 401,
+      "url": "http://auth.cauppo.localhost/zitadel.action.v2.ActionService/ListTargets"
+    },
+    {
+      "bodyPreview": "{\"code\":\"unauthenticated\",\"message\":\"Errors.Token.Invalid (AUTH-7fs1e)\",\"details\":[{\"type\":\"zitadel.v1.ErrorDetail\",\"value\":\"CgpBVVRILTdmczFlEhRFcnJvcnMuVG9rZW4uSW52YWxpZA\",\"debug\":{\"id\":\"AUTH-7fs1e\",\"message\":\"Errors.Token.Invalid\"}}]}",
+      "status": 401,
+      "url": "http://auth.cauppo.localhost/zitadel.action.v2.ActionService/ListExecutions"
+    }
+  ],
+  "observedConsoleServiceRequests": [],
+  "observedConsoleServiceResponses": [],
+  "summary": {
+    "bodyText": "Cauppo Documentation Default settings ZA Home Organization Projects Users Role Assignments Actions ? Actions info_outline Actions V2 a new, improved version of Actions is now available. The current version is still accessible, but our future development will focus on the new one, which will eventually replace the current version. Run custom code on events that happen as your users authenticate at Zitadel. Automate your processes, enrich your users metadata and their tokens or notify external systems. SCRIPTS keyboard_arrow_up Write your JavaScript code once and trigger it in multiple flows. add New NAME STATE TIMEOUT ALLOWED TO FAIL 0 Total Results Tuesday 14. Apr 2026, 20:37 0 - 0 20 Flows Choose an authentication flow and trigger your action on a specific event within this flow. Flow Type External Authentication",
+    "buttons": [
+      "ZA",
+      "keyboard_arrow_up"
+    ],
+    "headings": [
+      "Actions",
+      "Scripts",
+      "Flows"
+    ],
+    "inputs": [
+      {
+        "id": "mat-mdc-checkbox-0-input",
+        "name": null,
+        "placeholder": null,
+        "type": "checkbox"
+      }
+    ],
+    "localStorageEntries": [
+      {
+        "key": "zitadel:organization",
+        "valuePreview": "{\"id\":\"368480333198327818\",\"details\":{\"sequence\":4,\"creationDate\":{\"seconds\":1776127394,\"nanos\":728703000},\"changeDate\":"
+      },
+      {
+        "key": "theme",
+        "valuePreview": "dark-theme"
+      },
+      {
+        "key": "cp-theme",
+        "valuePreview": "system"
+      },
+      {
+        "key": "zitadel:organizationId",
+        "valuePreview": "\"368480333198327818\""
+      }
+    ],
+    "sessionStorageEntries": [
+      {
+        "key": "zitadel:organization",
+        "valuePreview": "{\"id\":\"368480333198327818\",\"details\":{\"sequence\":4,\"creationDate\":{\"seconds\":1776127394,\"nanos\":728703000},\"changeDate\":"
+      },
+      {
+        "key": "zitadel:id_token",
+        "valuePreview": "\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM2ODQ4MDMzNDc0MTc2NjE1NCIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3"
+      },
+      {
+        "key": "zitadel:PKCE_verifier",
+        "valuePreview": "\"TXlQUUJZc1dtZUhsZ1g0R2JXam53MVVhNFNxWlgyZXRoV3BvWk15SU9FR2VJ\""
+      },
+      {
+        "key": "zitadel:access_token_stored_at",
+        "valuePreview": "\"1776195467026\""
+      },
+      {
+        "key": "zitadel:id_token_stored_at",
+        "valuePreview": "\"1776195467026\""
+      },
+      {
+        "key": "zitadel:organizationId",
+        "valuePreview": "\"368480333198327818\""
+      },
+      {
+        "key": "zitadel:session_state",
+        "valuePreview": "undefined"
+      },
+      {
+        "key": "zitadel:nonce",
+        "valuePreview": "\"dEtJWlhHU0R6aEkzLnNLQX5LMTVCUWJJMmR1cTdQbTBaQXhHMVFOeHVPNWpN\""
+      },
+      {
+        "key": "zitadel:expires_at",
+        "valuePreview": "\"1776238666026\""
+      },
+      {
+        "key": "zitadel:id_token_expires_at",
+        "valuePreview": "\"1776238667000\""
+      },
+      {
+        "key": "zitadel:id_token_claims_obj",
+        "valuePreview": "\"{\\\"iss\\\":\\\"http://auth.cauppo.localhost\\\",\\\"sub\\\":\\\"368480333198852106\\\",\\\"aud\\\":[\\\"368480334724988938\\\",\\\"368480334725"
+      },
+      {
+        "key": "zitadel:access_token",
+        "valuePreview": "\"dTJuQEK4moD5GrJG8ImjiCegPFUaJ_fP8ymYD3w2gruOsVa5q7Se3fBpgqoQUG9WSWVVCrUtjrryFyKHhLyTMEsWK6MZBO02FMbU9YYp\""
+      }
+    ],
+    "title": "ZITADEL ÔÇó Management Console",
+    "url": "http://auth.cauppo.localhost/ui/console/actions"
+  },
+  "targetsResponse": {
+    "body": "{\"code\":\"unauthenticated\",\"message\":\"Errors.Token.Invalid (AUTH-7fs1e)\",\"details\":[{\"type\":\"zitadel.v1.ErrorDetail\",\"value\":\"CgpBVVRILTdmczFlEhRFcnJvcnMuVG9rZW4uSW52YWxpZA\",\"debug\":{\"id\":\"AUTH-7fs1e\",\"message\":\"Errors.Token.Invalid\"}}]}",
+    "ok": false,
+    "status": 401
+  }
+}

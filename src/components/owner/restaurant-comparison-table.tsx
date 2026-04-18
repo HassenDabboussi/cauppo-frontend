@@ -14,14 +14,16 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import type {
+  OwnerAnalyticsOverviewRestaurantComparisonRow,
+  OwnerAnalyticsStatsRestaurantComparisonRow,
+} from '@/contracts/rest/owner-analytics.contract'
 
-export type RestaurantComparisonRow = {
-  restaurantId: string
-  name: string
-  totalRevenue: number
-  totalOrders: number
-  averageOrderValue: number
-}
+export type RestaurantComparisonRow =
+  | OwnerAnalyticsOverviewRestaurantComparisonRow
+  | OwnerAnalyticsStatsRestaurantComparisonRow
+
+type RestaurantComparisonVariant = 'analytics' | 'overview'
 
 type RestaurantComparisonTableProps = {
   caption: string
@@ -30,6 +32,29 @@ type RestaurantComparisonTableProps = {
   rows?: ReadonlyArray<RestaurantComparisonRow>
   title: string
   onSelectRestaurant?: (restaurantId: string) => void
+  variant?: RestaurantComparisonVariant
+}
+
+function getRevenue(row: RestaurantComparisonRow) {
+  return 'todayRevenue' in row ? row.todayRevenue : row.totalRevenue
+}
+
+function getOrders(row: RestaurantComparisonRow) {
+  return 'todayOrdersCount' in row ? row.todayOrdersCount : row.totalOrders
+}
+
+function getTrailingMetricLabel(variant: RestaurantComparisonVariant) {
+  return variant === 'overview' ? 'Avg Rating' : 'Avg Order'
+}
+
+function getTrailingMetricValue(row: RestaurantComparisonRow, variant: RestaurantComparisonVariant) {
+  if (variant === 'overview') {
+    return 'averageRating' in row && typeof row.averageRating === 'number'
+      ? `${row.averageRating.toFixed(1)} / 5.0`
+      : '—'
+  }
+
+  return 'averageOrderValue' in row ? formatCurrency(row.averageOrderValue) : '—'
 }
 
 export function RestaurantComparisonTable({
@@ -39,9 +64,10 @@ export function RestaurantComparisonTable({
   rows,
   title,
   onSelectRestaurant,
+  variant = 'analytics',
 }: RestaurantComparisonTableProps) {
   const orderedRows = rows
-    ? [...rows].sort((left, right) => right.totalRevenue - left.totalRevenue)
+    ? [...rows].sort((left, right) => getRevenue(right) - getRevenue(left))
     : []
   const isInteractive = typeof onSelectRestaurant === 'function'
 
@@ -67,7 +93,7 @@ export function RestaurantComparisonTable({
                   Orders
                 </TableHead>
                 <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
-                  Avg Order
+                  {getTrailingMetricLabel(variant)}
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -102,7 +128,7 @@ export function RestaurantComparisonTable({
                     Orders
                   </TableHead>
                   <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
-                    Avg Order
+                    {getTrailingMetricLabel(variant)}
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -144,13 +170,13 @@ export function RestaurantComparisonTable({
                       </div>
                     </TableCell>
                     <TableCell className='text-right text-sm font-medium text-primary'>
-                      {formatCurrency(row.totalRevenue)}
+                      {formatCurrency(getRevenue(row))}
                     </TableCell>
                     <TableCell className='text-right font-mono text-sm text-neutral-dark'>
-                      {row.totalOrders}
+                      {getOrders(row)}
                     </TableCell>
                     <TableCell className='text-right text-sm text-neutral-dark'>
-                      {formatCurrency(row.averageOrderValue)}
+                      {getTrailingMetricValue(row, variant)}
                     </TableCell>
                   </TableRow>
                 ))}

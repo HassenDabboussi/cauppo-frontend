@@ -258,10 +258,10 @@ export function RegisterForm() {
       </CardHeader>
       <CardContent className='space-y-4 px-8 pb-8'>
         <form className='space-y-4' onSubmit={handleSubmit} noValidate>
-          <div className='min-h-[34rem]'>
+          <div className='min-h-136'>
             <div
               className={cn(
-                'space-y-4 transition-all duration-[250ms] ease-out motion-reduce:transition-none',
+                'space-y-4 transition-all duration-250 ease-out motion-reduce:transition-none',
                 isStepContentVisible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
               )}
             >
@@ -536,7 +536,7 @@ export function RegisterForm() {
                       value={sex}
                     >
                       <SelectTrigger
-                        className='data-[placeholder]:text-muted-foreground'
+                        className='data-placeholder:text-muted-foreground'
                         id='reg-sex-trigger'
                       >
                         <SelectValue placeholder='Select (optional)' />

@@ -112,7 +112,11 @@ export function LoginForm({ initialMessage }: LoginFormProps) {
         return
       }
 
-      saveAuthSession(response.refreshToken)
+      saveAuthSession({
+        refreshToken: response.refreshToken,
+        roles: [response.selectedRole],
+        user: response.user,
+      })
       dispatch(
         setCredentials({
           token: response.accessToken,

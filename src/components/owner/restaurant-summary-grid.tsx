@@ -6,10 +6,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { OwnerAnalyticsOverviewRestaurantRow } from '@/contracts/rest/owner-analytics.contract'
+import type { OwnerAnalyticsOverviewRestaurantComparisonRow } from '@/contracts/rest/owner-analytics.contract'
 
 type RestaurantSummaryGridProps = {
-  restaurants?: ReadonlyArray<OwnerAnalyticsOverviewRestaurantRow>
+  restaurants?: ReadonlyArray<OwnerAnalyticsOverviewRestaurantComparisonRow>
   isLoading: boolean
   onSelectRestaurant?: (restaurantId: string) => void
 }
@@ -93,9 +93,11 @@ export function RestaurantSummaryGrid({
                 </p>
               </div>
               <div>
-                <p className='text-xs text-neutral-500'>Avg Order</p>
+                <p className='text-xs text-neutral-500'>Avg Rating</p>
                 <p className='text-sm font-semibold text-neutral-dark'>
-                  {formatCurrency(restaurant.todayAverageOrderValue)}
+                  {typeof restaurant.averageRating === 'number'
+                    ? `${restaurant.averageRating.toFixed(1)} / 5.0`
+                    : '—'}
                 </p>
               </div>
             </div>

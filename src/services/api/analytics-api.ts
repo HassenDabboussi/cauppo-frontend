@@ -6,10 +6,12 @@ import type {
 } from '@/contracts/rest/manager-analytics.contract'
 import type {
   OwnerAnalyticsOverviewRequest,
-  OwnerAnalyticsOverviewSuccessResponse,
+  OwnerAnalyticsOverviewResponse,
+  OwnerAnalyticsFeedbackGlobalResponse,
   OwnerAnalyticsStatsRequest,
-  OwnerAnalyticsStatsSuccessResponse,
+  OwnerAnalyticsStatsResponse,
 } from '@/contracts/rest/owner-analytics.contract'
+import { OWNER_ANALYTICS_ENDPOINTS } from '../../../contracts/rest/owner-analytics.contract'
 import { baseApi } from '@/services/api/base-api'
 
 type SerializableParamValue = boolean | number | string | undefined
@@ -17,6 +19,21 @@ type SerializableParamValue = boolean | number | string | undefined
 type ManagerStatsArgs = ManagerAnalyticsStatsRequest['query']
 type OwnerOverviewArgs = OwnerAnalyticsOverviewRequest['query'] | undefined
 type OwnerStatsArgs = OwnerAnalyticsStatsRequest['query']
+
+const getOwnerOverviewTag = (params: OwnerOverviewArgs) => ({
+  type: 'OwnerAnalytics' as const,
+  id: `overview:${serializeParams(params ?? undefined)}`,
+})
+
+const getOwnerStatsTag = (params: OwnerStatsArgs) => ({
+  type: 'OwnerAnalytics' as const,
+  id: `stats:${serializeParams(params)}`,
+})
+
+const ownerFeedbackGlobalTag = {
+  type: 'OwnerAnalytics' as const,
+  id: 'feedback-global',
+}
 
 const serializeParams = (params: object | undefined) => {
   if (!params) {
@@ -49,23 +66,37 @@ export const analyticsApi = baseApi.injectEndpoints({
         { type: 'ManagerAnalytics', id: serializeParams(params) },
       ],
     }),
-    getOwnerOverview: builder.query<OwnerAnalyticsOverviewSuccessResponse, OwnerOverviewArgs>({
+    getOwnerOverviewContract: builder.query<OwnerAnalyticsOverviewResponse, OwnerOverviewArgs>({
       query: (params) => ({
-        url: '/v1/owner/analytics/overview',
+        url: OWNER_ANALYTICS_ENDPOINTS.overview,
         ...(params ? { params } : {}),
       }),
-      providesTags: (_result, _error, params) => [
-        { type: 'OwnerAnalytics', id: serializeParams(params ?? undefined) },
-      ],
+      providesTags: (_result, _error, params) => [getOwnerOverviewTag(params)],
     }),
-    getOwnerStats: builder.query<OwnerAnalyticsStatsSuccessResponse, OwnerStatsArgs>({
+    getOwnerOverview: builder.query<OwnerAnalyticsOverviewResponse, OwnerOverviewArgs>({
       query: (params) => ({
-        url: '/v1/owner/analytics/stats',
+        url: OWNER_ANALYTICS_ENDPOINTS.overview,
+        ...(params ? { params } : {}),
+      }),
+      providesTags: (_result, _error, params) => [getOwnerOverviewTag(params)],
+    }),
+    getOwnerStatsContract: builder.query<OwnerAnalyticsStatsResponse, OwnerStatsArgs>({
+      query: (params) => ({
+        url: OWNER_ANALYTICS_ENDPOINTS.stats,
         params,
       }),
-      providesTags: (_result, _error, params) => [
-        { type: 'OwnerAnalytics', id: serializeParams(params) },
-      ],
+      providesTags: (_result, _error, params) => [getOwnerStatsTag(params)],
+    }),
+    getOwnerStats: builder.query<OwnerAnalyticsStatsResponse, OwnerStatsArgs>({
+      query: (params) => ({
+        url: OWNER_ANALYTICS_ENDPOINTS.stats,
+        params,
+      }),
+      providesTags: (_result, _error, params) => [getOwnerStatsTag(params)],
+    }),
+    getOwnerFeedbackGlobal: builder.query<OwnerAnalyticsFeedbackGlobalResponse, void>({
+      query: () => OWNER_ANALYTICS_ENDPOINTS.feedbackGlobal,
+      providesTags: () => [ownerFeedbackGlobalTag],
     }),
   }),
   overrideExisting: false,
@@ -74,6 +105,9 @@ export const analyticsApi = baseApi.injectEndpoints({
 export const {
   useGetManagerOverviewQuery,
   useGetManagerStatsQuery,
+  useGetOwnerFeedbackGlobalQuery,
+  useGetOwnerOverviewContractQuery,
   useGetOwnerOverviewQuery,
+  useGetOwnerStatsContractQuery,
   useGetOwnerStatsQuery,
 } = analyticsApi

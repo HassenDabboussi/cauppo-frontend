@@ -1,5 +1,6 @@
 import '@/services/api/analytics-api'
 import '@/services/api/auth-api'
+import '@/services/api/owner-api'
 import '@/services/api/table-api'
 
 import { configureStore } from '@reduxjs/toolkit'

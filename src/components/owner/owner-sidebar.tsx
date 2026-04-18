@@ -1,12 +1,26 @@
 import type { LucideIcon } from 'lucide-react'
-import { ChartColumnBig, Crown, LayoutDashboard, Loader2, LogOut } from 'lucide-react'
+import {
+  Building2,
+  ChartColumnBig,
+  CreditCard,
+  Crown,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  MessageSquare,
+  Send,
+  Store,
+  Users,
+} from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { getInitials } from '@/components/manager/manager-dashboard-helpers'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 type OwnerSidebarProps = {
+  organizationName: string
   ownerName: string
   onLogout: () => void | Promise<void>
   onNavigate?: () => void
@@ -18,6 +32,8 @@ type SidebarLinkItem = {
   label: string
   to: string
   active: boolean
+  badge?: string
+  inset?: boolean
 }
 
 function SidebarNavItem({ item, onNavigate }: { item: SidebarLinkItem; onNavigate?: () => void }) {
@@ -27,6 +43,7 @@ function SidebarNavItem({ item, onNavigate }: { item: SidebarLinkItem; onNavigat
     <Link
       className={cn(
         'flex items-center gap-3 rounded-md px-4 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        item.inset ? 'ml-4' : null,
         item.active
           ? 'border-l-4 border-primary bg-primary/10 pl-3 text-primary'
           : 'text-neutral-500 hover:bg-background hover:text-neutral-dark',
@@ -35,12 +52,16 @@ function SidebarNavItem({ item, onNavigate }: { item: SidebarLinkItem; onNavigat
       to={item.to}
     >
       <Icon className='h-4 w-4 shrink-0' />
-      <span>{item.label}</span>
+      <span className='flex min-w-0 items-center gap-2'>
+        <span>{item.label}</span>
+        {item.badge ? <Badge variant='outline'>{item.badge}</Badge> : null}
+      </span>
     </Link>
   )
 }
 
 export function OwnerSidebar({
+  organizationName,
   ownerName,
   onLogout,
   onNavigate,
@@ -48,22 +69,68 @@ export function OwnerSidebar({
 }: OwnerSidebarProps) {
   const location = useLocation()
 
-  const isOverviewActive = location.pathname === '/owner/overview' && location.hash !== '#analytics'
-  const isAnalyticsActive =
-    location.pathname === '/owner/overview' && location.hash === '#analytics'
+  const isOverviewActive = location.pathname === '/owner' || location.pathname === '/owner/overview'
+  const isRestaurantsActive = location.pathname.startsWith('/owner/restaurants')
+  const isManagersActive = location.pathname.startsWith('/owner/managers')
+  const isAnalyticsActive = location.pathname.startsWith('/owner/analytics')
+  const isFeedbackActive = location.pathname.startsWith('/owner/feedback')
+  const isProfileActive = location.pathname.startsWith('/owner/profile')
+  const isSubscriptionActive = location.pathname.startsWith('/owner/subscription')
+  const isTransferActive = location.pathname.startsWith('/owner/transfer')
 
   const items: SidebarLinkItem[] = [
     {
       active: isOverviewActive,
       icon: LayoutDashboard,
-      label: 'Portfolio Overview',
-      to: '/owner/overview',
+      label: 'Overview',
+      to: '/owner',
+    },
+    {
+      active: isRestaurantsActive,
+      icon: Store,
+      label: 'Restaurants',
+      to: '/owner/restaurants',
+    },
+    {
+      active: isManagersActive,
+      icon: Users,
+      label: 'Managers',
+      to: '/owner/managers',
     },
     {
       active: isAnalyticsActive,
       icon: ChartColumnBig,
       label: 'Analytics',
-      to: '/owner/overview#analytics',
+      to: '/owner/analytics',
+    },
+    {
+      active: isFeedbackActive,
+      badge: 'Read only',
+      icon: MessageSquare,
+      label: 'Feedback',
+      to: '/owner/feedback',
+    },
+    {
+      active: isProfileActive,
+      icon: Building2,
+      label: 'Profile',
+      to: '/owner/profile',
+    },
+    {
+      active: isSubscriptionActive,
+      badge: 'Read only',
+      icon: CreditCard,
+      inset: true,
+      label: 'Subscription',
+      to: '/owner/subscription',
+    },
+    {
+      active: isTransferActive,
+      badge: 'Current owner',
+      icon: Send,
+      inset: true,
+      label: 'Transfer',
+      to: '/owner/transfer',
     },
   ]
 
@@ -74,8 +141,8 @@ export function OwnerSidebar({
           <Crown className='h-5 w-5' />
         </div>
         <div className='min-w-0'>
-          <p className='max-w-30 truncate text-sm font-semibold text-neutral-dark'>{ownerName}</p>
-          <p className='text-xs text-neutral-500'>Owner portfolio</p>
+          <p className='truncate text-sm font-semibold text-neutral-dark'>{organizationName}</p>
+          <p className='text-xs text-neutral-500'>Owner workspace</p>
         </div>
       </div>
 
@@ -92,7 +159,7 @@ export function OwnerSidebar({
           </div>
           <div className='min-w-0'>
             <p className='max-w-30 truncate text-xs font-medium text-neutral-dark'>{ownerName}</p>
-            <p className='text-[10px] text-neutral-500'>Portfolio access</p>
+            <p className='text-[10px] text-neutral-500'>Organization access</p>
           </div>
         </div>
 

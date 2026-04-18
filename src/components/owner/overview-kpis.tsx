@@ -1,36 +1,37 @@
-import { DollarSign, Layers, ShoppingBag, TrendingUp } from 'lucide-react'
+import { Building2, DollarSign, Layers, ShoppingBag } from 'lucide-react'
 
 import { formatCurrency } from '@/components/manager/manager-dashboard-helpers'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { OwnerAnalyticsOverviewSuccessResponse } from '@/contracts/rest/owner-analytics.contract'
+import type { OwnerAnalyticsOverviewResponse } from '@/contracts/rest/owner-analytics.contract'
+import { cn } from '@/lib/utils'
 
 type OverviewKpisProps = {
-  overview?: OwnerAnalyticsOverviewSuccessResponse
+  overview?: OwnerAnalyticsOverviewResponse
   isLoading: boolean
 }
 
 export function OverviewKpis({ overview, isLoading }: OverviewKpisProps) {
   const cards = [
     {
-      icon: DollarSign,
-      label: 'Total Revenue',
-      value: overview ? formatCurrency(overview.todayRevenue) : '$0.00',
-    },
-    {
-      icon: ShoppingBag,
-      label: 'Total Orders',
-      value: overview ? String(overview.todayOrdersCount) : '0',
-    },
-    {
-      icon: TrendingUp,
-      label: 'Avg Order Value',
-      value: overview ? formatCurrency(overview.todayAverageOrderValue) : '$0.00',
+      icon: Building2,
+      label: 'Total Restaurants',
+      value: overview ? String(overview.totalRestaurants) : '—',
     },
     {
       icon: Layers,
-      label: 'Active Orders',
-      value: overview ? String(overview.activeOrdersCount) : '0',
+      label: 'Active Restaurants',
+      value: overview ? String(overview.activeRestaurants) : '—',
+    },
+    {
+      icon: DollarSign,
+      label: 'Today Revenue',
+      value: overview ? formatCurrency(overview.aggregated.todayRevenue) : '—',
+    },
+    {
+      icon: ShoppingBag,
+      label: 'Today Orders',
+      value: overview ? String(overview.aggregated.todayOrdersCount) : '—',
     },
   ] as const
 
@@ -51,7 +52,14 @@ export function OverviewKpis({ overview, isLoading }: OverviewKpisProps) {
                   {isLoading ? (
                     <Skeleton className='mt-1 h-9 w-28 bg-neutral-200' />
                   ) : (
-                    <p className='text-3xl font-bold text-neutral-dark'>{card.value}</p>
+                    <p
+                      className={cn(
+                        'text-3xl font-bold',
+                        card.value === '—' ? 'text-neutral-400' : 'text-neutral-dark',
+                      )}
+                    >
+                      {card.value}
+                    </p>
                   )}
                 </div>
                 <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>

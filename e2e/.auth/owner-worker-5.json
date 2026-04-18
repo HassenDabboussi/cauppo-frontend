@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://app.cauppo.localhost",
+      "localStorage": [
+        {
+          "name": "cauppo_auth_v1",
+          "value": "{\"version\":2,\"refreshToken\":\"cauppo_refresh.eyJ2ZXJzaW9uIjoxLCJzdWJqZWN0IjoiMTMwNGRiNmUtNzc0OS00ZmJjLWE0NTYtOTI3YzY0Njg4NjdlIiwicmVmcmVzaFRva2VuIjoiR29XZVd6M1pBVjlJaWVlQ3YwcUZOcXFwS0tfZVk4TDgxX2kzeGpiVW9YWW1ycUg5QjdXcEVWWW1EcjdEamVzYzNYS1NMdEtuM0dDQ0ZIaGFHUE9pNnR3UC1OZmFUNkYzSFMyNzRTLXkiLCJzZWxlY3RlZFJvbGUiOnsicm9sZUlkIjoiMjIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwicm9sZSI6Ik9XTkVSIiwiY29udGV4dElkIjoiMzMzMzMzMzMtMzMzMy00MzMzLTgzMzMtMzMzMzMzMzMzMzMzIiwiY29udGV4dFR5cGUiOiJPUkdBTklaQVRJT04iLCJjb250ZXh0TmFtZSI6IkNhdXBwbyBUZXN0IE93bmVyc2hpcCBHcm91cCJ9fQ\",\"roles\":[{\"roleId\":\"22222222-2222-4222-8222-222222222222\",\"role\":\"OWNER\",\"contextId\":\"33333333-3333-4333-8333-333333333333\",\"contextType\":\"ORGANIZATION\",\"contextName\":\"Cauppo Test Ownership Group\"},{\"roleId\":\"073a2f60-6de6-455f-bb90-1645bbd2fe45\",\"role\":\"CUSTOMER\",\"contextId\":null,\"contextType\":null,\"contextName\":null}],\"user\":{\"id\":\"1304db6e-7749-4fbc-a456-927c6468867e\",\"name\":\"Test Owner\",\"email\":\"test@cauppo.com\",\"username\":\"test-owner\"}}"
+        }
+      ]
+    }
+  ]
+}

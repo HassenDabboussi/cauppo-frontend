@@ -10,7 +10,14 @@ import { RolePickerPage } from '@/pages/auth/role-picker-page'
 import { TablePage } from '@/pages/customer/table-page'
 import { HomePage } from '@/pages/home-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
+import { OwnerAnalyticsPage } from '@/pages/owner/owner-analytics-page'
+import { OwnerFeedbackPage } from '@/pages/owner/owner-feedback-page'
+import { OwnerManagersPage } from '@/pages/owner/owner-managers-page'
 import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
+import { OwnerProfilePage } from '@/pages/owner/owner-profile-page'
+import { OwnerRestaurantsPage } from '@/pages/owner/owner-restaurants-page'
+import { OwnerSubscriptionPage } from '@/pages/owner/owner-subscription-page'
+import { OwnerTransferPage } from '@/pages/owner/owner-transfer-page'
 import {
   AppShell,
   AuthRouteShell,
@@ -93,8 +100,48 @@ export const appRouter = createBrowserRouter(
           errorElement: routeErrorElement,
           children: [
             {
-              path: 'overview',
+              index: true,
               element: <OwnerOverviewPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'overview',
+              element: <Navigate replace to='/owner' />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'analytics',
+              element: <OwnerAnalyticsPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'restaurants',
+              element: <OwnerRestaurantsPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'managers',
+              element: <OwnerManagersPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'feedback',
+              element: <OwnerFeedbackPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'profile',
+              element: <OwnerProfilePage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'subscription',
+              element: <OwnerSubscriptionPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'transfer',
+              element: <OwnerTransferPage />,
               errorElement: routeErrorElement,
             },
           ],
