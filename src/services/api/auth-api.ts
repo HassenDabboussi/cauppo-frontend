@@ -1,20 +1,16 @@
 import type {
+  AuthActiveRoleCreateRequest,
+  AuthActiveRoleRefreshRequest,
+  AuthActiveRoleRefreshSuccessResponse,
+  AuthActiveRoleSessionSuccessResponse,
   AuthForgotPasswordRequest,
   AuthForgotPasswordSuccessResponse,
-  AuthLoginRequest,
-  AuthLoginSuccessResponse,
-  AuthLogoutRequest,
-  AuthLogoutSuccessResponse,
   AuthMyRolesSuccessResponse,
-  AuthRefreshRequest,
-  AuthRefreshSuccessResponse,
   AuthResetPasswordRequest,
   AuthResetPasswordSuccessResponse,
   AuthResetPasswordValidateSuccessResponse,
   AuthRegisterRequest,
   AuthRegisterSuccessResponse,
-  AuthSelectRoleRequest,
-  AuthSelectRoleSuccessResponse,
 } from '@/contracts/rest/auth.contract'
 import { baseApi } from '@/services/api/base-api'
 
@@ -38,17 +34,12 @@ export const authApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Auth'],
     }),
-    login: builder.mutation<AuthLoginSuccessResponse, AuthLoginRequest['body']>({
+    activeRoleCreate: builder.mutation<
+      AuthActiveRoleSessionSuccessResponse,
+      AuthActiveRoleCreateRequest['body']
+    >({
       query: (body) => ({
-        url: '/v1/auth/login',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['Auth'],
-    }),
-    selectRole: builder.mutation<AuthSelectRoleSuccessResponse, AuthSelectRoleRequest['body']>({
-      query: (body) => ({
-        url: '/v1/auth/select-role',
+        url: '/v1/auth/active-role',
         method: 'POST',
         body,
       }),
@@ -58,11 +49,25 @@ export const authApi = baseApi.injectEndpoints({
       query: () => '/v1/auth/my-roles',
       providesTags: ['Auth'],
     }),
-    refresh: builder.mutation<AuthRefreshSuccessResponse, AuthRefreshRequest['body']>({
+    activeRoleRead: builder.query<AuthActiveRoleSessionSuccessResponse, void>({
+      query: () => '/v1/auth/active-role',
+      providesTags: ['Auth'],
+    }),
+    activeRoleRefresh: builder.mutation<
+      AuthActiveRoleRefreshSuccessResponse,
+      AuthActiveRoleRefreshRequest['body']
+    >({
       query: (body) => ({
-        url: '/v1/auth/refresh',
+        url: '/v1/auth/active-role/refresh',
         method: 'POST',
         body,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
+    activeRoleRevoke: builder.mutation<void, void>({
+      query: () => ({
+        url: '/v1/auth/active-role',
+        method: 'DELETE',
       }),
       invalidatesTags: ['Auth'],
     }),
@@ -83,27 +88,20 @@ export const authApi = baseApi.injectEndpoints({
         body,
       }),
     }),
-    logout: builder.mutation<AuthLogoutSuccessResponse, AuthLogoutRequest['body']>({
-      query: (body) => ({
-        url: '/v1/auth/logout',
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['Auth'],
-    }),
   }),
   overrideExisting: false,
 })
 
 
 export const {
+  useActiveRoleCreateMutation,
+  useActiveRoleRefreshMutation,
+  useActiveRoleRevokeMutation,
+  useLazyActiveRoleReadQuery,
   useForgotPasswordMutation,
-  useLoginMutation,
-  useLogoutMutation,
+  useLazyMyRolesQuery,
   useMyRolesQuery,
-  useRefreshMutation,
   useRegisterMutation,
   useResetPasswordMutation,
   useResetPasswordValidateQuery,
-  useSelectRoleMutation,
 } = authApi

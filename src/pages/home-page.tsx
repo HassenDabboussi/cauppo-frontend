@@ -1,27 +1,27 @@
 import { ArrowRight, QrCode, ShieldCheck } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
 
+import { useAuthSession } from '@/app/providers/auth-session-provider'
 import { getPrimaryRoleHomePath } from '@/components/auth/auth-helpers'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useAppSelector } from '@/store/store'
+import { useRoleSwitch } from '@/hooks/use-role-switch'
 
 export function HomePage() {
-  const token = useAppSelector((state) => state.auth.token)
-  const tempToken = useAppSelector((state) => state.auth.tempToken)
-  const roles = useAppSelector((state) => state.auth.roles)
-  const primaryRole = roles[0]?.role
+  const { activeRole, isAuthenticated, isRoleReady, roles } = useAuthSession()
+  const { isSwitchingRole, switchRole } = useRoleSwitch()
+  const primaryRole = activeRole?.selectedRole.role
 
-  if (tempToken) {
+  if (isAuthenticated && !isRoleReady) {
     return <Navigate replace to='/role-picker' />
   }
 
-  if (!token) {
+  if (!isAuthenticated) {
     return <Navigate replace to='/login' />
   }
 
   if (primaryRole === 'MANAGER' || primaryRole === 'OWNER') {
-    return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
+    return <Navigate replace to={getPrimaryRoleHomePath([activeRole?.selectedRole ?? roles[0], ...roles])} />
   }
 
   return (
@@ -50,13 +50,13 @@ export function HomePage() {
             </p>
             <div className='flex flex-col gap-3 sm:flex-row'>
               <Button
-                asChild
-                className='h-10 flex-1 bg-primary text-primary-foreground hover:bg-primary/90'
+                className='h-10 flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90'
+                disabled={isSwitchingRole}
+                onClick={() => void switchRole()}
+                type='button'
               >
-                <Link to='/role-picker'>
-                  Switch Role
-                  <ArrowRight className='h-4 w-4' />
-                </Link>
+                <span>{isSwitchingRole ? 'Switching role...' : 'Switch Role'}</span>
+                <ArrowRight className='h-4 w-4' />
               </Button>
               <Button asChild className='h-10 flex-1' variant='outline'>
                 <Link to='/login'>Return to Login</Link>

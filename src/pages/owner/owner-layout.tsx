@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
+import { ActiveRoleSummaryMenu } from '@/components/auth/active-role-summary-menu'
 import { OwnerSidebar } from '@/components/owner/owner-sidebar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,17 +11,21 @@ import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useLogout } from '@/hooks/use-logout'
+import { useRoleSwitch } from '@/hooks/use-role-switch'
 import { cn } from '@/lib/utils'
 
 export function OwnerLayout() {
-  const { primaryRoleLabel, roles, userName } = useAuthSession()
+  const { activeRole, primaryRoleLabel, roles, userName } = useAuthSession()
   const location = useLocation()
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
   const { isLoggingOut, logout } = useLogout()
+  const { isSwitchingRole, switchRole } = useRoleSwitch()
 
   const ownerName = userName ?? 'Owner'
   const organizationName =
-    roles.find((role) => role.role === 'OWNER')?.contextName ?? primaryRoleLabel
+    activeRole?.selectedRole.contextName ??
+    roles.find((role) => role.role === 'OWNER')?.contextName ??
+    primaryRoleLabel
   const activeTab =
     location.pathname.startsWith('/owner/restaurants')
       ? 'restaurants'
@@ -66,11 +71,12 @@ export function OwnerLayout() {
       </Sheet>
 
       <div className='min-w-0'>
-        <header className='sticky top-0 z-20 border-b border-neutral-200 bg-background/95 backdrop-blur md:hidden'>
-          <div className='flex items-center gap-3 px-4 py-3'>
+        <header className='sticky top-0 z-20 border-b border-neutral-200 bg-background/95 backdrop-blur'>
+          <div className='flex items-center justify-between gap-3 px-4 py-3 sm:px-6'>
+            <div className='flex min-w-0 items-center gap-3'>
             <Button
               aria-label='Open owner navigation'
-              className='border-neutral-200 bg-surface text-neutral-dark'
+              className='border-neutral-200 bg-surface text-neutral-dark md:hidden'
               onClick={() => setIsMobileSidebarOpen(true)}
               size='icon'
               type='button'
@@ -86,6 +92,16 @@ export function OwnerLayout() {
                 {organizationName}
               </p>
             </div>
+            </div>
+            <ActiveRoleSummaryMenu
+              contextName={activeRole?.selectedRole.contextName ?? organizationName}
+              isLoggingOut={isLoggingOut}
+              isSwitchingRole={isSwitchingRole}
+              onLogout={logout}
+              onSwitchRole={switchRole}
+              roleLabel={activeRole?.selectedRole.role ?? 'OWNER'}
+              userName={ownerName}
+            />
           </div>
         </header>
 

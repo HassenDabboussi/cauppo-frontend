@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import {
   issuedZitadelIdPattern,
   ownerIdentityEnvMap,
-  retiredManagementClientIdValues,
+  placeholderManagementClientIdValues,
   sharedOccupancyPortKeys,
 } from './auth-proof-shared.mjs'
 
@@ -210,7 +210,7 @@ function hasIssuedManagementClientId(value) {
   return (
     typeof value === 'string' &&
     value.trim().length > 0 &&
-    !retiredManagementClientIdValues.has(value.trim())
+    !placeholderManagementClientIdValues.has(value.trim())
   )
 }
 
@@ -252,9 +252,8 @@ function expectIssuedManagementClient(entries) {
     throw new Error(
       [
         'Approved isolated-test auth record is incomplete.',
-        'USER_SERVICE_ZITADEL_MANAGEMENT_CLIENT_ID must be the recorded isolated-test OAuth client_id, not a placeholder or retired machine-user name.',
+        'USER_SERVICE_ZITADEL_MANAGEMENT_CLIENT_ID must be the recorded isolated-test OAuth client_id, not a missing or obviously placeholder value.',
         `Current value: ${managementClientId}`,
-        'The retired user-service-management machine-user placeholder must stay visible and must not be normalized by the test harness.',
       ].join(' '),
     )
   }
@@ -354,6 +353,7 @@ function loadOwnerSuiteIdentity(entries) {
   return {
     email: entries.OWNER_E2E_EMAIL,
     password: entries.OWNER_E2E_PASSWORD,
+    username: expectJsonValue(record, 'username'),
     zitadelUserId: entries.OWNER_E2E_ZITADEL_USER_ID,
     ownerRoleId: entries.OWNER_E2E_OWNER_ROLE_ID,
     organizationId: entries.OWNER_E2E_ORGANIZATION_ID,

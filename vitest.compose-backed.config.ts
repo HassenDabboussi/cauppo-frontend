@@ -3,6 +3,7 @@ import { defineProject, mergeConfig } from 'vitest/config'
 
 const composeBackedIntegrationFiles = [
   'tests/integration/compose-e2e-sequencing.red.test.ts',
+  'tests/integration/phase-3-auth-entrypoint.test.ts',
   'tests/integration/playwright-harness-env-isolation.test.ts',
 ]
 

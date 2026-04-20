@@ -1,21 +1,19 @@
 import { Navigate } from 'react-router-dom'
 
+import { useAuthSession } from '@/app/providers/auth-session-provider'
 import { getPrimaryRoleHomePath } from '@/components/auth/auth-helpers'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { RegisterForm } from '@/components/auth/register-form'
-import { useAppSelector } from '@/store/store'
 
 export function RegisterPage() {
-  const token = useAppSelector((state) => state.auth.token)
-  const tempToken = useAppSelector((state) => state.auth.tempToken)
-  const roles = useAppSelector((state) => state.auth.roles)
+  const { activeRole, isAuthenticated, isRoleReady, roles } = useAuthSession()
 
-  if (tempToken) {
+  if (isAuthenticated && !isRoleReady) {
     return <Navigate replace to='/role-picker' />
   }
 
-  if (token) {
-    return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
+  if (activeRole) {
+    return <Navigate replace to={getPrimaryRoleHomePath([activeRole.selectedRole, ...roles])} />
   }
 
   return (

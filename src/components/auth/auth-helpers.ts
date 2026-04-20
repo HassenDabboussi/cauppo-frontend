@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import type { AuthRole, RolePayload } from '@/contracts/rest/auth.contract'
+import type { AuthMyRolesSuccessResponse, AuthRole, RolePayload } from '@/contracts/rest/auth.contract'
 import type { ApiError } from '@/services/api/base-api'
 
 export type FieldErrors<FieldName extends string> = Partial<Record<FieldName, string>>
@@ -177,6 +177,28 @@ export function getPrimaryRoleHomePath(roles: readonly RolePayload[], tableId?: 
   return getRoleHomePath(roles[0]?.role, tableId)
 }
 
+export function resolvePostAuthPath(input: {
+  returnToPath?: string | null
+  selectedRole?: RolePayload | null
+}) {
+  const returnToPath = input.returnToPath
+
+  if (!returnToPath?.startsWith('/')) {
+    return getRoleHomePath(input.selectedRole?.role)
+  }
+
+  if (
+    !returnToPath.startsWith('/login') &&
+    !returnToPath.startsWith('/register') &&
+    !returnToPath.startsWith('/role-picker') &&
+    !returnToPath.startsWith('/auth/')
+  ) {
+    return returnToPath
+  }
+
+  return getRoleHomePath(input.selectedRole?.role)
+}
+
 export function getRoleScopeLabel(role: AuthRole) {
   switch (role) {
     case 'CUSTOMER':
@@ -191,4 +213,18 @@ export function getRoleScopeLabel(role: AuthRole) {
 export function orderSessionRoles(currentRole: RolePayload, roles: readonly RolePayload[]) {
   const nextRoles = roles.filter((role) => role.roleId !== currentRole.roleId)
   return [currentRole, ...nextRoles]
+}
+
+export function deriveEligibleRoles(response: AuthMyRolesSuccessResponse) {
+  const activeRoles = response.roles
+    .filter((role) => role.isActive)
+    .map(({ contextId, contextName, contextType, role, roleId }) => ({
+      contextId,
+      contextName,
+      contextType,
+      role,
+      roleId,
+    }))
+
+  return orderSessionRoles(response.currentRole, activeRoles)
 }

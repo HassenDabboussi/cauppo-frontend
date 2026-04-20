@@ -1,8 +1,9 @@
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
+import { AuthRecoveryDialog } from '@/components/auth/auth-recovery-dialog'
 import { getPrimaryRoleHomePath } from '@/components/auth/auth-helpers'
 import { ForbiddenShell } from '@/components/state/forbidden-shell'
 import { LoadingShell } from '@/components/state/loading-shell'
@@ -47,29 +48,40 @@ function buildForbiddenDescription(
 }
 
 function useRouteGuard(requiredRole: AuthRole) {
-  const { hasRole, isAuthenticated, isInitialized, roles } = useAuthSession()
+  const { activeRole, hasRole, isAuthenticated, isInitialized, isRoleReady } = useAuthSession()
 
-  const activeRole = roles[0]?.role ?? 'UNKNOWN'
-  const activeContextName = roles[0]?.contextName
+  const activeRoleLabel = activeRole?.selectedRole.role ?? 'UNKNOWN'
+  const activeContextName = activeRole?.selectedRole.contextName
 
   return {
-    forbiddenDescription: buildForbiddenDescription(activeRole, requiredRole, activeContextName),
-    isAllowed: hasRole(requiredRole),
+    forbiddenDescription: buildForbiddenDescription(
+      activeRoleLabel,
+      requiredRole,
+      activeContextName,
+    ),
+    isAllowed: isRoleReady && hasRole(requiredRole),
     isAuthenticated,
     isInitialized,
+    isRoleReady,
   }
 }
 
 function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
-  const { forbiddenDescription, isAllowed, isAuthenticated, isInitialized } =
+  const location = useLocation()
+  const { forbiddenDescription, isAllowed, isAuthenticated, isInitialized, isRoleReady } =
     useRouteGuard(requiredRole)
+  const returnToPath = `${location.pathname}${location.search}${location.hash}`
 
   if (!isInitialized) {
     return <LoadingShell />
   }
 
   if (!isAuthenticated) {
-    return <Navigate to='/login' replace />
+    return <Navigate replace state={{ returnToPath }} to='/login' />
+  }
+
+  if (!isRoleReady) {
+    return <Navigate replace state={{ returnToPath }} to='/role-picker' />
   }
 
   if (!isAllowed) {
@@ -82,20 +94,31 @@ function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
 export function AppShell() {
   return (
     <div className='app-atmosphere min-h-screen bg-background text-neutral-dark'>
+      <AuthRecoveryDialog />
       <Outlet />
     </div>
   )
 }
 
 export function AuthRouteShell() {
-  const { isAuthenticated, isInitialized, roles } = useAuthSession()
+  const location = useLocation()
+  const { activeRole, isAuthenticated, isInitialized, isRoleReady, roles } = useAuthSession()
 
   if (!isInitialized) {
     return <LoadingShell />
   }
 
-  if (isAuthenticated) {
-    return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
+  if (isAuthenticated && !isRoleReady && location.pathname !== '/role-picker') {
+    return <Navigate replace to='/role-picker' />
+  }
+
+  if (isRoleReady) {
+    return (
+      <Navigate
+        replace
+        to={getPrimaryRoleHomePath([activeRole?.selectedRole ?? roles[0], ...roles])}
+      />
+    )
   }
 
   return <Outlet />

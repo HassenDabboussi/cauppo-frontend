@@ -11,6 +11,7 @@ import {
   type Page,
   type PlaywrightTestArgs,
   type PlaywrightTestOptions,
+  type Request as PlaywrightRequest,
   type PlaywrightWorkerArgs,
   type PlaywrightWorkerOptions,
   type Response,
@@ -84,6 +85,9 @@ export type RuntimeCollectors = {
   serverErrors: string[]
   unauthorizedResponses: string[]
 }
+
+const GENERIC_NOT_FOUND_CONSOLE_ERROR =
+  'Failed to load resource: the server responded with a status of 404 (Not Found)'
 
 type EnsureOwnerRouteOptions = {
   destination: string
@@ -314,6 +318,66 @@ function isRolePickerPath(pathname: string) {
   return /\/role-picker(?:\/|$)/.test(pathname)
 }
 
+function isExpectedAuthCallbackConsoleNoise(message: string, locationUrl?: string) {
+  if (
+    message.includes("Access to fetch at 'http://app.cauppo.localhost/auth/callback?") &&
+    message.includes("from origin 'http://auth.cauppo.localhost'") &&
+    message.includes("No 'Access-Control-Allow-Origin' header")
+  ) {
+    return true
+  }
+
+  if (
+    message.includes('Failed to fetch RSC payload for http://app.cauppo.localhost/auth/callback?') &&
+    message.includes('Falling back to browser navigation')
+  ) {
+    return true
+  }
+
+  if (
+    message === 'Failed to load resource: net::ERR_FAILED' &&
+    typeof locationUrl === 'string' &&
+    locationUrl.startsWith('http://app.cauppo.localhost/auth/callback?')
+  ) {
+    const callbackUrl = new URL(locationUrl)
+
+    if (callbackUrl.pathname === '/auth/callback' && callbackUrl.searchParams.has('_rsc')) {
+      return true
+    }
+  }
+
+  return (
+    message === 'Failed to load resource: net::ERR_FAILED' &&
+    typeof locationUrl === 'string' &&
+    locationUrl.startsWith('http://auth.cauppo.localhost/ui/v2/login/_next/static/')
+  )
+}
+
+function isExpectedAuthNavigationRequestFailure(request: PlaywrightRequest) {
+  const failureText = request.failure()?.errorText
+
+  if (!failureText) {
+    return false
+  }
+
+  const requestUrl = new URL(request.url())
+
+  if (
+    requestUrl.origin === 'http://auth.cauppo.localhost' &&
+    failureText === 'net::ERR_ABORTED' &&
+    requestUrl.pathname.startsWith('/ui/v2/login/')
+  ) {
+    return true
+  }
+
+  return (
+    requestUrl.origin === 'http://app.cauppo.localhost' &&
+    failureText === 'net::ERR_FAILED' &&
+    requestUrl.pathname === '/auth/callback' &&
+    requestUrl.searchParams.has('_rsc')
+  )
+}
+
 function resolveSelectRoleRetryDelayMs(retryAfterHeader: string | undefined, attempt: number): number {
   const retryAfterSeconds = Number.parseInt(retryAfterHeader ?? '', 10)
 
@@ -415,6 +479,10 @@ export function attachOwnerRuntimeCollectors(
       return
     }
 
+    if (isExpectedAuthCallbackConsoleNoise(message.text(), message.location().url)) {
+      return
+    }
+
     consoleErrors.push(message.text())
   })
 
@@ -423,6 +491,10 @@ export function attachOwnerRuntimeCollectors(
   })
 
   page.on('requestfailed', (request) => {
+    if (isExpectedAuthNavigationRequestFailure(request)) {
+      return
+    }
+
     requestFailures.push(`${request.method()} ${request.url()} :: ${request.failure()?.errorText ?? 'unknown failure'}`)
   })
 
@@ -461,6 +533,31 @@ export function assertNoOwnerRuntimeFailures(
       collectors.unauthorizedResponses,
       `Unauthorized responses: ${collectors.unauthorizedResponses.join(' | ')}`,
     ).toEqual([])
+  }
+}
+
+export function consumeExpectedActiveRoleRefreshSessionNotFoundConsoleError(
+  collectors: RuntimeCollectors,
+  response: Response,
+  errorCode: string,
+) {
+  const responseUrl = new URL(response.url())
+
+  if (
+    response.request().method() !== 'POST' ||
+    response.status() !== 404 ||
+    !responseUrl.pathname.endsWith('/v1/auth/active-role/refresh') ||
+    errorCode !== 'SESSION_NOT_FOUND'
+  ) {
+    return
+  }
+
+  const expectedConsoleIndex = collectors.consoleErrors.indexOf(
+    GENERIC_NOT_FOUND_CONSOLE_ERROR,
+  )
+
+  if (expectedConsoleIndex !== -1) {
+    collectors.consoleErrors.splice(expectedConsoleIndex, 1)
   }
 }
 

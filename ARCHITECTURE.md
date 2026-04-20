@@ -1,6 +1,6 @@
 # Frontend ARCHITECTURE.md
-Version: 0.1.5
-Date: 2026-04-14
+Version: 0.1.6
+Date: 2026-04-18
 Language: TypeScript
 Framework: React 19.2.4 + Vite
 
@@ -12,6 +12,7 @@ frontend owns the installable Cauppo PWA for customers, staff, managers, and own
 - Owner UI is no longer limited to the overview shell. The repo includes the owner layout, sidebar, route pages, and supporting owner components for analytics, restaurants, manager roster and pending invitations, feedback review, and organization profile maintenance. Restaurant detail sub-routes under `/owner/restaurants/:id/*` remain intentionally out of Sprint 10 scope and are not wired.
 - RTK Query base wiring is live for auth, table, analytics, owner, and owner-feedback adapters. Owner-side user-service-backed organization, restaurant, manager, and invitation flows plus owner feedback reads are wired in the frontend.
 - The owner auth readiness path is no longer blocked on Task 7: the OWNER bearer returned after `select-role` and `refresh` is accepted by the owner-dashboard path in Playwright through Traefik, and the frontend type-check is clean.
+- Plan C Phase 2 is architecture-only: the approved target contract moves selected business role out of the bearer and into a user-service-owned active-role session, but PKCE-first rollout and downstream migration remain blocked until that contract is explicitly approved and sprint-planned.
 - Sprint 12b Task 1.6 recorded repo-root parity for the frontend entry surface: `development` and `isolated-test` now share the same full compose proof inventory, but frontend auth readiness still starts only after the selected environment's manual auth record is complete.
 - Remaining owner-side gaps are limited to the Sprint 10 Task 6 subscription and transfer surfaces and reopened backend contract gates such as durable resend or expiry visibility for pending invitations.
 
@@ -98,7 +99,7 @@ No service-owned relational tables are defined for frontend in docs/data-diction
 | Service | Purpose | Contract Location |
 |---|---|---|
 | Zitadel | Browser-facing OIDC/OAuth2 authority, issuer and JWKS metadata, and external identity-provider handoff only | SYSTEM_ARCHITECTURE.md §2.3 |
-| user-service | Cauppo auth REST (`/v1/auth/*`) plus profile, staff, owner, subscription, and restaurant management views | SYSTEM_ARCHITECTURE.md §2.3 |
+| user-service | Current Cauppo auth REST plus future active-role session surfaces, profile, staff, owner, subscription, and restaurant management views | SYSTEM_ARCHITECTURE.md §2.3 |
 | menu-service | Menu browsing, tables, extras, and promotions | docs/api-contracts.md §4 |
 | order-service | Ordering, waiter, kitchen, and cashier flows | docs/api-contracts.md §5 |
 | feedback-service | Feedback submission and review flows | docs/api-contracts.md §3 |
@@ -118,12 +119,27 @@ No service-owned relational tables are defined for frontend in docs/data-diction
 - Repo-root direct-compose parity does not allow cross-environment auth reuse. When Task 2 switches from `development` to `isolated-test`, the frontend must consume the isolated-test auth record on the same shared graph instead of carrying forward development values.
 - The frontend consumes environment-scoped auth values only: the public auth base URL, issuer host, project ID, OIDC client ID, and concrete audience scope or value for the active environment. These values are recorded from manual console setup for that environment's current state and are not shared constants across `development`, `test`, `staging`, and `production`.
 - Backend-only runtime inputs such as `IAM_LOGIN_CLIENT`, client secrets, PAT file paths, or complement-token wiring artifacts do not participate in frontend startup authority.
-- Selected-role runtime ownership lives upstream: user-service owns the selected-role metadata contract and the service-owned target module at `user-service/src/integrations/zitadel/complement-token-target.mjs`, the Zitadel operator owns any surviving complement-token action wiring, and the frontend only consumes the resulting bearer claims.
+- Selected-role runtime ownership lives upstream: the legacy complement-token path remains migration-only, and the approved target contract moves role authority to a user-service-owned active-role session. The frontend is only the holder of a Zitadel token set plus an opaque active-role reference; it is never the authority for role context.
 - Compose-backed browser entry must also fail closed on persisted frontend auth drift. Treat the isolated-test owner handoff as one fail-closed record across `envs/.env.test` `OWNER_E2E_*`, `user-service/tests/fixtures/test-owner-bootstrap.json`, and the live isolated-test Zitadel plus projection state. Any owner storage state under `frontend/e2e/.auth/` is reusable cache only when it still matches that same record exactly; stale persisted owner email, owner subject metadata, or OWNER role-context data are explicit blockers and must not be auto-repaired or silently reused.
 - If login fails before `tempToken` issuance, the frontend must remain signed out. It may surface the upstream failure state, but it must not synthesize a role picker session, local selected-role claims, or an alternate bearer.
 - If an environment is rebuilt or restored, the frontend must wait for that environment's auth values to be re-recorded before auth flows are considered valid. Backup is not a frontend-owned startup path.
 - The current development caveat remains upstream and `PARTIAL` rather than management-auth fail-closed. Development management-auth is validated, but frontend auth-dependent sign-off still stops before post-login role-picker verification until development-only browser identities and any required complement-token wiring are ready. Do not use isolated-test identities, PATs, project IDs, audience values, or recovery artifacts as a workaround.
 - This isolation rule does not change the public auth contract. The frontend still consumes the canonical Zitadel-issued bearer and the same selected-role claim set: `roleId`, `role`, `contextId`, `contextType`, and `contextName`.
+
+### Phase 2 Auth Contract Assumptions
+
+⚠️ DOC DISCREPANCY: `docs/api-contracts.md`, `docs/SRS.md`, and `docs/zitadel-auth-integration.md` still describe the temp-token plus selected-role-in-bearer flow as the canonical browser contract. For PKCE-era frontend planning, `project_management/SYSTEM_ARCHITECTURE.md` Section 2.3.1 is authoritative.
+
+1. PKCE-first rollout is blocked until the active-role contract is approved and Phase 3 planning opens. This file records the target browser behavior only.
+2. After cutover, the frontend authenticates with Zitadel via Authorization Code + PKCE and treats the Zitadel access token as identity proof only.
+3. After role selection, the frontend stores an opaque `activeRoleSessionRef` separately from the Zitadel token set. The reference may be persisted only as opaque data; the frontend must not decode, derive, or locally enrich role authority from it.
+4. Every protected REST call and WebSocket handshake on migrated routes must send both `Authorization: Bearer <zitadel-access-token>` and `X-Cauppo-Active-Role: <activeRoleSessionRef>`.
+5. Public browser requests must not emit `X-Cauppo-Zitadel-Sid` or `X-Cauppo-Client-Id`. `sid` and `clientId` stay in the active-role create or refresh request body only when user-service is creating or rotating the bound session.
+6. The frontend may cache a display-only active-role summary returned by user-service, but route guards and API authorization must depend on user-service-owned session validity, not on locally cached role labels.
+7. On successful PKCE token refresh, the frontend must call the active-role refresh surface before continuing protected navigation. If token refresh or active-role refresh fails, the frontend must clear both artifacts and return to sign-in or role selection.
+8. On logout or explicit role switch, the frontend must call the active-role revoke surface, clear the local `activeRoleSessionRef`, and then clear the Zitadel token set. Silent retention of role context across logout is forbidden.
+9. During dual-mode migration, the frontend treats a valid `activeRoleSessionRef` as authoritative. Legacy selected-role bearer claims remain migration-only compatibility data and must not be re-promoted to the final frontend authority model.
+10. No frontend code path may synthesize local fallback role claims when `X-Cauppo-Active-Role` is missing or stale. The only supported fallback is explicit sign-out or re-entry into user-service role selection.
 
 ## 9. Coding Standards
 - Components and types use PascalCase; hooks, helpers, and variables use camelCase; route or utility files use kebab-case where practical.

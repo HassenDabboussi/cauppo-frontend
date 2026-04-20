@@ -7,10 +7,16 @@ import {
 } from '@reduxjs/toolkit/query/react'
 
 import type { CanonicalErrorResponse } from '@/contracts/rest/error.contract'
-import type { AuthState } from '@/store/auth-slice'
+import { activeRoleRecoveryState, loginRecoveryState } from '@/lib/auth-recovery'
+import {
+  clearActiveRole,
+  clearCredentials,
+  setRecoveryState,
+  type AuthState,
+} from '@/store/auth-slice'
 
 type BaseApiState = {
-  auth: Pick<AuthState, 'tempToken' | 'token'>
+  auth: AuthState
 }
 
 export type ApiError = {
@@ -25,27 +31,30 @@ export type ApiError = {
 
 const unauthenticatedEndpoints = new Set([
   'forgotPassword',
-  'login',
-  'refresh',
   'register',
   'resetPassword',
   'resetPasswordValidate',
 ])
 
+const bearerOnlyEndpoints = new Set(['activeRoleCreate', 'myRoles'])
+
+const activeRoleRecoveryEndpoints = new Set([
+  'activeRoleRead',
+  'activeRoleRefresh',
+  'activeRoleRevoke',
+])
+
+const endpointRequiresBearer = (endpoint: string) => !unauthenticatedEndpoints.has(endpoint)
+
+const endpointRequiresActiveRole = (endpoint: string) =>
+  endpointRequiresBearer(endpoint) && !bearerOnlyEndpoints.has(endpoint)
+
 const resolveAuthorizationToken = (endpoint: string, state: BaseApiState) => {
-  if (unauthenticatedEndpoints.has(endpoint)) {
+  if (!endpointRequiresBearer(endpoint)) {
     return null
   }
 
-  if (endpoint === 'selectRole') {
-    return state.auth.tempToken
-  }
-
-  if (endpoint === 'myRoles') {
-    return state.auth.token ?? state.auth.tempToken
-  }
-
-  return state.auth.token
+  return state.auth.tokenSet?.accessToken ?? null
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -137,8 +146,16 @@ const rawBaseQuery = fetchBaseQuery({
     const state = getState() as BaseApiState
     const token = resolveAuthorizationToken(endpoint, state)
 
+    // Public browser requests must never carry tuple-binding sid/client-id headers.
+    headers.delete('X-Cauppo-Zitadel-Sid')
+    headers.delete('X-Cauppo-Client-Id')
+
     if (token && !headers.has('Authorization')) {
       headers.set('Authorization', `Bearer ${token}`)
+    }
+
+    if (endpointRequiresActiveRole(endpoint) && state.auth.activeRole?.activeRoleSessionRef) {
+      headers.set('X-Cauppo-Active-Role', state.auth.activeRole.activeRoleSessionRef)
     }
 
     headers.set('X-Trace-ID', createRequestId())
@@ -147,16 +164,72 @@ const rawBaseQuery = fetchBaseQuery({
   },
 })
 
+const createAuthError = (status: number, code: string, message: string): ApiError => ({
+  status,
+  code,
+  message,
+})
+
+const isMissingActiveRoleContinuation = (endpoint: string, error: ApiError) =>
+  activeRoleRecoveryEndpoints.has(endpoint) &&
+  error.status === 404 &&
+  error.code === 'SESSION_NOT_FOUND'
+
+const applyLoginRecovery = (api: Parameters<BaseQueryFn>[1]) => {
+  api.dispatch(clearCredentials())
+  api.dispatch(setRecoveryState({ recovery: loginRecoveryState() }))
+}
+
+const applyActiveRoleRecovery = (api: Parameters<BaseQueryFn>[1]) => {
+  api.dispatch(clearActiveRole())
+  api.dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
+}
+
 const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
   args,
   api,
   extraOptions,
 ) => {
   try {
+    const state = api.getState() as BaseApiState
+    const endpoint = api.endpoint
+
+    if (endpointRequiresBearer(endpoint) && !state.auth.tokenSet?.accessToken) {
+      applyLoginRecovery(api)
+      return {
+        error: createAuthError(401, 'AUTH_REQUIRED', 'Secure sign-in is required for this request.'),
+      }
+    }
+
+    if (
+      endpointRequiresActiveRole(endpoint) &&
+      (!state.auth.activeRole?.activeRoleSessionRef || !state.auth.binding)
+    ) {
+      applyActiveRoleRecovery(api)
+      return {
+        error: createAuthError(
+          403,
+          'ACTIVE_ROLE_REQUIRED',
+          'An active role session is required for this request.',
+        ),
+      }
+    }
+
     const result = await rawBaseQuery(args, api, extraOptions)
 
     if (result.error) {
-      return { error: normalizeApiError(result.error) }
+      const normalizedError = normalizeApiError(result.error)
+
+      if (endpointRequiresActiveRole(endpoint) && normalizedError.status === 401) {
+        applyLoginRecovery(api)
+      } else if (
+        endpointRequiresActiveRole(endpoint) &&
+        (normalizedError.status === 403 || isMissingActiveRoleContinuation(endpoint, normalizedError))
+      ) {
+        applyActiveRoleRecovery(api)
+      }
+
+      return { error: normalizedError }
     }
 
     return result

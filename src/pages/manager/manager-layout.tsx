@@ -3,18 +3,23 @@ import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
+import { ActiveRoleSummaryMenu } from '@/components/auth/active-role-summary-menu'
 import { ManagerSidebar } from '@/components/manager/manager-sidebar'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useLogout } from '@/hooks/use-logout'
+import { useRoleSwitch } from '@/hooks/use-role-switch'
 
 export function ManagerLayout() {
-  const { primaryRoleLabel, roles, userName } = useAuthSession()
+  const { activeRole, primaryRoleLabel, roles, userName } = useAuthSession()
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
   const { isLoggingOut, logout } = useLogout()
+  const { isSwitchingRole, switchRole } = useRoleSwitch()
 
   const restaurantName =
-    roles.find((role) => role.role === 'MANAGER')?.contextName ?? primaryRoleLabel
+    activeRole?.selectedRole.contextName ??
+    roles.find((role) => role.role === 'MANAGER')?.contextName ??
+    primaryRoleLabel
 
   const closeMobileSidebar = () => {
     setIsMobileSidebarOpen(false)
@@ -48,11 +53,12 @@ export function ManagerLayout() {
       </Sheet>
 
       <div className='min-w-0'>
-        <header className='sticky top-0 z-20 border-b border-neutral-200 bg-background/95 backdrop-blur md:hidden'>
-          <div className='flex items-center gap-3 px-4 py-3'>
+        <header className='sticky top-0 z-20 border-b border-neutral-200 bg-background/95 backdrop-blur'>
+          <div className='flex items-center justify-between gap-3 px-4 py-3 sm:px-6'>
+            <div className='flex min-w-0 items-center gap-3'>
             <Button
               aria-label='Open manager navigation'
-              className='border-neutral-200 bg-surface text-neutral-dark'
+              className='border-neutral-200 bg-surface text-neutral-dark md:hidden'
               onClick={() => setIsMobileSidebarOpen(true)}
               size='icon'
               type='button'
@@ -66,6 +72,16 @@ export function ManagerLayout() {
               </p>
               <p className='truncate text-sm font-semibold text-neutral-dark'>{restaurantName}</p>
             </div>
+            </div>
+            <ActiveRoleSummaryMenu
+              contextName={activeRole?.selectedRole.contextName ?? restaurantName}
+              isLoggingOut={isLoggingOut}
+              isSwitchingRole={isSwitchingRole}
+              onLogout={logout}
+              onSwitchRole={switchRole}
+              roleLabel={activeRole?.selectedRole.role ?? 'MANAGER'}
+              userName={userName ?? 'Manager'}
+            />
           </div>
         </header>
 

@@ -1,27 +1,28 @@
-import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import {
+  deriveEligibleRoles,
   getApiErrorMessage,
-  getPrimaryRoleHomePath,
-  getRoleHomePath,
   isApiError,
-  orderSessionRoles,
+  resolvePostAuthPath,
   useAuthPageMotion,
 } from '@/components/auth/auth-helpers'
 import { AuthShell } from '@/components/auth/auth-shell'
-import { RoleCardList } from '@/components/auth/role-card-list'
+import { RolePickerCard } from '@/components/auth/role-picker-card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { useAuthSession } from '@/app/providers/auth-session-provider'
-import { clearAuthSession, saveAuthSession } from '@/lib/auth-storage'
-import { useSelectRoleMutation } from '@/services/api/auth-api'
-import { clearCredentials, setCredentials } from '@/store/auth-slice'
+import {
+  useActiveRoleCreateMutation,
+  useLazyMyRolesQuery,
+} from '@/services/api/auth-api'
+import { clearCredentials, setActiveRole, setAvailableRoles } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
+import { useLogout } from '@/hooks/use-logout'
 
 type LocationState = {
-  tableId?: string
+  authNotice?: string
+  returnToPath?: string | null
 }
 
 export function RolePickerPage() {
@@ -29,13 +30,16 @@ export function RolePickerPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const currentUser = useAppSelector((state) => state.auth.user)
-  const { roles, tempToken, token } = useAuthSession()
+  const { activeRole, binding, isAuthenticated, isRoleReady, roles, tokenSet } = useAuthSession()
   const { isMounted, prefersReducedMotion } = useAuthPageMotion()
-  const [selectRole, { isLoading: isSelectingRole }] = useSelectRoleMutation()
+  const [loadRoles, { isFetching: isLoadingRolesQuery }] = useLazyMyRolesQuery()
+  const [createActiveRole, { isLoading: isSelectingRole }] = useActiveRoleCreateMutation()
+  const { logout } = useLogout()
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(roles[0]?.roleId ?? null)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const tableId = (location.state as LocationState | null)?.tableId ?? null
-  const isLoadingRoles = !prefersReducedMotion && !isMounted && roles.length > 0
+  const authNotice = (location.state as LocationState | null)?.authNotice ?? null
+  const returnToPath = (location.state as LocationState | null)?.returnToPath ?? null
+  const isLoadingRoles = (!prefersReducedMotion && !isMounted && roles.length > 0) || isLoadingRolesQuery
 
   useEffect(() => {
     if (!selectedRoleId && roles[0]?.roleId) {
@@ -43,11 +47,31 @@ export function RolePickerPage() {
     }
   }, [roles, selectedRoleId])
 
-  if (token) {
-    return <Navigate replace to={getPrimaryRoleHomePath(roles)} />
+  useEffect(() => {
+    if (!tokenSet?.accessToken || roles.length > 0) {
+      return
+    }
+
+    void loadRoles(undefined, false)
+      .unwrap()
+      .then((response) => {
+        dispatch(setAvailableRoles({ roles: deriveEligibleRoles(response) }))
+      })
+      .catch((error) => {
+        setSubmitError(getApiErrorMessage(error, 'Unable to load your available roles right now.'))
+      })
+  }, [dispatch, loadRoles, roles.length, tokenSet?.accessToken])
+
+  if (isRoleReady && activeRole) {
+    return (
+      <Navigate
+        replace
+        to={resolvePostAuthPath({ returnToPath, selectedRole: activeRole.selectedRole })}
+      />
+    )
   }
 
-  if (!tempToken) {
+  if (!isAuthenticated || !binding) {
     return <Navigate replace state={{ authNotice: 'Sign in to choose a role.' }} to='/login' />
   }
 
@@ -66,25 +90,25 @@ export function RolePickerPage() {
     setSubmitError(null)
 
     try {
-      const response = await selectRole({ roleId: selectedRoleId }).unwrap()
-      const sessionRoles = orderSessionRoles(response.selectedRole, roles)
+      const response = await createActiveRole({
+        roleId: selectedRoleId,
+        sid: binding.sid,
+        clientId: binding.clientId,
+        authTime: binding.authTime,
+        sessionExpiresAt: binding.sessionExpiresAt,
+        refreshExpiresAt: binding.refreshExpiresAt,
+      }).unwrap()
 
-      saveAuthSession({
-        refreshToken: response.refreshToken,
-        roles: sessionRoles,
-        user: currentUser,
-      })
-      dispatch(
-        setCredentials({
-          token: response.accessToken,
-          refreshToken: response.refreshToken,
-          roles: sessionRoles,
+      dispatch(setActiveRole({ activeRole: response }))
+      navigate(
+        resolvePostAuthPath({
+          returnToPath,
+          selectedRole: response.selectedRole,
         }),
+        { replace: true },
       )
-      navigate(getRoleHomePath(response.selectedRole.role, tableId), { replace: true })
     } catch (error) {
       if (isApiError(error) && error.status === 401) {
-        clearAuthSession()
         dispatch(clearCredentials())
         navigate('/login', {
           replace: true,
@@ -94,22 +118,25 @@ export function RolePickerPage() {
       }
 
       setSubmitError(
-        getApiErrorMessage(error, 'Unable to switch roles right now. Please try again.'),
+        getApiErrorMessage(error, 'Unable to establish your active role right now. Please try again.'),
       )
     }
   }
 
-  const handleLogout = () => {
-    clearAuthSession()
-    dispatch(clearCredentials())
-    navigate('/login', { replace: true })
-  }
-
   return (
-    <AuthShell description='Select how you would like to continue' title='Choose Your Role'>
+    <AuthShell description='Choose your workspace for this session' title='Select Your Role'>
       <div className='space-y-4'>
-        <RoleCardList
+        {authNotice ? (
+          <Alert className='w-full max-w-xl border-green-200 bg-green-50 text-green-800'>
+            <AlertDescription>{authNotice}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <RolePickerCard
           isLoading={isLoadingRoles}
+          isSubmitting={isSelectingRole}
+          onContinue={handleSelectRole}
+          onLogout={() => void logout()}
           onSelect={(roleId) => {
             setSelectedRoleId(roleId)
             setSubmitError(null)
@@ -119,43 +146,23 @@ export function RolePickerPage() {
         />
 
         {submitError ? (
-          <Alert className='w-full max-w-sm' variant='destructive'>
+          <Alert className='w-full max-w-xl' variant='destructive'>
             <AlertDescription>{submitError}</AlertDescription>
           </Alert>
         ) : null}
 
-        {!isLoadingRoles && roles.length === 0 ? (
-          <Alert className='w-full max-w-sm border-border bg-surface'>
-            <AlertDescription className='text-neutral-500'>
-              No active roles assigned. Contact your administrator.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        <Button
-          aria-busy={isSelectingRole}
-          className='h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90'
-          disabled={!selectedRoleId || isSelectingRole || roles.length === 0}
-          onClick={handleSelectRole}
-          type='button'
-        >
-          {isSelectingRole ? (
-            <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-          ) : (
-            'Continue'
-          )}
-        </Button>
-
-        <p className='pb-4 text-center text-sm text-neutral-500'>
+        {roles.length > 0 ? (
+          <p className='pb-4 text-center text-sm text-neutral-500'>
           Not you?{' '}
           <button
             className='rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
-            onClick={handleLogout}
+            onClick={() => void logout()}
             type='button'
           >
             Log out
           </button>
-        </p>
+          </p>
+        ) : null}
       </div>
     </AuthShell>
   )

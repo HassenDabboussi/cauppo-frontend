@@ -1,28 +1,16 @@
-import type { AuthUserSummary, RolePayload } from '@/contracts/rest/auth.contract'
+import type { StoredAuthSession } from '@/types/auth'
 
 const AUTH_STORAGE_KEY = 'cauppo_auth_v1'
-const AUTH_STORAGE_VERSION = 2
+const AUTH_STORAGE_VERSION = 3
 
-type AuthStorageRecord = {
+type AuthStorageRecord = StoredAuthSession & {
   version: typeof AUTH_STORAGE_VERSION
-  refreshToken: string
-  roles?: RolePayload[]
-  user?: AuthUserSummary | null
 }
 
-export type StoredAuthSession = {
-  refreshToken: string
-  roles: RolePayload[]
-  user: AuthUserSummary | null
-}
+const hasLocalStorage = () =>
+  typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
 
-const hasLocalStorage = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
-
-export function saveAuthSession({
-  refreshToken,
-  roles = [],
-  user = null,
-}: StoredAuthSession): void {
+export function saveAuthSession(session: StoredAuthSession): void {
   if (!hasLocalStorage()) {
     return
   }
@@ -30,9 +18,8 @@ export function saveAuthSession({
   try {
     const record: AuthStorageRecord = {
       version: AUTH_STORAGE_VERSION,
-      refreshToken,
-      roles: [...roles],
-      user,
+      ...session,
+      roles: [...session.roles],
     }
 
     window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(record))
@@ -58,17 +45,25 @@ export function loadAuthSession(): StoredAuthSession | null {
     if (
       !parsedValue ||
       parsedValue.version !== AUTH_STORAGE_VERSION ||
-      typeof parsedValue.refreshToken !== 'string' ||
-      parsedValue.refreshToken.length === 0
+      !parsedValue.tokenSet ||
+      typeof parsedValue.tokenSet.refreshToken !== 'string' ||
+      parsedValue.tokenSet.refreshToken.length === 0 ||
+      !parsedValue.binding ||
+      typeof parsedValue.binding.sid !== 'string' ||
+      parsedValue.binding.sid.length === 0
     ) {
       return null
     }
 
     return {
-      refreshToken: parsedValue.refreshToken,
+      tokenSet: parsedValue.tokenSet,
+      binding: parsedValue.binding,
       roles: Array.isArray(parsedValue.roles) ? parsedValue.roles : [],
-      user:
-        parsedValue.user && typeof parsedValue.user === 'object' ? (parsedValue.user as AuthUserSummary) : null,
+      user: parsedValue.user && typeof parsedValue.user === 'object' ? parsedValue.user : null,
+      activeRole:
+        parsedValue.activeRole && typeof parsedValue.activeRole === 'object'
+          ? parsedValue.activeRole
+          : null,
     }
   } catch {
     return null

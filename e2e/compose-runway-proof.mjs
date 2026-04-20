@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import {
   issuedZitadelIdPattern,
   ownerIdentityEnvMap,
-  retiredManagementClientIdValues,
+  placeholderManagementClientIdValues,
   sharedOccupancyPortKeys,
 } from './auth-proof-shared.mjs'
 
@@ -300,7 +300,7 @@ function hasIssuedManagementClientId(value) {
   return (
     typeof value === 'string' &&
     value.trim().length > 0 &&
-    !retiredManagementClientIdValues.has(value.trim())
+    !placeholderManagementClientIdValues.has(value.trim())
   )
 }
 

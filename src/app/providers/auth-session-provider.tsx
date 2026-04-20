@@ -1,72 +1,92 @@
 import { Loader2 } from 'lucide-react'
 import { type PropsWithChildren, createContext, useContext, useEffect, useRef, useState } from 'react'
 
-import { isUnauthorizedOrForbiddenApiError } from '@/components/auth/auth-helpers'
 import type { AuthRole } from '@/contracts/rest/auth.contract'
 import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/lib/auth-storage'
-import { useMyRolesQuery, useRefreshMutation } from '@/services/api/auth-api'
-import { type RolePayload, clearCredentials, setCredentials } from '@/store/auth-slice'
+import { activeRoleRecoveryState } from '@/lib/auth-recovery'
+import {
+  useActiveRoleRefreshMutation,
+} from '@/services/api/auth-api'
+import { refreshPkceTokenSet } from '@/services/auth/zitadel-auth'
+import type { StoredAuthSession } from '@/types/auth'
+import {
+  clearCredentials,
+  markAuthInitialized,
+  setActiveRole,
+  setAuthenticatedSession,
+  setRecoveryState,
+  type RolePayload,
+} from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
 
-type AuthSessionContextValue = {
+type MyRolesHydrationGuardInput = {
+  isRestoring: boolean
+  rolesLength: number
   token: string | null
-  tempToken: string | null
+}
+
+type MyRolesHydrationError = {
+  code?: string
+  message?: string
+  status?: number
+} | null
+
+type MyRolesErrorGuardInput = {
+  error: MyRolesHydrationError
+  isError: boolean
+  shouldHydrateRoles: boolean
+  token: string | null
+}
+
+export const shouldHydrateMyRolesQuery = ({
+  isRestoring,
+  rolesLength,
+  token,
+}: MyRolesHydrationGuardInput) => !isRestoring && rolesLength === 0 && Boolean(token)
+
+export const shouldClearSessionFromMyRolesError = ({
+  error,
+  isError,
+  shouldHydrateRoles,
+  token,
+}: MyRolesErrorGuardInput) =>
+  Boolean(
+    isError &&
+      shouldHydrateRoles &&
+      token &&
+      (error?.status === 401 || error?.code === 'HTTP_401'),
+  )
+
+type AuthSessionContextValue = {
+  tokenSet: StoredAuthSession['tokenSet'] | null
+  binding: StoredAuthSession['binding'] | null
   roles: RolePayload[]
+  activeRole: StoredAuthSession['activeRole'] | null
+  recovery: ReturnType<typeof activeRoleRecoveryState> | null
+  accessToken: string | null
+  idToken: string | null
   userName: string | null
   isInitialized: boolean
   isAuthenticated: boolean
+  isRoleReady: boolean
   primaryRoleLabel: string
   hasRole: (role: AuthRole) => boolean
 }
 
 const AuthSessionContext = createContext<AuthSessionContextValue | null>(null)
 
-export function shouldHydrateMyRolesQuery({
-  isRestoring,
-  rolesLength,
-  token,
-}: {
-  isRestoring: boolean
-  rolesLength: number
-  token: string | null
-}) {
-  return Boolean(token) && !isRestoring && rolesLength === 0
-}
-
-export function shouldClearSessionFromMyRolesError({
-  error,
-  isError,
-  shouldHydrateRoles,
-  token,
-}: {
-  error: unknown
-  isError: boolean
-  shouldHydrateRoles: boolean
-  token: string | null
-}) {
-  return Boolean(token) && shouldHydrateRoles && isError && isUnauthorizedOrForbiddenApiError(error)
-}
-
 export function AuthSessionProvider({ children }: PropsWithChildren) {
   const dispatch = useAppDispatch()
-  const token = useAppSelector((state) => state.auth.token)
-  const tempToken = useAppSelector((state) => state.auth.tempToken)
+  const tokenSet = useAppSelector((state) => state.auth.tokenSet)
+  const binding = useAppSelector((state) => state.auth.binding)
   const roles = useAppSelector((state) => state.auth.roles)
+  const activeRole = useAppSelector((state) => state.auth.activeRole)
   const user = useAppSelector((state) => state.auth.user)
+  const recovery = useAppSelector((state) => state.auth.recovery)
   const isInitialized = useAppSelector((state) => state.auth.isInitialized)
-  const [refresh] = useRefreshMutation()
+  const [refreshActiveRole] = useActiveRoleRefreshMutation()
   const [isRestoring, setIsRestoring] = useState(false)
   const hasMountedRef = useRef(false)
-  const shouldHydrateRoles = shouldHydrateMyRolesQuery({
-    isRestoring,
-    rolesLength: roles.length,
-    token,
-  })
-  const { data, error, isError } = useMyRolesQuery(undefined, {
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-    skip: !shouldHydrateRoles,
-  })
 
   useEffect(() => {
     if (hasMountedRef.current) {
@@ -79,7 +99,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
     if (!storedSession) {
       clearAuthSession()
-      dispatch(clearCredentials())
+      dispatch(markAuthInitialized())
       return
     }
 
@@ -87,26 +107,61 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
     setIsRestoring(true)
 
-    void refresh({ refreshToken: storedSession.refreshToken })
-      .unwrap()
-      .then((result) => {
+    void refreshPkceTokenSet(storedSession.tokenSet.refreshToken)
+      .then(async (result) => {
         if (!isActive) {
           return
         }
 
-        saveAuthSession({
-          refreshToken: result.refreshToken,
-          roles: storedSession.roles,
-          user: storedSession.user,
-        })
         dispatch(
-          setCredentials({
-            token: result.accessToken,
+          setAuthenticatedSession({
+            tokenSet: result.tokenSet,
+            binding: result.binding,
             roles: storedSession.roles,
             user: storedSession.user,
-            refreshToken: result.refreshToken,
+            activeRole: storedSession.activeRole,
           }),
         )
+
+        if (!storedSession.activeRole) {
+          return
+        }
+
+        try {
+          const refreshResult = await refreshActiveRole({
+            sid: result.binding.sid,
+            clientId: result.binding.clientId,
+            authTime: result.binding.authTime,
+            sessionExpiresAt: result.binding.sessionExpiresAt,
+            refreshExpiresAt: result.binding.refreshExpiresAt,
+          }).unwrap()
+
+          const refreshedActiveRole = {
+            ...storedSession.activeRole,
+            activeRoleSessionRef: refreshResult.activeRoleSessionRef,
+          }
+
+          dispatch(
+            setActiveRole({
+              activeRole: refreshedActiveRole,
+            }),
+          )
+        } catch {
+          if (!isActive) {
+            return
+          }
+
+          dispatch(
+            setAuthenticatedSession({
+              tokenSet: result.tokenSet,
+              binding: result.binding,
+              roles: storedSession.roles,
+              user: storedSession.user,
+              activeRole: null,
+            }),
+          )
+          dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
+        }
       })
       .catch(() => {
         if (!isActive) {
@@ -125,54 +180,27 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
     return () => {
       isActive = false
     }
-  }, [dispatch, refresh])
+  }, [dispatch, refreshActiveRole])
 
   useEffect(() => {
-    if (!shouldHydrateRoles || !token || !data) {
+    if (!tokenSet || !binding) {
+      clearAuthSession()
       return
     }
 
-    const activeRoles = data.roles
-      .filter((role) => role.isActive)
-      .map(({ contextId, contextName, contextType, role, roleId }) => ({
-        contextId,
-        contextName,
-        contextType,
-        role,
-        roleId,
-      }))
-    const nextRoles = [
-      data.currentRole,
-      ...activeRoles.filter((role) => role.roleId !== data.currentRole.roleId),
-    ]
-
-    dispatch(
-      setCredentials({
-        token,
-        roles: nextRoles,
-      }),
-    )
-  }, [data, dispatch, shouldHydrateRoles, token])
-
-  useEffect(() => {
-    if (
-      !shouldClearSessionFromMyRolesError({
-        error,
-        isError,
-        shouldHydrateRoles,
-        token,
-      })
-    ) {
-      return
-    }
-
-    clearAuthSession()
-    dispatch(clearCredentials())
-  }, [dispatch, error, isError, shouldHydrateRoles, token])
+    saveAuthSession({
+      tokenSet,
+      binding,
+      roles,
+      user,
+      activeRole,
+    })
+  }, [activeRole, binding, roles, tokenSet, user])
 
   const hasRole = (role: AuthRole) =>
-    roles.some((entry) => entry.role.toUpperCase() === role.toUpperCase())
-  const primaryRoleLabel = roles[0]?.contextName ?? roles[0]?.role ?? 'Guest Session'
+    activeRole?.selectedRole.role.toUpperCase() === role.toUpperCase()
+  const primaryRoleLabel =
+    activeRole?.selectedRole.contextName ?? activeRole?.selectedRole.role ?? 'Guest Session'
 
   if (isRestoring) {
     return (
@@ -190,12 +218,17 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   return (
     <AuthSessionContext.Provider
       value={{
-        token,
-        tempToken,
+        tokenSet,
+        binding,
         roles,
+        activeRole,
+        recovery,
+        accessToken: tokenSet?.accessToken ?? null,
+        idToken: tokenSet?.idToken ?? null,
         userName: user?.name ?? null,
-        isAuthenticated: Boolean(token),
+        isAuthenticated: Boolean(tokenSet && binding),
         isInitialized,
+        isRoleReady: Boolean(tokenSet && binding && activeRole),
         primaryRoleLabel,
         hasRole,
       }}

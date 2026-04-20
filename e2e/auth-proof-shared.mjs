@@ -1,9 +1,8 @@
 export const issuedZitadelIdPattern = /^\d+$/
 
-export const retiredManagementClientIdValues = new Set([
+export const placeholderManagementClientIdValues = new Set([
   '<missing>',
   'RECORD_ISOLATED_TEST_MANAGEMENT_CLIENT_ID_FROM_ZITADEL_CONSOLE',
-  'user-service-management',
 ])
 
 export const ownerIdentityEnvMap = {

@@ -43,53 +43,6 @@ export interface AuthRegisterSuccessResponse {
   createdAt: string
 }
 
-export interface AuthLoginRequest {
-  body: {
-    email: string
-    password: string
-  }
-}
-
-export interface AuthLoginBaseSuccessResponse {
-  expiresIn: number
-  tokenType: 'Bearer'
-  user: AuthUserSummary
-  roles: ReadonlyArray<RolePayload>
-}
-
-export interface AuthLoginRoleSelectionSuccessResponse extends AuthLoginBaseSuccessResponse {
-  tempToken: string
-  requiresRoleSelection: true
-}
-
-export interface AuthLoginAuthenticatedSuccessResponse extends AuthLoginBaseSuccessResponse {
-  accessToken: string
-  refreshToken: string
-  selectedRole: RolePayload
-  requiresRoleSelection: false
-}
-
-export type AuthLoginSuccessResponse =
-  | AuthLoginRoleSelectionSuccessResponse
-  | AuthLoginAuthenticatedSuccessResponse
-
-export interface AuthSelectRoleRequest {
-  headers: {
-    authorization: string
-  }
-  body: {
-    roleId: string
-  }
-}
-
-export interface AuthSelectRoleSuccessResponse {
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
-  tokenType: 'Bearer'
-  selectedRole: RolePayload
-}
-
 export interface AuthMyRolesRequest {
   headers: {
     authorization: string
@@ -108,27 +61,38 @@ export interface AuthMyRolesSuccessResponse {
   currentRole: RolePayload
 }
 
-export interface AuthRefreshRequest {
+export interface AuthActiveRoleCreateRequest {
   body: {
-    refreshToken: string
+    roleId: string
+    sid: string
+    clientId: string
+    authTime: string
+    sessionExpiresAt: string
+    refreshExpiresAt: string
   }
 }
 
-export interface AuthRefreshSuccessResponse {
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
-  tokenType: 'Bearer'
+export interface AuthActiveRoleSessionSuccessResponse {
+  activeRoleSessionRef: string
+  sessionVersion: number
+  selectedRole: RolePayload
+  createdAt: string
+  idleExpiresAt: string
+  absoluteExpiresAt: string
 }
 
-export interface AuthLogoutRequest {
+export interface AuthActiveRoleRefreshRequest {
   body: {
-    refreshToken: string
+    sid: string
+    clientId: string
+    authTime: string
+    sessionExpiresAt: string
+    refreshExpiresAt: string
   }
 }
 
-export interface AuthLogoutSuccessResponse {
-  message: string
+export interface AuthActiveRoleRefreshSuccessResponse {
+  activeRoleSessionRef: string
 }
 
 export interface AuthForgotPasswordRequest {
@@ -176,9 +140,9 @@ export type AuthErrorResponse = CanonicalErrorResponse
 
 export const CONTRACT_NOTES = [
   'docs/api-contracts.md v0.5.1 defines register success as a top-level user projection, not a nested user object.',
-  'The login discriminated union uses requiresRoleSelection as the wire-level discriminator: true yields tempToken for role selection, false yields accessToken and refreshToken for an authenticated session.',
-  'Role payloads in the auth docs include contextId and contextType in addition to roleId, role, and contextName; the task summary omitted some of that selected-role context.',
-  'POST /v1/auth/select-role returns selectedRole metadata and tokens, not a nested user object.',
-  'POST /v1/auth/refresh returns a rotated refreshToken in the live user-service implementation, even though docs/api-contracts.md v0.5.1 still omits it.',
-  'POST /v1/auth/logout uses a refreshToken request body and returns a message body in the canonical Sprint 9 contract.',
+  'Sprint 16 Phase 3 replaces the legacy temp-token select-role browser contract with a PKCE token set plus an opaque activeRoleSessionRef owned by user-service.',
+  'Role payloads shown in the picker and shell remain display-only data returned by user-service; the frontend must not synthesize role authority locally.',
+  'POST /v1/auth/active-role returns the opaque activeRoleSessionRef together with display-safe selectedRole and expiry metadata.',
+  'POST /v1/auth/active-role/refresh rotates only the activeRoleSessionRef; the browser re-reads the summary separately through GET /v1/auth/active-role.',
+  'Public browser active-role continuation calls never send X-Cauppo-Zitadel-Sid or X-Cauppo-Client-Id headers. Active-role create and refresh carry sid/clientId in the request body, while read and revoke use the bearer plus X-Cauppo-Active-Role only.',
 ].join(' ')

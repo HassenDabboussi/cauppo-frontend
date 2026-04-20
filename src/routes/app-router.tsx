@@ -2,8 +2,10 @@ import { Navigate, createBrowserRouter } from 'react-router-dom'
 
 import { RecoverableErrorShell } from '@/components/state/error-shell'
 import { NotFoundShell } from '@/components/state/not-found-shell'
+import { AuthErrorPage } from '@/pages/auth/auth-error-page'
 import { ForgotPasswordPage } from '@/pages/auth/forgot-password-page'
 import { LoginPage } from '@/pages/auth/login-page'
+import { PkceCallbackPage } from '@/pages/auth/pkce-callback-page'
 import { RegisterPage } from '@/pages/auth/register-page'
 import { ResetPasswordPage } from '@/pages/auth/reset-password-page'
 import { RolePickerPage } from '@/pages/auth/role-picker-page'
@@ -48,6 +50,16 @@ export const appRouter = createBrowserRouter(
         {
           path: 'reset-password',
           element: <ResetPasswordPage />,
+          errorElement: routeErrorElement,
+        },
+        {
+          path: 'auth/callback',
+          element: <PkceCallbackPage />,
+          errorElement: routeErrorElement,
+        },
+        {
+          path: 'auth/error',
+          element: <AuthErrorPage />,
           errorElement: routeErrorElement,
         },
         {
