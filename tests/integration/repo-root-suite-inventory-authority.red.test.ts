@@ -38,8 +38,12 @@ describe('repo-root suite inventory authority', () => {
     expect(existsSync(verifyAllSuitesScript)).toBe(false)
     expect(userHostWrapperDeclared).toBe(true)
     expect(feedbackHostWrapperDeclared).toBe(true)
-    expect(makefile).toContain(`cd ${userServiceRoot.includes(' ') ? 'user-service' : 'user-service'} && bun run verify:host`)
-    expect(makefile).toContain(`cd ${feedbackServiceRoot.includes(' ') ? 'feedback-service' : 'feedback-service'} && bun run verify:host`)
+    expect(makefile).toContain(
+      `cd ${userServiceRoot.includes(' ') ? 'user-service' : 'user-service'} && bun run verify:host`,
+    )
+    expect(makefile).toContain(
+      `cd ${feedbackServiceRoot.includes(' ') ? 'feedback-service' : 'feedback-service'} && bun run verify:host`,
+    )
     expect(frontendPackageJson.scripts?.test).toBe('vitest run')
     expect(frontendPackageJson.scripts?.['test:integration:compose-backed']).toBe(
       'vitest run --config vitest.compose-backed.config.ts',

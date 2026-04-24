@@ -1,6 +1,5 @@
 import { Loader2, MoreHorizontal, Users } from 'lucide-react'
 
-import type { OwnerRestaurantManager } from '@/contracts/rest/owner.contract'
 import { ContentEmptyState } from '@/components/state/read-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import type { OwnerRestaurantManager } from '@/contracts/rest/owner.contract'
 
 type ManagerRosterTableProps = {
   actionState?: {
@@ -73,7 +73,11 @@ export function ManagerRosterTable({
   if (!isLoading && rows.length === 0) {
     return (
       <ContentEmptyState
-        action={isWriteRestricted || !onInvite ? undefined : { label: 'Invite a manager', onClick: onInvite }}
+        action={
+          isWriteRestricted || !onInvite
+            ? undefined
+            : { label: 'Invite a manager', onClick: onInvite }
+        }
         description={emptyDescription}
         icon={Users}
         title={emptyTitle}
@@ -96,11 +100,22 @@ export function ManagerRosterTable({
           </TableHeader>
           <TableBody>
             {isLoading
-              ? Array.from({ length: 4 }, (_, index) => (
-                  <TableRow key={`manager-roster-skeleton-${index}`}>
-                    <TableCell><Skeleton className='h-5 w-40 rounded-lg' /></TableCell>
-                    <TableCell><Skeleton className='h-5 w-52 rounded-lg' /></TableCell>
-                    <TableCell><Skeleton className='h-6 w-20 rounded-full' /></TableCell>
+              ? [
+                  'manager-roster-skeleton-1',
+                  'manager-roster-skeleton-2',
+                  'manager-roster-skeleton-3',
+                  'manager-roster-skeleton-4',
+                ].map((skeletonKey) => (
+                  <TableRow key={skeletonKey}>
+                    <TableCell>
+                      <Skeleton className='h-5 w-40 rounded-lg' />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className='h-5 w-52 rounded-lg' />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className='h-6 w-20 rounded-full' />
+                    </TableCell>
                     <TableCell className='text-right'>
                       <Skeleton className='ml-auto h-9 w-24 rounded-lg' />
                     </TableCell>
@@ -115,7 +130,9 @@ export function ManagerRosterTable({
                       <TableCell>
                         <div className='space-y-1'>
                           <p className='font-medium text-neutral-dark'>{manager.name}</p>
-                          <p className='text-xs text-neutral-500'>Role assignment ID: {manager.roleId ?? manager.id}</p>
+                          <p className='text-xs text-neutral-500'>
+                            Role assignment ID: {manager.roleId ?? manager.id}
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell>{manager.email}</TableCell>
@@ -135,7 +152,12 @@ export function ManagerRosterTable({
                               ) : null}
                               Confirm
                             </Button>
-                            <Button onClick={onCancelRemove} size='sm' type='button' variant='ghost'>
+                            <Button
+                              onClick={onCancelRemove}
+                              size='sm'
+                              type='button'
+                              variant='ghost'
+                            >
                               Cancel
                             </Button>
                           </div>
@@ -195,7 +217,9 @@ export function ManagerRosterTable({
         </Table>
       </div>
 
-      <p className='text-xs text-neutral-500 sm:hidden'>Swipe horizontally to review every manager column.</p>
+      <p className='text-xs text-neutral-500 sm:hidden'>
+        Swipe horizontally to review every manager column.
+      </p>
     </div>
   )
 }

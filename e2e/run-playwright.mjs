@@ -12,7 +12,10 @@ const currentFile = fileURLToPath(import.meta.url)
 const currentDir = dirname(currentFile)
 const repoRoot = resolve(currentDir, '..', '..')
 const approvedIsolatedTestEnvFile = resolve(repoRoot, 'envs', '.env.test')
-const composeSequencingProofFile = resolve(currentDir, '../../tmp-compose-e2e-sequencing-proof.json')
+const composeSequencingProofFile = resolve(
+  currentDir,
+  '../../tmp-compose-e2e-sequencing-proof.json',
+)
 const supportedExecutionModes = new Set(['host-run', 'compose-backed'])
 
 const parseDotEnv = (filePath) => {
@@ -35,9 +38,9 @@ const parseDotEnv = (filePath) => {
     let value = line.slice(separatorIndex + 1).trim()
 
     if (
-      value.length >= 2
-      && ((value.startsWith('"') && value.endsWith('"'))
-        || (value.startsWith("'") && value.endsWith("'")))
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
     ) {
       value = value.slice(1, -1)
     }
@@ -105,9 +108,7 @@ const loadApprovedHostEnv = () => {
 
 const [requestedMode, ...forwardedArgs] = process.argv.slice(2)
 const executionMode = supportedExecutionModes.has(requestedMode) ? requestedMode : 'host-run'
-const extraArgs = supportedExecutionModes.has(requestedMode)
-  ? forwardedArgs
-  : process.argv.slice(2)
+const extraArgs = supportedExecutionModes.has(requestedMode) ? forwardedArgs : process.argv.slice(2)
 const executable = process.platform === 'win32' ? 'bunx.exe' : 'bunx'
 
 const approvedEnv = loadApprovedHostEnv()
@@ -125,9 +126,7 @@ const childEnv = {
   CAUPPO_TEST_EXECUTION_MODE: executionMode,
   CAUPPO_PLAYWRIGHT_COMPOSE_PROOF_FILE: composeSequencingProofFile,
   CAUPPO_PLAYWRIGHT_RELEASE_STATUS:
-    executionMode === 'compose-backed'
-      ? 'isolated-test-compose-backed'
-      : 'isolated-test-host-run',
+    executionMode === 'compose-backed' ? 'isolated-test-compose-backed' : 'isolated-test-host-run',
 }
 
 const result = spawnSync(

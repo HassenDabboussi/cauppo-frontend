@@ -170,7 +170,11 @@ export function ManagerSidebar({
             type='button'
             variant='ghost'
           >
-            {isLoggingOut ? <Loader2 className='h-4 w-4 animate-spin' /> : <LogOut className='h-4 w-4' />}
+            {isLoggingOut ? (
+              <Loader2 className='h-4 w-4 animate-spin' />
+            ) : (
+              <LogOut className='h-4 w-4' />
+            )}
             <span>{isLoggingOut ? 'Signing out...' : 'Sign out'}</span>
           </Button>
         </div>

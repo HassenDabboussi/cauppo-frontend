@@ -30,6 +30,7 @@ import type {
   OwnerManagerInvitation,
   OwnerRestaurantManager,
 } from '@/contracts/rest/owner.contract'
+import { cn } from '@/lib/utils'
 import {
   useCreateOwnerRestaurantManagerMutation,
   useDeleteOwnerRestaurantManagerMutation,
@@ -40,7 +41,6 @@ import {
   useLazyGetOwnerInvitationsQuery,
   useUpdateOwnerRestaurantManagerMutation,
 } from '@/services/api/owner-api'
-import { cn } from '@/lib/utils'
 
 type ManagersNotice = {
   description: string
@@ -67,8 +67,7 @@ type ResendConfirmationOutcome =
 
 const successNoticeClassName =
   'border-emerald-200 bg-emerald-50 text-emerald-800 [&>svg]:text-emerald-700'
-const warningNoticeClassName =
-  'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
+const warningNoticeClassName = 'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
 const pendingBadgeClassName = 'border-blue-200 bg-blue-50 text-blue-700'
 const ownerInvitationListQuery = { page: 1, limit: 100 } as const
 
@@ -107,10 +106,7 @@ const isInvitationExpired = (invitation: OwnerManagerInvitation) => {
   return expiresAt !== null && expiresAt <= Date.now()
 }
 
-const isSameInvitationThread = (
-  left: OwnerManagerInvitation,
-  right: OwnerManagerInvitation,
-) =>
+const isSameInvitationThread = (left: OwnerManagerInvitation, right: OwnerManagerInvitation) =>
   normalizeInvitationEmail(left.email) === normalizeInvitationEmail(right.email) &&
   left.role === right.role &&
   left.contextId === right.contextId
@@ -126,28 +122,17 @@ const hasInvitationAdvanced = (
   const previousExpiresAt = resolveTimestamp(previousInvitation.expiresAt)
   const nextExpiresAt = resolveTimestamp(nextInvitation.expiresAt)
 
-  if (
-    previousExpiresAt !== null &&
-    nextExpiresAt !== null &&
-    nextExpiresAt > previousExpiresAt
-  ) {
+  if (previousExpiresAt !== null && nextExpiresAt !== null && nextExpiresAt > previousExpiresAt) {
     return true
   }
 
   const previousCreatedAt = resolveTimestamp(previousInvitation.createdAt)
   const nextCreatedAt = resolveTimestamp(nextInvitation.createdAt)
 
-  return (
-    previousCreatedAt !== null &&
-    nextCreatedAt !== null &&
-    nextCreatedAt > previousCreatedAt
-  )
+  return previousCreatedAt !== null && nextCreatedAt !== null && nextCreatedAt > previousCreatedAt
 }
 
-const compareInvitationRecency = (
-  left: OwnerManagerInvitation,
-  right: OwnerManagerInvitation,
-) => {
+const compareInvitationRecency = (left: OwnerManagerInvitation, right: OwnerManagerInvitation) => {
   const leftCreatedAt = resolveTimestamp(left.createdAt) ?? resolveTimestamp(left.expiresAt) ?? 0
   const rightCreatedAt = resolveTimestamp(right.createdAt) ?? resolveTimestamp(right.expiresAt) ?? 0
 
@@ -396,7 +381,8 @@ export function OwnerManagersPage() {
 
   const organization = organizationQuery.data
   const restaurants = restaurantsQuery.data?.restaurants ?? []
-  const selectedRestaurant = restaurants.find((restaurant) => restaurant.id === selectedRestaurantId) ?? null
+  const selectedRestaurant =
+    restaurants.find((restaurant) => restaurant.id === selectedRestaurantId) ?? null
   const isRestricted = organization?.isActive === false
   const isForbidden =
     (isApiError(organizationQuery.error) && organizationQuery.error.status === 403) ||
@@ -432,7 +418,10 @@ export function OwnerManagersPage() {
   )
 
   useEffect(() => {
-    if (selectedRestaurantId && !restaurants.some((restaurant) => restaurant.id === selectedRestaurantId)) {
+    if (
+      selectedRestaurantId &&
+      !restaurants.some((restaurant) => restaurant.id === selectedRestaurantId)
+    ) {
       setSelectedRestaurantId(undefined)
       setInviteOpenState(false)
       setInvitationFeedback(null)
@@ -514,7 +503,9 @@ export function OwnerManagersPage() {
     rosterTab === 'active' ? manager.isActive : !manager.isActive,
   )
   const hasRosterSnapshot = Boolean(selectedRestaurantId && rosterSnapshots[selectedRestaurantId])
-  const hasInvitationSnapshot = Boolean(selectedRestaurantId && invitationSnapshots[selectedRestaurantId])
+  const hasInvitationSnapshot = Boolean(
+    selectedRestaurantId && invitationSnapshots[selectedRestaurantId],
+  )
 
   const setInviteOpenState = (open: boolean) => {
     setIsInviteOpen(open)
@@ -645,7 +636,8 @@ export function OwnerManagersPage() {
       })
       setPageNotice({
         title: 'Sent invitations refreshed',
-        description: 'The invitations section now reflects the canonical owner invitation feed for this restaurant.',
+        description:
+          'The invitations section now reflects the canonical owner invitation feed for this restaurant.',
         tone: 'success',
       })
     } catch (error) {
@@ -693,11 +685,7 @@ export function OwnerManagersPage() {
           setConfirmedInvitationId(resendOutcome.invitation.invitationId)
           setPendingResendInvitation(null)
           setInvitationFeedback(
-            buildResendConfirmationFeedback(
-              resendOutcome,
-              invitation,
-              selectedRestaurant?.name,
-            ),
+            buildResendConfirmationFeedback(resendOutcome, invitation, selectedRestaurant?.name),
           )
           return
         }
@@ -705,11 +693,7 @@ export function OwnerManagersPage() {
 
       if (resendOutcome) {
         setInvitationFeedback(
-          buildResendConfirmationFeedback(
-            resendOutcome,
-            invitation,
-            selectedRestaurant?.name,
-          ),
+          buildResendConfirmationFeedback(resendOutcome, invitation, selectedRestaurant?.name),
         )
       }
     } catch (error) {
@@ -854,7 +838,10 @@ export function OwnerManagersPage() {
 
         <div className='flex flex-col gap-3 sm:flex-row sm:items-end'>
           <div className='w-full sm:min-w-72'>
-            <Label className='mb-2 block text-sm text-neutral-500' htmlFor='owner-managers-restaurant'>
+            <Label
+              className='mb-2 block text-sm text-neutral-500'
+              htmlFor='owner-managers-restaurant'
+            >
               Restaurant Scope
             </Label>
             {restaurantsQuery.isLoading && !restaurantsQuery.data ? (
@@ -905,8 +892,8 @@ export function OwnerManagersPage() {
           <CircleAlert className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>Manager writes are restricted</AlertTitle>
           <AlertDescription>
-            The selected organization is inactive. Roster and pending invitation data stay
-            readable, but invite and lifecycle actions are blocked until reactivation.
+            The selected organization is inactive. Roster and pending invitation data stay readable,
+            but invite and lifecycle actions are blocked until reactivation.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -925,14 +912,19 @@ export function OwnerManagersPage() {
             <div>
               <CardTitle>Manager Roster</CardTitle>
               <CardDescription>
-                The roster reads only from the restaurant manager assignment contract and excludes pending invite metadata.
+                The roster reads only from the restaurant manager assignment contract and excludes
+                pending invite metadata.
               </CardDescription>
             </div>
 
             <div className='flex flex-wrap items-center gap-3'>
               {selectedRestaurantId ? (
                 <Badge
-                  className={rosterTab === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'}
+                  className={
+                    rosterTab === 'active'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-800'
+                  }
                   variant='outline'
                 >
                   {rosterRows.length} {rosterTab === 'active' ? 'active' : 'inactive'}
@@ -1002,7 +994,10 @@ export function OwnerManagersPage() {
                   : 'Inactive managers appear here after their restaurant scope is disabled.'
               }
               emptyTitle='No managers found'
-              isLoading={Boolean(selectedRestaurantId) && (rosterQuery.isLoading || isRestaurantTransitionPending)}
+              isLoading={
+                Boolean(selectedRestaurantId) &&
+                (rosterQuery.isLoading || isRestaurantTransitionPending)
+              }
               isWriteRestricted={isRestricted}
               onActivate={(manager) => void handleManagerStatusChange(manager, true)}
               onCancelRemove={() => setConfirmingRemovalManagerId(null)}
@@ -1011,7 +1006,11 @@ export function OwnerManagersPage() {
               onInvite={selectedRestaurantId ? () => setInviteOpenState(true) : undefined}
               onRequestRemove={handleRequestRemove}
               rows={rosterRows}
-              title={selectedRestaurant ? `${selectedRestaurant.name} manager roster` : 'Restaurant manager roster'}
+              title={
+                selectedRestaurant
+                  ? `${selectedRestaurant.name} manager roster`
+                  : 'Restaurant manager roster'
+              }
             />
           )}
         </CardContent>
@@ -1023,7 +1022,9 @@ export function OwnerManagersPage() {
             <div>
               <CardTitle>Sent Invitations</CardTitle>
               <CardDescription>
-                Invitations are valid for 7 days. This section reads from the shared invitations contract and shows the selected restaurant&apos;s `PENDING` and `EXPIRED` manager invites.
+                Invitations are valid for 7 days. This section reads from the shared invitations
+                contract and shows the selected restaurant&apos;s `PENDING` and `EXPIRED` manager
+                invites.
               </CardDescription>
             </div>
             {selectedRestaurantId ? (
@@ -1097,11 +1098,18 @@ export function OwnerManagersPage() {
             <PendingManagerInvitations
               confirmedInvitationId={confirmedInvitationId}
               invitations={managerInvitations}
-              isLoading={Boolean(selectedRestaurantId) && (invitationsQuery.isLoading || isRestaurantTransitionPending)}
+              isLoading={
+                Boolean(selectedRestaurantId) &&
+                (invitationsQuery.isLoading || isRestaurantTransitionPending)
+              }
               isWriteRestricted={isRestricted}
               onResend={(invitation) => void handleResendInvitation(invitation)}
               resendingInvitationId={resendingInvitationId}
-              title={selectedRestaurant ? `${selectedRestaurant.name} manager invitations` : 'Manager invitations'}
+              title={
+                selectedRestaurant
+                  ? `${selectedRestaurant.name} manager invitations`
+                  : 'Manager invitations'
+              }
             />
           )}
         </CardContent>

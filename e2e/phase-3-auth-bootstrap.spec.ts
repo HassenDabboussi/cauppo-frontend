@@ -14,7 +14,9 @@ import {
 } from './phase-3-auth-proof'
 import { ownerSuiteIdentity } from './test-env.js'
 
-test('Phase 3 real-stack proof: PKCE callback, id_token-only sid capture, active-role bootstrap, and protected-route entry succeed through Traefik', async ({ page }) => {
+test('Phase 3 real-stack proof: PKCE callback, id_token-only sid capture, active-role bootstrap, and protected-route entry succeed through Traefik', async ({
+  page,
+}) => {
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
   const visitedPathnames = collectMainFramePathnames(page)
 
@@ -39,30 +41,32 @@ test('Phase 3 real-stack proof: PKCE callback, id_token-only sid capture, active
     expect(activeRole?.activeRoleSessionRef).toBeTruthy()
     expect(activeRole?.selectedRole.role).toBe('OWNER')
     expect(activeRole?.selectedRole.roleId).toBe(ownerSuiteIdentity.ownerRoleId)
-    expect(activeRole?.selectedRole.contextId).toBe(
-      ownerSuiteIdentity.organizationId,
-    )
+    expect(activeRole?.selectedRole.contextId).toBe(ownerSuiteIdentity.organizationId)
 
     if (!activeRole) {
       throw new Error('Expected an active role session during direct owner bootstrap')
     }
 
     if (activeRole.selectedRole.contextName !== null) {
-      expect(activeRole.selectedRole.contextName).toBe(
-        ownerSuiteIdentity.organizationName,
-      )
+      expect(activeRole.selectedRole.contextName).toBe(ownerSuiteIdentity.organizationName)
     }
 
     expectedActiveRoleSessionRef = activeRole.activeRoleSessionRef
   } else {
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Select Your Role' }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Select Your Role' })).toBeVisible()
 
     expect(preSelectionSession.activeRole).toBeNull()
 
-    const activeRoleCreateRequestPromise = waitForApiRequest(page, 'POST', /\/v1\/auth\/active-role$/)
-    const activeRoleCreateResponsePromise = waitForApiResponse(page, 'POST', /\/v1\/auth\/active-role$/)
+    const activeRoleCreateRequestPromise = waitForApiRequest(
+      page,
+      'POST',
+      /\/v1\/auth\/active-role$/,
+    )
+    const activeRoleCreateResponsePromise = waitForApiResponse(
+      page,
+      'POST',
+      /\/v1\/auth\/active-role$/,
+    )
 
     await selectOwnerRole(page)
 
@@ -100,9 +104,7 @@ test('Phase 3 real-stack proof: PKCE callback, id_token-only sid capture, active
     expect(createdActiveRole.selectedRole.contextId).toBe(ownerSuiteIdentity.organizationId)
 
     if (createdActiveRole.selectedRole.contextName !== null) {
-      expect(createdActiveRole.selectedRole.contextName).toBe(
-        ownerSuiteIdentity.organizationName,
-      )
+      expect(createdActiveRole.selectedRole.contextName).toBe(ownerSuiteIdentity.organizationName)
     }
 
     expectedActiveRoleSessionRef = createdActiveRole.activeRoleSessionRef
@@ -125,9 +127,7 @@ test('Phase 3 real-stack proof: PKCE callback, id_token-only sid capture, active
 
   expect(ownerOverviewVerificationResponse.status()).toBe(200)
 
-  expect(protectedSession.activeRole?.activeRoleSessionRef).toBe(
-    expectedActiveRoleSessionRef,
-  )
+  expect(protectedSession.activeRole?.activeRoleSessionRef).toBe(expectedActiveRoleSessionRef)
   expect(protectedSession.activeRole?.selectedRole.role).toBe('OWNER')
 
   assertNoOwnerRuntimeFailures(collectors, { trackUnauthorizedResponses: true })

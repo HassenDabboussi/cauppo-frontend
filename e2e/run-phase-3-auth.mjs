@@ -13,9 +13,7 @@ const dedicatedProofSpecs = [
 
 const [requestedMode, ...forwardedArgs] = process.argv.slice(2)
 const executionMode = supportedExecutionModes.has(requestedMode) ? requestedMode : 'host-run'
-const extraArgs = supportedExecutionModes.has(requestedMode)
-  ? forwardedArgs
-  : process.argv.slice(2)
+const extraArgs = supportedExecutionModes.has(requestedMode) ? forwardedArgs : process.argv.slice(2)
 
 const result = spawnSync(
   process.execPath,

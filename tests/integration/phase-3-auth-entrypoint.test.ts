@@ -55,46 +55,50 @@ function writeRunnerProbe(stubDir: string, captureFile: string) {
 }
 
 describe('Phase 3 auth Playwright entrypoint', () => {
-  it('delegates to the dedicated proof specs and enables the isolated proof lane flag', () => {
-    const stubDir = mkdtempSync(resolve(tmpdir(), 'cauppo-phase3-auth-entrypoint-'))
-    const captureFile = resolve(stubDir, 'phase3-entrypoint-capture.json')
+  it(
+    'delegates to the dedicated proof specs and enables the isolated proof lane flag',
+    () => {
+      const stubDir = mkdtempSync(resolve(tmpdir(), 'cauppo-phase3-auth-entrypoint-'))
+      const captureFile = resolve(stubDir, 'phase3-entrypoint-capture.json')
 
-    try {
-      const probePath = writeRunnerProbe(stubDir, captureFile)
-      const result = spawnSync(process.execPath, [probePath], {
-        cwd: frontendRoot,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          CAUPPO_PHASE3_CAPTURE_FILE: captureFile,
-          CAUPPO_PHASE3_RUNNER_PATH: runPhase3AuthScript,
-        },
-        timeout: commandTimeoutMs,
-      })
+      try {
+        const probePath = writeRunnerProbe(stubDir, captureFile)
+        const result = spawnSync(process.execPath, [probePath], {
+          cwd: frontendRoot,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            CAUPPO_PHASE3_CAPTURE_FILE: captureFile,
+            CAUPPO_PHASE3_RUNNER_PATH: runPhase3AuthScript,
+          },
+          timeout: commandTimeoutMs,
+        })
 
-      if (result.error) {
-        throw result.error
+        if (result.error) {
+          throw result.error
+        }
+
+        expect(result.status).toBe(0)
+
+        const capture = JSON.parse(readFileSync(captureFile, 'utf8')) as {
+          command: string
+          args: string[]
+          phase3ProofFlag: string | null
+          proofLane: string | null
+        }
+
+        expect(capture.command).toBe(process.execPath)
+        expect(capture.args[0]).toContain('run-playwright.mjs')
+        expect(capture.args).toContain('compose-backed')
+        expect(capture.args).toContain('e2e/phase-3-auth-bootstrap.spec.ts')
+        expect(capture.args).toContain('e2e/phase-3-auth-fail-closed.spec.ts')
+        expect(capture.args).toContain('--reporter=line')
+        expect(capture.phase3ProofFlag).toBe('true')
+        expect(capture.proofLane).toBe('phase-3-auth')
+      } finally {
+        rmSync(stubDir, { force: true, recursive: true })
       }
-
-      expect(result.status).toBe(0)
-
-      const capture = JSON.parse(readFileSync(captureFile, 'utf8')) as {
-        command: string
-        args: string[]
-        phase3ProofFlag: string | null
-        proofLane: string | null
-      }
-
-      expect(capture.command).toBe(process.execPath)
-      expect(capture.args[0]).toContain('run-playwright.mjs')
-      expect(capture.args).toContain('compose-backed')
-      expect(capture.args).toContain('e2e/phase-3-auth-bootstrap.spec.ts')
-      expect(capture.args).toContain('e2e/phase-3-auth-fail-closed.spec.ts')
-      expect(capture.args).toContain('--reporter=line')
-      expect(capture.phase3ProofFlag).toBe('true')
-      expect(capture.proofLane).toBe('phase-3-auth')
-    } finally {
-      rmSync(stubDir, { force: true, recursive: true })
-    }
-  }, commandTimeoutMs)
+    },
+    commandTimeoutMs,
+  )
 })

@@ -1,6 +1,5 @@
 import { Building2, Clock3, MapPin, MoreHorizontal, Pencil, Store, Trash2 } from 'lucide-react'
 
-import type { OwnerRestaurantSummary } from '@/contracts/rest/owner.contract'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { OwnerRestaurantSummary } from '@/contracts/rest/owner.contract'
 
 type RestaurantListGridProps = {
   restaurants: ReadonlyArray<OwnerRestaurantSummary>
@@ -76,7 +76,9 @@ export function RestaurantListGrid({
             <div className='flex items-start justify-between gap-3'>
               <div className='space-y-1'>
                 <CardTitle className='text-lg'>{restaurant.name}</CardTitle>
-                <p className='text-sm text-neutral-500'>Created {restaurant.createdAt.slice(0, 10)}</p>
+                <p className='text-sm text-neutral-500'>
+                  Created {restaurant.createdAt.slice(0, 10)}
+                </p>
               </div>
               {renderStatusBadge(restaurant.isActive)}
             </div>
@@ -93,22 +95,30 @@ export function RestaurantListGrid({
               </div>
               <div className='flex items-center gap-2'>
                 <Store className='h-4 w-4 shrink-0 text-neutral-500' />
-                <span>{restaurant.serviceMode === 'SELF_SERVICE' ? 'Self service' : 'Waiter service'}</span>
+                <span>
+                  {restaurant.serviceMode === 'SELF_SERVICE' ? 'Self service' : 'Waiter service'}
+                </span>
               </div>
             </div>
 
             <div className='grid grid-cols-3 gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-3 text-center'>
               <div>
                 <p className='text-xs uppercase tracking-[0.12em] text-neutral-500'>Managers</p>
-                <p className='mt-1 text-lg font-semibold text-neutral-dark'>{restaurant.managerCount}</p>
+                <p className='mt-1 text-lg font-semibold text-neutral-dark'>
+                  {restaurant.managerCount}
+                </p>
               </div>
               <div>
                 <p className='text-xs uppercase tracking-[0.12em] text-neutral-500'>Staff</p>
-                <p className='mt-1 text-lg font-semibold text-neutral-dark'>{restaurant.staffCount}</p>
+                <p className='mt-1 text-lg font-semibold text-neutral-dark'>
+                  {restaurant.staffCount}
+                </p>
               </div>
               <div>
                 <p className='text-xs uppercase tracking-[0.12em] text-neutral-500'>Tables</p>
-                <p className='mt-1 text-lg font-semibold text-neutral-dark'>{restaurant.tableCount}</p>
+                <p className='mt-1 text-lg font-semibold text-neutral-dark'>
+                  {restaurant.tableCount}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -139,9 +149,7 @@ export function RestaurantListGrid({
               <DropdownMenuContent align='end'>
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => onEdit(restaurant)}
-                >
+                <DropdownMenuItem onSelect={() => onEdit(restaurant)}>
                   <Pencil className='h-4 w-4' />
                   Edit details
                 </DropdownMenuItem>

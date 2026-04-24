@@ -16,7 +16,11 @@ const setupDocPath = resolve(repoRoot, 'docs', 'setup.md')
 const envReadmePath = resolve(repoRoot, 'envs', 'README.md')
 const makefilePath = resolve(repoRoot, 'Makefile')
 const retiredCiEnvPath = resolve(repoRoot, 'envs', '.env.ci')
-const retiredComposeOwnerBootstrapPath = resolve(repoRoot, 'scripts', 'bootstrap-compose-test-owner.mjs')
+const retiredComposeOwnerBootstrapPath = resolve(
+  repoRoot,
+  'scripts',
+  'bootstrap-compose-test-owner.mjs',
+)
 const verifyAllSuitesScript = resolve(repoRoot, 'scripts', 'verify-all-suites.mjs')
 
 function readText(filePath: string) {
@@ -37,16 +41,26 @@ describe('repo-root compose development resource isolation', () => {
 
     expect(composeEnvSource).toMatch(/^COMPOSE_PROJECT_NAME=cauppo-isolated-test$/m)
     expect(composeEnvSource).toMatch(/^CAUPPO_COMPOSE_EDGE_NETWORK=cauppo-isolated-test-edge$/m)
-    expect(composeEnvSource).toMatch(/^CAUPPO_COMPOSE_INTERNAL_NETWORK=cauppo-isolated-test-internal$/m)
-    expect(dockerComposeSource).toContain('traefik.docker.network=${CAUPPO_COMPOSE_INTERNAL_NETWORK}')
+    expect(composeEnvSource).toMatch(
+      /^CAUPPO_COMPOSE_INTERNAL_NETWORK=cauppo-isolated-test-internal$/m,
+    )
+    expect(dockerComposeSource).toContain(
+      'traefik.docker.network=${CAUPPO_COMPOSE_INTERNAL_NETWORK}',
+    )
     expect(dockerComposeSource).toContain('name: ${CAUPPO_COMPOSE_EDGE_NETWORK}')
     expect(dockerComposeSource).toContain('name: ${CAUPPO_COMPOSE_INTERNAL_NETWORK}')
 
     expect(makefile).toMatch(/^release-development-occupancy:\s+guard-development-env$/m)
     expect(makefile).toContain('$(DEVELOPMENT_COMPOSE) down')
     expect(makefile).toMatch(/^up:\s+guard-isolated-test-env$/m)
-    expect(makefile).toContain('$(ISOLATED_TEST_COMPOSE) up -d --wait --wait-timeout $(COMPOSE_WAIT_TIMEOUT)')
-    expect(envReadme).toContain('release development occupancy with `docker compose --env-file envs/.env.development down` or `make release-development-occupancy`')
-    expect(setupDoc).toContain('Release development occupancy before the isolated-test regression lane starts:')
+    expect(makefile).toContain(
+      '$(ISOLATED_TEST_COMPOSE) up -d --wait --wait-timeout $(COMPOSE_WAIT_TIMEOUT)',
+    )
+    expect(envReadme).toContain(
+      'release development occupancy with `docker compose --env-file envs/.env.development down` or `make release-development-occupancy`',
+    )
+    expect(setupDoc).toContain(
+      'Release development occupancy before the isolated-test regression lane starts:',
+    )
   })
 })

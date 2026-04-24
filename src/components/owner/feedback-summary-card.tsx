@@ -1,13 +1,13 @@
 import { MessageSquareText, Star } from 'lucide-react'
 
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import type {
   OwnerAnalyticsFeedbackGlobalResponse,
   OwnerAnalyticsRatingBucket,
   OwnerAnalyticsRatingDistribution,
 } from '@/contracts/rest/owner-analytics.contract'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 
 const ratingBuckets: ReadonlyArray<OwnerAnalyticsRatingBucket> = ['5', '4', '3', '2', '1']
 
@@ -20,7 +20,10 @@ const emptyDistribution: OwnerAnalyticsRatingDistribution = {
 }
 
 type FeedbackSummaryCardProps = {
-  feedback?: Pick<OwnerAnalyticsFeedbackGlobalResponse, 'averageRating' | 'ratingDistribution' | 'totalReviews'>
+  feedback?: Pick<
+    OwnerAnalyticsFeedbackGlobalResponse,
+    'averageRating' | 'ratingDistribution' | 'totalReviews'
+  >
   isLoading: boolean
   isUnavailable?: boolean
 }
@@ -93,7 +96,10 @@ export function FeedbackSummaryCard({
               Rating Distribution
             </p>
             {!isLoading ? (
-              <Badge className='border-neutral-200 bg-background text-neutral-500' variant='outline'>
+              <Badge
+                className='border-neutral-200 bg-background text-neutral-500'
+                variant='outline'
+              >
                 Aggregate first
               </Badge>
             ) : null}
@@ -104,7 +110,10 @@ export function FeedbackSummaryCard({
             const width = count === 0 ? 0 : (count / largestBucket) * 100
 
             return (
-              <div className='grid grid-cols-[3.5rem_minmax(0,1fr)_3rem] items-center gap-3' key={bucket}>
+              <div
+                className='grid grid-cols-[3.5rem_minmax(0,1fr)_3rem] items-center gap-3'
+                key={bucket}
+              >
                 <span className='text-sm font-medium text-neutral-dark'>{bucket} star</span>
                 {isLoading ? (
                   <Skeleton className='h-2.5 w-full rounded-full bg-neutral-200' />

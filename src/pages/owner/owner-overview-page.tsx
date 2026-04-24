@@ -4,12 +4,12 @@ import {
   formatDashboardDate,
   getFreshnessSummary,
 } from '@/components/manager/manager-dashboard-helpers'
+import { OverviewKpis } from '@/components/owner/overview-kpis'
 import {
   FreshnessBadge,
   OwnerAnalyticsPanel,
   useOwnerAnalyticsPanelState,
 } from '@/components/owner/owner-analytics-panel'
-import { OverviewKpis } from '@/components/owner/overview-kpis'
 import { RestaurantComparisonTable } from '@/components/owner/restaurant-comparison-table'
 import { RestaurantSummaryGrid } from '@/components/owner/restaurant-summary-grid'
 import {
@@ -24,11 +24,14 @@ import { Separator } from '@/components/ui/separator'
 
 export function OwnerOverviewPage() {
   const analyticsState = useOwnerAnalyticsPanelState()
-  const restaurantCount = analyticsState.overview?.totalRestaurants ?? analyticsState.restaurants.length
+  const restaurantCount =
+    analyticsState.overview?.totalRestaurants ?? analyticsState.restaurants.length
   const showOverviewEmptyState =
     analyticsState.overview?.freshness.status === 'unavailable' && restaurantCount === 0
   const showOverviewUnavailableState =
-    Boolean(analyticsState.overviewErrorMessage) && !analyticsState.overview && analyticsState.hasStatsData
+    Boolean(analyticsState.overviewErrorMessage) &&
+    !analyticsState.overview &&
+    analyticsState.hasStatsData
   const showOverviewFreshnessWarning =
     analyticsState.overview?.freshness.status === 'stale' ||
     (analyticsState.overview?.freshness.status === 'unavailable' && !showOverviewEmptyState)
@@ -102,7 +105,10 @@ export function OwnerOverviewPage() {
           />
         ) : null}
 
-        <OverviewKpis isLoading={analyticsState.isOverviewLoading} overview={analyticsState.overview} />
+        <OverviewKpis
+          isLoading={analyticsState.isOverviewLoading}
+          overview={analyticsState.overview}
+        />
 
         <section className='space-y-4'>
           <div className='flex items-center justify-between gap-3'>

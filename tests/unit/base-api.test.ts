@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { authApi } from '@/services/api/auth-api'
 import { baseApi } from '@/services/api/base-api'
-import { authReducer, type AuthState } from '@/store/auth-slice'
+import { type AuthState, authReducer } from '@/store/auth-slice'
 
 const selectedRole = {
   roleId: 'role-owner',
@@ -56,8 +56,7 @@ const createStore = () =>
       auth: authReducer,
       [baseApi.reducerPath]: baseApi.reducer,
     },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(baseApi.middleware),
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
     preloadedState: {
       auth: baseAuthState,
     },

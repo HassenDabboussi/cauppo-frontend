@@ -1,12 +1,13 @@
+import { baseApi } from '@/services/api/base-api'
 import {
+  OWNER_ENDPOINTS,
   type OwnerBillingCycle,
   type OwnerCancelOrganizationTransferResponse,
   type OwnerCreateOrganizationTransferBody,
-  type OwnerDeleteRestaurantResponse,
-  OWNER_ENDPOINTS,
   type OwnerCreateRestaurantManagerBody,
   type OwnerCreateRestaurantManagerReceipt,
   type OwnerDeleteRestaurantManagerResponse,
+  type OwnerDeleteRestaurantResponse,
   type OwnerInvitationListQuery,
   type OwnerInvitationListResponse,
   type OwnerInvitationRole,
@@ -14,8 +15,16 @@ import {
   type OwnerManagerInvitation,
   type OwnerManagerStatus,
   type OwnerOrganization,
+  type OwnerOrganizationTransferInitiatedBy,
+  type OwnerOrganizationTransferReceipt,
+  type OwnerOrganizationTransferResponse,
+  type OwnerOrganizationTransferState,
+  type OwnerOrganizationTransferStatus,
+  type OwnerOrganizationTransferTargetUser,
   type OwnerOrganizationUpdateBody,
   type OwnerOrganizationUpdateResponse,
+  type OwnerPaymentMethodType,
+  type OwnerPaymentStatus,
   type OwnerRestaurantDetail,
   type OwnerRestaurantEditableFields,
   type OwnerRestaurantListQuery,
@@ -26,17 +35,10 @@ import {
   type OwnerRestaurantManagersResponse,
   type OwnerRestaurantPagination,
   type OwnerRestaurantPartialSaveWarning,
+  type OwnerRestaurantStats,
   type OwnerRestaurantSubscriptionResponse,
   type OwnerRestaurantSummary,
-  type OwnerRestaurantStats,
-  type OwnerOrganizationTransferInitiatedBy,
-  type OwnerOrganizationTransferReceipt,
-  type OwnerOrganizationTransferResponse,
-  type OwnerOrganizationTransferState,
-  type OwnerOrganizationTransferStatus,
-  type OwnerOrganizationTransferTargetUser,
-  type OwnerPaymentMethodType,
-  type OwnerPaymentStatus,
+  type OwnerRestaurantUpdateResponse,
   type OwnerSubscriptionDetail,
   type OwnerSubscriptionPaymentHistoryItem,
   type OwnerSubscriptionPlan,
@@ -48,9 +50,7 @@ import {
   type OwnerUpdateRestaurantManagerBody,
   type OwnerUpdateRestaurantManagerResponse,
   type OwnerVisibleOrganizationTransferStatus,
-  type OwnerRestaurantUpdateResponse,
 } from '../../../contracts/rest/owner.contract'
-import { baseApi } from '@/services/api/base-api'
 
 const DEFAULT_LIST_LIMIT = 20
 
@@ -183,11 +183,10 @@ type OwnerSubscriptionDetailWireResponse = Partial<OwnerSubscriptionDetail> & {
   plan?: OwnerSubscriptionPlanWireResponse
 }
 
-type OwnerSubscriptionPaymentHistoryWireItem =
-  Partial<OwnerSubscriptionPaymentHistoryItem> & {
-    id?: string
-    restaurantId?: string
-  }
+type OwnerSubscriptionPaymentHistoryWireItem = Partial<OwnerSubscriptionPaymentHistoryItem> & {
+  id?: string
+  restaurantId?: string
+}
 
 type OwnerRestaurantSubscriptionWireResponse = {
   restaurant?: {
@@ -198,8 +197,7 @@ type OwnerRestaurantSubscriptionWireResponse = {
   paymentHistory?: ReadonlyArray<OwnerSubscriptionPaymentHistoryWireItem>
 }
 
-type OwnerOrganizationTransferTargetUserWireResponse =
-  Partial<OwnerOrganizationTransferTargetUser>
+type OwnerOrganizationTransferTargetUserWireResponse = Partial<OwnerOrganizationTransferTargetUser>
 
 type OwnerOrganizationTransferReceiptWireResponse = Partial<OwnerOrganizationTransferReceipt> & {
   transferId?: string
@@ -261,7 +259,10 @@ const ownerInvitationStatuses = [
   'EXPIRED',
 ] as const satisfies ReadonlyArray<OwnerInvitationStatus>
 
-const ownerManagerStatuses = ['ACTIVE', 'INACTIVE'] as const satisfies ReadonlyArray<OwnerManagerStatus>
+const ownerManagerStatuses = [
+  'ACTIVE',
+  'INACTIVE',
+] as const satisfies ReadonlyArray<OwnerManagerStatus>
 
 const ownerSubscriptionStatuses = [
   'TRIALING',
@@ -399,8 +400,7 @@ const normalizeRestaurantStats = (stats: unknown): OwnerRestaurantStats => {
     tableCount: typeof stats.tableCount === 'number' ? stats.tableCount : 0,
     menuItemCount: typeof stats.menuItemCount === 'number' ? stats.menuItemCount : 0,
     ordersThisMonth: typeof stats.ordersThisMonth === 'number' ? stats.ordersThisMonth : 0,
-    revenueThisMonth:
-      typeof stats.revenueThisMonth === 'number' ? stats.revenueThisMonth : 0,
+    revenueThisMonth: typeof stats.revenueThisMonth === 'number' ? stats.revenueThisMonth : 0,
   }
 }
 
@@ -462,7 +462,11 @@ const normalizeRestaurantDetail = (
 const isRestaurantDetailWireResponse = (
   response: OwnerRestaurantUpdateWireResponse,
 ): response is OwnerRestaurantUpdateDetailedWireResponse =>
-  'createdAt' in response || 'address' in response || 'description' in response || 'stats' in response || 'managers' in response
+  'createdAt' in response ||
+  'address' in response ||
+  'description' in response ||
+  'stats' in response ||
+  'managers' in response
 
 const normalizeRestaurantSummary = (
   restaurant: OwnerRestaurantListWireItem | OwnerRestaurantSummary,
@@ -489,12 +493,14 @@ export const mapOwnerRestaurantDetailToSummary = (
   const managerCount = Array.isArray(restaurant.managers)
     ? restaurant.managers.length
     : (fallback?.managerCount ?? 0)
-  const staffCount = typeof restaurant.stats?.staffCount === 'number'
-    ? restaurant.stats.staffCount
-    : (fallback?.staffCount ?? 0)
-  const tableCount = typeof restaurant.stats?.tableCount === 'number'
-    ? restaurant.stats.tableCount
-    : (fallback?.tableCount ?? 0)
+  const staffCount =
+    typeof restaurant.stats?.staffCount === 'number'
+      ? restaurant.stats.staffCount
+      : (fallback?.staffCount ?? 0)
+  const tableCount =
+    typeof restaurant.stats?.tableCount === 'number'
+      ? restaurant.stats.tableCount
+      : (fallback?.tableCount ?? 0)
 
   return {
     id: restaurant.id,
@@ -579,39 +585,39 @@ const isOwnerPaymentMethodType = (value: unknown): value is OwnerPaymentMethodTy
 const normalizeOwnerManager = (manager: OwnerManagerWireItem): OwnerRestaurantManager => {
   const roleId = typeof manager.roleId === 'string' ? manager.roleId : null
   const isActive =
-    typeof manager.isActive === 'boolean'
-      ? manager.isActive
-      : manager.status === 'ACTIVE'
+    typeof manager.isActive === 'boolean' ? manager.isActive : manager.status === 'ACTIVE'
 
   return {
-    id:
-      typeof manager.id === 'string'
-        ? manager.id
-        : (roleId ?? ''),
+    id: typeof manager.id === 'string' ? manager.id : (roleId ?? ''),
     userId: typeof manager.userId === 'string' ? manager.userId : null,
     roleId,
     name: typeof manager.name === 'string' ? manager.name : 'Unknown manager',
     email: typeof manager.email === 'string' ? manager.email : '',
     role: 'MANAGER',
-    status:
-      isOwnerManagerStatus(manager.status)
-        ? manager.status
-        : isActive
-          ? 'ACTIVE'
-          : 'INACTIVE',
+    status: isOwnerManagerStatus(manager.status)
+      ? manager.status
+      : isActive
+        ? 'ACTIVE'
+        : 'INACTIVE',
     restaurantId:
       typeof manager.restaurantId === 'string'
         ? manager.restaurantId
-        : (typeof manager.contextId === 'string' ? manager.contextId : ''),
+        : typeof manager.contextId === 'string'
+          ? manager.contextId
+          : '',
     isActive,
     createdAt:
       typeof manager.createdAt === 'string'
         ? manager.createdAt
-        : (typeof manager.updatedAt === 'string' ? manager.updatedAt : ''),
+        : typeof manager.updatedAt === 'string'
+          ? manager.updatedAt
+          : '',
     updatedAt:
       typeof manager.updatedAt === 'string'
         ? manager.updatedAt
-        : (typeof manager.createdAt === 'string' ? manager.createdAt : ''),
+        : typeof manager.createdAt === 'string'
+          ? manager.createdAt
+          : '',
     lastLoginAt: typeof manager.lastLoginAt === 'string' ? manager.lastLoginAt : null,
   }
 }
@@ -653,11 +659,7 @@ const normalizeOwnerManagerListResponse = (
 
   return {
     managers,
-    pagination: normalizeOwnerManagerPagination(
-      response,
-      query,
-      response.total ?? managers.length,
-    ),
+    pagination: normalizeOwnerManagerPagination(response, query, response.total ?? managers.length),
   }
 }
 
@@ -672,8 +674,7 @@ const normalizeOwnerManagerCreateReceipt = (
   email: response.email,
   role: 'MANAGER',
   status: 'PENDING',
-  restaurantId:
-    typeof response.restaurantId === 'string' ? response.restaurantId : restaurantId,
+  restaurantId: typeof response.restaurantId === 'string' ? response.restaurantId : restaurantId,
   isActive: response.isActive === true,
   createdAt: response.createdAt,
   updatedAt: response.updatedAt,
@@ -686,21 +687,22 @@ const normalizeOwnerManagerUpdateResponse = (
 ): OwnerUpdateRestaurantManagerResponse => ({
   ...normalizeOwnerManager({
     ...response,
-    restaurantId:
-      typeof response.restaurantId === 'string' ? response.restaurantId : restaurantId,
+    restaurantId: typeof response.restaurantId === 'string' ? response.restaurantId : restaurantId,
   }),
   permissions: Array.isArray(response.permissions)
-    ? response.permissions.filter((permission): permission is string => typeof permission === 'string')
+    ? response.permissions.filter(
+        (permission): permission is string => typeof permission === 'string',
+      )
     : undefined,
 })
 
-const normalizeOwnerInvitation = (
-  invitation: OwnerInvitationWireItem,
-): OwnerManagerInvitation => ({
+const normalizeOwnerInvitation = (invitation: OwnerInvitationWireItem): OwnerManagerInvitation => ({
   invitationId:
     typeof invitation.invitationId === 'string'
       ? invitation.invitationId
-      : (typeof invitation.id === 'string' ? invitation.id : ''),
+      : typeof invitation.id === 'string'
+        ? invitation.id
+        : '',
   email: typeof invitation.email === 'string' ? invitation.email : '',
   name: typeof invitation.name === 'string' ? invitation.name : 'Unknown invitee',
   role: isOwnerInvitationRole(invitation.role) ? invitation.role : 'MANAGER',
@@ -747,9 +749,7 @@ const normalizeOwnerSubscriptionPortfolioRestaurantSubscription = (
   id: typeof subscription?.id === 'string' ? subscription.id : '',
   planId: typeof subscription?.planId === 'string' ? subscription.planId : '',
   planName: typeof subscription?.planName === 'string' ? subscription.planName : 'No plan',
-  status: isOwnerSubscriptionStatus(subscription?.status)
-    ? subscription.status
-    : 'CANCELLED',
+  status: isOwnerSubscriptionStatus(subscription?.status) ? subscription.status : 'CANCELLED',
   currentPeriodStart:
     typeof subscription?.currentPeriodStart === 'string' ? subscription.currentPeriodStart : null,
   currentPeriodEnd:
@@ -782,9 +782,7 @@ const normalizeOwnerSubscriptionPortfolioRestaurant = (
     typeof restaurant.restaurantName === 'string'
       ? restaurant.restaurantName
       : 'Unknown restaurant',
-  subscription: normalizeOwnerSubscriptionPortfolioRestaurantSubscription(
-    restaurant.subscription,
-  ),
+  subscription: normalizeOwnerSubscriptionPortfolioRestaurantSubscription(restaurant.subscription),
   latestPayment: normalizeOwnerSubscriptionPortfolioPaymentSummary(restaurant.latestPayment),
 })
 
@@ -793,7 +791,9 @@ const normalizeOwnerSubscriptionPortfolioResponse = (
 ): OwnerSubscriptionPortfolioResponse => ({
   organizationId: typeof response.organizationId === 'string' ? response.organizationId : '',
   organizationName:
-    typeof response.organizationName === 'string' ? response.organizationName : 'Owner organization',
+    typeof response.organizationName === 'string'
+      ? response.organizationName
+      : 'Owner organization',
   restaurants: Array.isArray(response.restaurants)
     ? response.restaurants.map(normalizeOwnerSubscriptionPortfolioRestaurant)
     : [],
@@ -817,9 +817,7 @@ const normalizeOwnerSubscriptionDetail = (
   restaurantId:
     typeof subscription?.restaurantId === 'string' ? subscription.restaurantId : restaurantId,
   plan: normalizeOwnerSubscriptionPlan(subscription?.plan),
-  status: isOwnerSubscriptionStatus(subscription?.status)
-    ? subscription.status
-    : 'CANCELLED',
+  status: isOwnerSubscriptionStatus(subscription?.status) ? subscription.status : 'CANCELLED',
   currentPeriodStart:
     typeof subscription?.currentPeriodStart === 'string' ? subscription.currentPeriodStart : null,
   currentPeriodEnd:
@@ -854,7 +852,10 @@ const normalizeOwnerRestaurantSubscriptionResponse = (
   return {
     restaurant: {
       id: restaurantId,
-      name: typeof response.restaurant?.name === 'string' ? response.restaurant.name : 'Unknown restaurant',
+      name:
+        typeof response.restaurant?.name === 'string'
+          ? response.restaurant.name
+          : 'Unknown restaurant',
     },
     subscription: normalizeOwnerSubscriptionDetail(response.subscription, restaurantId),
     paymentHistory: Array.isArray(response.paymentHistory)
@@ -900,15 +901,15 @@ const normalizeOwnerOrganizationTransferReceipt = (
   initiatedBy: {
     id: typeof response.initiatedBy?.id === 'string' ? response.initiatedBy.id : '',
     name:
-      typeof response.initiatedBy?.name === 'string'
-        ? response.initiatedBy.name
-        : 'Current owner',
+      typeof response.initiatedBy?.name === 'string' ? response.initiatedBy.name : 'Current owner',
   },
   expiresAt: typeof response.expiresAt === 'string' ? response.expiresAt : '',
   createdAt:
     typeof response.createdAt === 'string'
       ? response.createdAt
-      : (typeof response.expiresAt === 'string' ? response.expiresAt : ''),
+      : typeof response.expiresAt === 'string'
+        ? response.expiresAt
+        : '',
 })
 
 const normalizeOwnerOrganizationTransferState = (
@@ -920,9 +921,7 @@ const normalizeOwnerOrganizationTransferState = (
 
   const targetUser = normalizeOwnerOrganizationTransferTargetUser(response.targetUser)
   const targetEmail =
-    typeof response.targetEmail === 'string'
-      ? response.targetEmail
-      : (targetUser?.email ?? '')
+    typeof response.targetEmail === 'string' ? response.targetEmail : (targetUser?.email ?? '')
   const transferId = typeof response.transferId === 'string' ? response.transferId : ''
   const expiresAt = typeof response.expiresAt === 'string' ? response.expiresAt : ''
 
@@ -1081,7 +1080,10 @@ export const ownerApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: () => [currentOrganizationTag],
     }),
-    getOwnerRestaurants: builder.query<OwnerRestaurantListResponse, OwnerRestaurantListQuery | void>({
+    getOwnerRestaurants: builder.query<
+      OwnerRestaurantListResponse,
+      OwnerRestaurantListQuery | undefined
+    >({
       query: (query) => ({
         url: OWNER_ENDPOINTS.restaurants,
         ...(query ? { params: query } : {}),
@@ -1178,7 +1180,10 @@ export const ownerApi = baseApi.injectEndpoints({
         })) ?? []),
       ],
     }),
-    getOwnerInvitations: builder.query<OwnerInvitationListResponse, OwnerInvitationListQuery | void>({
+    getOwnerInvitations: builder.query<
+      OwnerInvitationListResponse,
+      OwnerInvitationListQuery | undefined
+    >({
       query: (query) => ({
         url: OWNER_ENDPOINTS.invitations,
         ...(query ? { params: query } : {}),
@@ -1227,11 +1232,8 @@ export const ownerApi = baseApi.injectEndpoints({
         method: 'PUT',
         body,
       }),
-      transformResponse: (
-        response: OwnerManagerUpdateWireResponse,
-        _meta,
-        { restaurantId },
-      ) => normalizeOwnerManagerUpdateResponse(response, restaurantId),
+      transformResponse: (response: OwnerManagerUpdateWireResponse, _meta, { restaurantId }) =>
+        normalizeOwnerManagerUpdateResponse(response, restaurantId),
       invalidatesTags: (_result, _error, { restaurantId, managerId }) => [
         { type: 'OwnerManager' as const, id: 'LIST' },
         getManagerListTag(restaurantId),

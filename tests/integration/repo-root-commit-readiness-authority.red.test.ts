@@ -43,6 +43,8 @@ describe('repo-root commit-readiness authority', () => {
     )
     expect(makefile).not.toMatch(/^verify-all-suites:\s*$/m)
     expect(makefile).not.toContain('scripts/verify-all-suites.mjs')
-    expect(makefile).toContain('Thin aliases around the approved isolated-test direct-compose authority.')
+    expect(makefile).toContain(
+      'Thin aliases around the approved isolated-test direct-compose authority.',
+    )
   })
 })

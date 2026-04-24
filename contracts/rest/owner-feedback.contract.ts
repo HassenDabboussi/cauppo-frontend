@@ -1,30 +1,18 @@
-import type { CanonicalErrorResponse } from './error.contract'
+import {
+  FEEDBACK_ENDPOINTS,
+  type FeedbackErrorResponse,
+  type FeedbackStatus,
+  type OwnerFeedbackByRestaurant,
+  type OwnerFeedbackItem,
+  type OwnerFeedbackResponse,
+} from './feedback.contract'
 
 export const OWNER_FEEDBACK_ENDPOINTS = {
-  list: '/v1/owner/feedback',
+  list: FEEDBACK_ENDPOINTS.ownerList,
 } as const
 
-export type OwnerFeedbackStatus = 'SUBMITTED' | 'READ' | 'ARCHIVED'
+export type OwnerFeedbackStatus = FeedbackStatus
 
-export interface OwnerFeedbackItem {
-  feedbackId: string
-  orderId: string
-  rating: number
-  status: OwnerFeedbackStatus
-  createdAt: string
-}
+export type { OwnerFeedbackByRestaurant, OwnerFeedbackItem, OwnerFeedbackResponse }
 
-export interface OwnerFeedbackByRestaurant {
-  restaurantId: string
-  total: number
-  averageRating: number | null
-  items: ReadonlyArray<OwnerFeedbackItem>
-}
-
-export interface OwnerFeedbackResponse {
-  total: number
-  items: ReadonlyArray<OwnerFeedbackItem>
-  byRestaurant: ReadonlyArray<OwnerFeedbackByRestaurant>
-}
-
-export type OwnerFeedbackErrorResponse = CanonicalErrorResponse
+export type OwnerFeedbackErrorResponse = FeedbackErrorResponse

@@ -5,14 +5,14 @@ import type {
   ManagerAnalyticsStatsSuccessResponse,
 } from '@/contracts/rest/manager-analytics.contract'
 import type {
+  OwnerAnalyticsFeedbackGlobalResponse,
   OwnerAnalyticsOverviewRequest,
   OwnerAnalyticsOverviewResponse,
-  OwnerAnalyticsFeedbackGlobalResponse,
   OwnerAnalyticsStatsRequest,
   OwnerAnalyticsStatsResponse,
 } from '@/contracts/rest/owner-analytics.contract'
-import { OWNER_ANALYTICS_ENDPOINTS } from '../../../contracts/rest/owner-analytics.contract'
 import { baseApi } from '@/services/api/base-api'
+import { OWNER_ANALYTICS_ENDPOINTS } from '../../../contracts/rest/owner-analytics.contract'
 
 type SerializableParamValue = boolean | number | string | undefined
 

@@ -6,11 +6,11 @@ import type {
   AuthForgotPasswordRequest,
   AuthForgotPasswordSuccessResponse,
   AuthMyRolesSuccessResponse,
+  AuthRegisterRequest,
+  AuthRegisterSuccessResponse,
   AuthResetPasswordRequest,
   AuthResetPasswordSuccessResponse,
   AuthResetPasswordValidateSuccessResponse,
-  AuthRegisterRequest,
-  AuthRegisterSuccessResponse,
 } from '@/contracts/rest/auth.contract'
 import { baseApi } from '@/services/api/base-api'
 
@@ -91,7 +91,6 @@ export const authApi = baseApi.injectEndpoints({
   }),
   overrideExisting: false,
 })
-
 
 export const {
   useActiveRoleCreateMutation,

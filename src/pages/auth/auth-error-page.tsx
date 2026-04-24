@@ -13,7 +13,10 @@ export function AuthErrorPage() {
   const state = (location.state as AuthErrorLocationState | null) ?? null
 
   return (
-    <AuthShell description='Cauppo stopped before trusting an invalid session.' title='Session Invalid'>
+    <AuthShell
+      description='Cauppo stopped before trusting an invalid session.'
+      title='Session Invalid'
+    >
       <AuthErrorShell
         description={
           state?.description ??

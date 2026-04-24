@@ -10,7 +10,9 @@ const SWITCH_ROLE_NOTICE = 'Choose your role to continue.'
 export function useRoleSwitch() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
-  const activeRoleSessionRef = useAppSelector((state) => state.auth.activeRole?.activeRoleSessionRef)
+  const activeRoleSessionRef = useAppSelector(
+    (state) => state.auth.activeRole?.activeRoleSessionRef,
+  )
   const [revokeActiveRole, { isLoading }] = useActiveRoleRevokeMutation()
 
   const switchRole = useCallback(async () => {

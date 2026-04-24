@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
+import { useAuthSession } from '@/app/providers/auth-session-provider'
 import {
   deriveEligibleRoles,
   getApiErrorMessage,
@@ -11,14 +12,10 @@ import {
 import { AuthShell } from '@/components/auth/auth-shell'
 import { RolePickerCard } from '@/components/auth/role-picker-card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { useAuthSession } from '@/app/providers/auth-session-provider'
-import {
-  useActiveRoleCreateMutation,
-  useLazyMyRolesQuery,
-} from '@/services/api/auth-api'
+import { useLogout } from '@/hooks/use-logout'
+import { useActiveRoleCreateMutation, useLazyMyRolesQuery } from '@/services/api/auth-api'
 import { clearCredentials, setActiveRole, setAvailableRoles } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
-import { useLogout } from '@/hooks/use-logout'
 
 type LocationState = {
   authNotice?: string
@@ -39,7 +36,8 @@ export function RolePickerPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const authNotice = (location.state as LocationState | null)?.authNotice ?? null
   const returnToPath = (location.state as LocationState | null)?.returnToPath ?? null
-  const isLoadingRoles = (!prefersReducedMotion && !isMounted && roles.length > 0) || isLoadingRolesQuery
+  const isLoadingRoles =
+    (!prefersReducedMotion && !isMounted && roles.length > 0) || isLoadingRolesQuery
 
   useEffect(() => {
     if (!selectedRoleId && roles[0]?.roleId) {
@@ -118,7 +116,10 @@ export function RolePickerPage() {
       }
 
       setSubmitError(
-        getApiErrorMessage(error, 'Unable to establish your active role right now. Please try again.'),
+        getApiErrorMessage(
+          error,
+          'Unable to establish your active role right now. Please try again.',
+        ),
       )
     }
   }
@@ -153,14 +154,14 @@ export function RolePickerPage() {
 
         {roles.length > 0 ? (
           <p className='pb-4 text-center text-sm text-neutral-500'>
-          Not you?{' '}
-          <button
-            className='rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
-            onClick={() => void logout()}
-            type='button'
-          >
-            Log out
-          </button>
+            Not you?{' '}
+            <button
+              className='rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
+              onClick={() => void logout()}
+              type='button'
+            >
+              Log out
+            </button>
           </p>
         ) : null}
       </div>

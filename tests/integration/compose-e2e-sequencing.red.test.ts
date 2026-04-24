@@ -71,7 +71,10 @@ function formatFailure(result: ReturnType<typeof spawnSync>, captureFile: string
   const stdout = result.stdout?.toString().trim()
   const stderr = result.stderr?.toString().trim()
   const capture = existsSync(captureFile) ? readFileSync(captureFile, 'utf8').trim() : '<missing>'
-  const fragments = [`Exit code: ${result.status ?? 'null'}`, `Playwright handoff capture: ${capture}`]
+  const fragments = [
+    `Exit code: ${result.status ?? 'null'}`,
+    `Playwright handoff capture: ${capture}`,
+  ]
 
   if (stdout) {
     fragments.push(`stdout:\n${stdout}`)
@@ -89,60 +92,66 @@ function formatFailure(result: ReturnType<typeof spawnSync>, captureFile: string
 }
 
 describe('compose-backed Playwright sequencing', () => {
-  it('fails closed before the Playwright handoff when the isolated-test auth record is incomplete', () => {
-    const stubDir = mkdtempSync(resolve(tmpdir(), 'cauppo-compose-e2e-sequencing-'))
-    const captureFile = resolve(stubDir, 'playwright-handoff.txt')
+  it(
+    'fails closed before the Playwright handoff when the isolated-test auth record is incomplete',
+    () => {
+      const stubDir = mkdtempSync(resolve(tmpdir(), 'cauppo-compose-e2e-sequencing-'))
+      const captureFile = resolve(stubDir, 'playwright-handoff.txt')
 
-    try {
-      const probePath = writeRunnerProbe(stubDir, captureFile)
+      try {
+        const probePath = writeRunnerProbe(stubDir, captureFile)
 
-      const result = spawnSync(process.execPath, [probePath], {
-        cwd: frontendRoot,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          CAUPPO_E2E_CAPTURE_FILE: captureFile,
-          CAUPPO_RUN_PLAYWRIGHT_SCRIPT: runPlaywrightScript,
-        },
-        timeout: commandTimeoutMs,
-      })
+        const result = spawnSync(process.execPath, [probePath], {
+          cwd: frontendRoot,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            CAUPPO_E2E_CAPTURE_FILE: captureFile,
+            CAUPPO_RUN_PLAYWRIGHT_SCRIPT: runPlaywrightScript,
+          },
+          timeout: commandTimeoutMs,
+        })
 
-      const handedOffToPlaywright = existsSync(captureFile)
+        const handedOffToPlaywright = existsSync(captureFile)
 
-      if (result.error) {
-        throw new Error(formatFailure(result, captureFile))
+        if (result.error) {
+          throw new Error(formatFailure(result, captureFile))
+        }
+
+        const handoff = handedOffToPlaywright
+          ? (JSON.parse(readFileSync(captureFile, 'utf8')) as {
+              command: string
+              args: string[]
+              envSource: string | null
+            })
+          : null
+        const composeProof = readComposeProof()
+
+        expect(
+          result.status,
+          [
+            'Compose-backed browser verification must stop before the Playwright handoff while the isolated-test auth record is still incomplete.',
+            formatFailure(result, captureFile),
+          ].join('\n\n'),
+        ).toBe(1)
+        expect(
+          handedOffToPlaywright,
+          [
+            'Compose-backed browser verification must not capture a Playwright handoff while fail-closed auth-record blockers remain visible.',
+            formatFailure(result, captureFile),
+          ].join('\n\n'),
+        ).toBe(false)
+        expect(handoff).toBeNull()
+        expect(composeProof?.status).toBe('blocked')
+        expect(composeProof?.stages?.authRecord).toBe(false)
+        expect(composeProof?.stages?.realAuthLogin).toBe(false)
+        expect(formatFailure(result, captureFile)).toContain(
+          'Approved isolated-test auth record is incomplete.',
+        )
+      } finally {
+        rmSync(stubDir, { force: true, recursive: true })
       }
-
-      const handoff = handedOffToPlaywright
-        ? JSON.parse(readFileSync(captureFile, 'utf8')) as {
-            command: string
-            args: string[]
-            envSource: string | null
-          }
-        : null
-      const composeProof = readComposeProof()
-
-      expect(
-        result.status,
-        [
-          'Compose-backed browser verification must stop before the Playwright handoff while the isolated-test auth record is still incomplete.',
-          formatFailure(result, captureFile),
-        ].join('\n\n'),
-      ).toBe(1)
-      expect(
-        handedOffToPlaywright,
-        [
-          'Compose-backed browser verification must not capture a Playwright handoff while fail-closed auth-record blockers remain visible.',
-          formatFailure(result, captureFile),
-        ].join('\n\n'),
-      ).toBe(false)
-      expect(handoff).toBeNull()
-      expect(composeProof?.status).toBe('blocked')
-      expect(composeProof?.stages?.authRecord).toBe(false)
-      expect(composeProof?.stages?.realAuthLogin).toBe(false)
-      expect(formatFailure(result, captureFile)).toContain('Approved isolated-test auth record is incomplete.')
-    } finally {
-      rmSync(stubDir, { force: true, recursive: true })
-    }
-  }, commandTimeoutMs)
+    },
+    commandTimeoutMs,
+  )
 })

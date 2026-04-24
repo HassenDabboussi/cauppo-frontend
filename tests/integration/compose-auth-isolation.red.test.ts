@@ -75,7 +75,13 @@ const composeCommandEnv = {
   ...process.env,
   ...composeEnv,
 }
-const baseComposeArgs = ['compose', '--project-name', composeProjectName, '--env-file', composeEnvFile]
+const baseComposeArgs = [
+  'compose',
+  '--project-name',
+  composeProjectName,
+  '--env-file',
+  composeEnvFile,
+]
 
 function formatFailure(command: string[], result: ReturnType<typeof spawnSync>) {
   const stdout = result.stdout?.toString().trim()
@@ -167,7 +173,10 @@ async function waitForComposeProjectRemoval() {
   }
 
   const lingeringContainers = readProjectContainerRecords()
-    .map((record) => `${record.Names ?? record.Name ?? '<unknown>'}: ${record.Status ?? record.State ?? 'unknown'}`)
+    .map(
+      (record) =>
+        `${record.Names ?? record.Name ?? '<unknown>'}: ${record.Status ?? record.State ?? 'unknown'}`,
+    )
     .join('; ')
 
   throw new Error(
@@ -238,7 +247,9 @@ async function waitForPostgresReady() {
     await new Promise((resolvePoll) => setTimeout(resolvePoll, 2_000))
   }
 
-  throw new Error('Timed out waiting for postgres to become ready in the compose-backed test stack.')
+  throw new Error(
+    'Timed out waiting for postgres to become ready in the compose-backed test stack.',
+  )
 }
 
 async function waitForZitadelReady() {
@@ -285,29 +296,42 @@ function assertApprovedComposeTarget() {
   const failures: string[] = []
 
   if (composeEnv.CAUPPO_TEST_ENV_APPROVED !== 'true') {
-    failures.push('.env.ci must declare CAUPPO_TEST_ENV_APPROVED=true before destructive compose test teardown is allowed.')
+    failures.push(
+      '.env.ci must declare CAUPPO_TEST_ENV_APPROVED=true before destructive compose test teardown is allowed.',
+    )
   }
 
   if (composeEnv.CAUPPO_ENV !== 'test' || composeEnv.NODE_ENV !== 'test') {
-    failures.push(`.env.ci must stay on CAUPPO_ENV=test and NODE_ENV=test, received ${composeEnv.CAUPPO_ENV ?? '<missing>'}/${composeEnv.NODE_ENV ?? '<missing>'}.`)
+    failures.push(
+      `.env.ci must stay on CAUPPO_ENV=test and NODE_ENV=test, received ${composeEnv.CAUPPO_ENV ?? '<missing>'}/${composeEnv.NODE_ENV ?? '<missing>'}.`,
+    )
   }
 
   if (composeEnv.CAUPPO_ENV_PROVENANCE !== 'test-compose') {
-    failures.push(`.env.ci must declare CAUPPO_ENV_PROVENANCE=test-compose, received ${composeEnv.CAUPPO_ENV_PROVENANCE ?? '<missing>'}.`)
+    failures.push(
+      `.env.ci must declare CAUPPO_ENV_PROVENANCE=test-compose, received ${composeEnv.CAUPPO_ENV_PROVENANCE ?? '<missing>'}.`,
+    )
   }
 
   if (manifestRelativePath !== 'envs/auth-manifests/test-compose.auth-manifest.env') {
-    failures.push(`.env.ci must target envs/auth-manifests/test-compose.auth-manifest.env, received ${manifestRelativePath}.`)
+    failures.push(
+      `.env.ci must target envs/auth-manifests/test-compose.auth-manifest.env, received ${manifestRelativePath}.`,
+    )
   }
 
   if (!composeEnv.COMPOSE_PROJECT_NAME) {
-    failures.push('.env.ci must declare COMPOSE_PROJECT_NAME so destructive cleanup does not fall back to the repo root namespace.')
+    failures.push(
+      '.env.ci must declare COMPOSE_PROJECT_NAME so destructive cleanup does not fall back to the repo root namespace.',
+    )
   } else if (composeEnv.COMPOSE_PROJECT_NAME === developmentEnv.COMPOSE_PROJECT_NAME) {
-    failures.push(`.env.ci COMPOSE_PROJECT_NAME=${composeEnv.COMPOSE_PROJECT_NAME} still collides with development.`)
+    failures.push(
+      `.env.ci COMPOSE_PROJECT_NAME=${composeEnv.COMPOSE_PROJECT_NAME} still collides with development.`,
+    )
   }
 
   if (
-    composeEnv.ZITADEL_DATABASE_POSTGRES_DATABASE === developmentEnv.ZITADEL_DATABASE_POSTGRES_DATABASE
+    composeEnv.ZITADEL_DATABASE_POSTGRES_DATABASE ===
+    developmentEnv.ZITADEL_DATABASE_POSTGRES_DATABASE
   ) {
     failures.push(
       `Zitadel database target is ambiguous: development and compose test both point at ${composeEnv.ZITADEL_DATABASE_POSTGRES_DATABASE}.`,
@@ -330,7 +354,9 @@ function assertApprovedComposeTarget() {
   }
 
   if (manifestEnv.FRONTEND_VITE_APP_ENV !== 'test') {
-    failures.push(`Current test compose auth manifest must keep FRONTEND_VITE_APP_ENV=test, received ${manifestEnv.FRONTEND_VITE_APP_ENV ?? '<missing>'}.`)
+    failures.push(
+      `Current test compose auth manifest must keep FRONTEND_VITE_APP_ENV=test, received ${manifestEnv.FRONTEND_VITE_APP_ENV ?? '<missing>'}.`,
+    )
   }
 
   if (
@@ -364,10 +390,26 @@ describe('compose-backed TEST auth isolate-and-recreate gate', () => {
       const composeUserServiceHealthUrl = `http://127.0.0.1:${requireEnvValue(composeEnv, 'CAUPPO_HOST_PORT_USER_SERVICE', '.env.ci')}/health`
       const composeTraefikPingUrl = `http://127.0.0.1:${requireEnvValue(composeEnv, 'CAUPPO_HOST_PORT_TRAEFIK_DASHBOARD', '.env.ci')}/ping`
 
-      runDocker([...baseComposeArgs, '--profile', 'test-guard', 'run', '--rm', '--no-deps', 'test-env-guard'])
+      runDocker([
+        ...baseComposeArgs,
+        '--profile',
+        'test-guard',
+        'run',
+        '--rm',
+        '--no-deps',
+        'test-env-guard',
+      ])
       runCompose(['down', '-v', '--remove-orphans'], { allowFailure: true })
       await waitForComposeProjectRemoval()
-      runDocker([...baseComposeArgs, '--profile', 'test-guard', 'run', '--rm', '--no-deps', 'test-env-guard'])
+      runDocker([
+        ...baseComposeArgs,
+        '--profile',
+        'test-guard',
+        'run',
+        '--rm',
+        '--no-deps',
+        'test-env-guard',
+      ])
 
       runCompose(['up', '-d', 'postgres', 'redis', 'rabbitmq', 'minio', 'mailpit', 'traefik'])
       await waitForPostgresReady()
@@ -400,7 +442,10 @@ describe('compose-backed TEST auth isolate-and-recreate gate', () => {
 
       runCompose(['up', '-d', 'user-service'])
       await waitForHttpOk(composeUserServiceHealthUrl)
-      await waitForHttpStatuses(new URL('/v1/auth/my-roles', composeApiBaseUrl).toString(), [401, 403])
+      await waitForHttpStatuses(
+        new URL('/v1/auth/my-roles', composeApiBaseUrl).toString(),
+        [401, 403],
+      )
 
       const authContext = await request.newContext({
         baseURL: composeApiBaseUrl,

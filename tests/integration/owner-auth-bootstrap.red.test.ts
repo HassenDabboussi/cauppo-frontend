@@ -1,11 +1,11 @@
 // @vitest-environment node
 
-import fs from 'node:fs'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { chromium, request } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chromium, request } from '@playwright/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type {
   AuthLoginSuccessResponse,
@@ -124,7 +124,7 @@ function getComposeServiceBlock(composeText: string, serviceName: string) {
   for (let index = startIndex + 1; index < lines.length; index += 1) {
     const line = lines[index]
 
-    if (/^  [A-Za-z0-9][A-Za-z0-9-]*:\s*$/.test(line) || /^[A-Za-z]/.test(line)) {
+    if (/^ {2}[A-Za-z0-9][A-Za-z0-9-]*:\s*$/.test(line) || /^[A-Za-z]/.test(line)) {
       endIndex = index
       break
     }
@@ -187,7 +187,9 @@ function findDependencyPath(
 
   nextVisited.add(startService)
 
-  for (const dependencyName of Object.keys(getComposeServiceDependencies(composeText, startService))) {
+  for (const dependencyName of Object.keys(
+    getComposeServiceDependencies(composeText, startService),
+  )) {
     const nestedPath = findDependencyPath(composeText, dependencyName, targetService, nextVisited)
 
     if (nestedPath) {
@@ -204,7 +206,13 @@ const composeCommandEnv = {
   ...composeEnv,
 }
 const composeProjectName = requireComposeEnvValue(composeEnv, 'COMPOSE_PROJECT_NAME')
-const baseComposeArgs = ['compose', '--project-name', composeProjectName, '--env-file', composeEnvFile]
+const baseComposeArgs = [
+  'compose',
+  '--project-name',
+  composeProjectName,
+  '--env-file',
+  composeEnvFile,
+]
 const composeAuthBaseUrl = requireComposeEnvValue(composeEnv, 'FRONTEND_VITE_AUTH_BASE_URL')
 const composePublicAppUrl = requireComposeEnvValue(composeEnv, 'FRONTEND_VITE_PUBLIC_APP_URL')
 const composeUserServiceHealthUrl = `http://127.0.0.1:${requireComposeEnvValue(composeEnv, 'CAUPPO_HOST_PORT_USER_SERVICE')}/health`
@@ -309,7 +317,9 @@ async function waitForPostgresReady() {
     await new Promise((resolvePoll) => setTimeout(resolvePoll, 2_000))
   }
 
-  throw new Error('Timed out waiting for postgres to become ready in the compose-backed test stack.')
+  throw new Error(
+    'Timed out waiting for postgres to become ready in the compose-backed test stack.',
+  )
 }
 
 async function waitForZitadelReady() {
@@ -347,7 +357,10 @@ function buildStoredAuthSession({
   }
 }
 
-function prioritizeSelectedRole(selectedRole: RolePayload, roles: readonly RolePayload[]): RolePayload[] {
+function prioritizeSelectedRole(
+  selectedRole: RolePayload,
+  roles: readonly RolePayload[],
+): RolePayload[] {
   return [selectedRole, ...roles.filter((role) => role.roleId !== selectedRole.roleId)]
 }
 
@@ -356,7 +369,15 @@ async function ensureComposeOwnerStackReady() {
     runCompose(['down', '-v'], { allowFailure: true })
   }
 
-  runDocker([...baseComposeArgs, '--profile', 'test-guard', 'run', '--rm', '--no-deps', 'test-env-guard'])
+  runDocker([
+    ...baseComposeArgs,
+    '--profile',
+    'test-guard',
+    'run',
+    '--rm',
+    '--no-deps',
+    'test-env-guard',
+  ])
 
   const stackAlreadyReady = await Promise.all([
     isHttpOk(new URL('/ui/v2/login/healthy', composeAuthBaseUrl).toString()),
@@ -522,7 +543,9 @@ describe('repo-root startup dependency reset', () => {
         )
       }
 
-      if (hostTestEnv.CAUPPO_AUTH_MANIFEST_FILE !== 'envs/auth-manifests/test-host.auth-manifest.env') {
+      if (
+        hostTestEnv.CAUPPO_AUTH_MANIFEST_FILE !== 'envs/auth-manifests/test-host.auth-manifest.env'
+      ) {
         driftMessages.push(
           `${hostTestEnvFile} must keep the approved explicit host-test fixture manifest pointer. Observed: ${hostTestEnv.CAUPPO_AUTH_MANIFEST_FILE ?? '<missing>'}.`,
         )
@@ -577,7 +600,7 @@ describe('repo-root startup dependency reset', () => {
           )
         }
 
-        if (serviceBlock.includes('if [ -f \"$$CAUPPO_AUTH_MANIFEST_FILE\" ]; then')) {
+        if (serviceBlock.includes('if [ -f "$$CAUPPO_AUTH_MANIFEST_FILE" ]; then')) {
           driftMessages.push(
             `${manifestRuntimeService} still shell-sources CAUPPO_AUTH_MANIFEST_FILE during normal startup, so runtime auth verification can drift independently of the committed env files and the public /v1/auth baseline.`,
           )
@@ -669,9 +692,15 @@ describe('compose-backed TEST owner auth bootstrap', () => {
         let storedSession: StoredAuthSession
 
         if (loginBody.requiresRoleSelection) {
+          if (!ownerRole) {
+            throw new Error(
+              'Expected the seeded OWNER role to exist before selecting the owner role.',
+            )
+          }
+
           const selectRoleResponse = await authContext.post('/api/v1/auth/select-role', {
             data: {
-              roleId: ownerRole!.roleId,
+              roleId: ownerRole.roleId,
             },
             headers: {
               Authorization: `Bearer ${loginBody.tempToken}`,
@@ -683,7 +712,7 @@ describe('compose-backed TEST owner auth bootstrap', () => {
           expect(
             selectRoleStatus,
             [
-              `Expected POST /api/v1/auth/select-role to return 200 for OWNER role ${ownerRole!.roleId}.`,
+              `Expected POST /api/v1/auth/select-role to return 200 for OWNER role ${ownerRole.roleId}.`,
               `Observed status: ${selectRoleStatus}`,
               `Observed body: ${selectRoleBodyText}`,
               'This means the canonical owner identity exists without a usable OWNER selection path or scoped local projection.',

@@ -56,22 +56,22 @@ export function ManagerLayout() {
         <header className='sticky top-0 z-20 border-b border-neutral-200 bg-background/95 backdrop-blur'>
           <div className='flex items-center justify-between gap-3 px-4 py-3 sm:px-6'>
             <div className='flex min-w-0 items-center gap-3'>
-            <Button
-              aria-label='Open manager navigation'
-              className='border-neutral-200 bg-surface text-neutral-dark md:hidden'
-              onClick={() => setIsMobileSidebarOpen(true)}
-              size='icon'
-              type='button'
-              variant='outline'
-            >
-              <Menu className='h-4 w-4' />
-            </Button>
-            <div className='min-w-0'>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
-                Manager
-              </p>
-              <p className='truncate text-sm font-semibold text-neutral-dark'>{restaurantName}</p>
-            </div>
+              <Button
+                aria-label='Open manager navigation'
+                className='border-neutral-200 bg-surface text-neutral-dark md:hidden'
+                onClick={() => setIsMobileSidebarOpen(true)}
+                size='icon'
+                type='button'
+                variant='outline'
+              >
+                <Menu className='h-4 w-4' />
+              </Button>
+              <div className='min-w-0'>
+                <p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
+                  Manager
+                </p>
+                <p className='truncate text-sm font-semibold text-neutral-dark'>{restaurantName}</p>
+              </div>
             </div>
             <ActiveRoleSummaryMenu
               contextName={activeRole?.selectedRole.contextName ?? restaurantName}

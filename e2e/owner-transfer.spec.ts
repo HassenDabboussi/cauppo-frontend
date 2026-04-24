@@ -1,10 +1,16 @@
-import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { expect, test as base, type Page, type Response } from '@playwright/test'
+import { type Page, type Response, test as base, expect } from '@playwright/test'
 
+import {
+  OWNER_ENDPOINTS,
+  type OwnerCancelOrganizationTransferResponse,
+  type OwnerOrganizationTransferReceipt,
+  type OwnerOrganizationTransferResponse,
+} from '../contracts/rest/owner.contract'
 import {
   assertNoOwnerRuntimeFailures,
   attachOwnerRuntimeCollectors,
@@ -13,14 +19,10 @@ import {
   persistOwnerStorageState,
   restoreOwnerRoute,
 } from './owner-auth'
-import {
-  OWNER_ENDPOINTS,
-  type OwnerCancelOrganizationTransferResponse,
-  type OwnerOrganizationTransferReceipt,
-  type OwnerOrganizationTransferResponse,
-} from '../contracts/rest/owner.contract'
 
-const test = base.extend<{}, { workerStorageState: string }>(createOwnerStorageStateFixtures('/owner/profile'))
+const test = base.extend<Record<string, never>, { workerStorageState: string }>(
+  createOwnerStorageStateFixtures('/owner/profile'),
+)
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const workspaceRoot = path.resolve(frontendRoot, '..')
@@ -99,7 +101,9 @@ function readApprovedComposeUserServiceDatabaseName() {
   const rawUserServiceDatabaseUrl = composeEnvEntries.USER_SERVICE_DATABASE_URL
 
   if (!rawUserServiceDatabaseUrl) {
-    throw new Error(`Approved compose env file is missing USER_SERVICE_DATABASE_URL: ${composeEnvFilePath}`)
+    throw new Error(
+      `Approved compose env file is missing USER_SERVICE_DATABASE_URL: ${composeEnvFilePath}`,
+    )
   }
 
   let databaseUrl: URL
@@ -123,11 +127,7 @@ function readApprovedComposeUserServiceDatabaseName() {
   return databaseName
 }
 
-function expectOwnerTransferMutationStatus(
-  response: Response,
-  status: number,
-  label: string,
-) {
+function expectOwnerTransferMutationStatus(response: Response, status: number, label: string) {
   expect(response.status(), `${label} expected HTTP ${status} from ${response.url()}`).toBe(status)
 }
 
@@ -235,10 +235,7 @@ async function expectVisibleTransferState(
   await expectRecipientControlsHidden(page)
 }
 
-async function ensureTransferRecipientAccount(
-  page: Page,
-  recipient: TransferRecipientFixture,
-) {
+async function ensureTransferRecipientAccount(page: Page, recipient: TransferRecipientFixture) {
   const response = await page.request.post('/api/v1/auth/register', {
     data: {
       name: recipient.name,
@@ -275,14 +272,17 @@ test('Sprint 10 Task 6.8: current owner initiates a live ownership transfer, see
 
     await expect(transferHeading).toBeVisible({ timeout: 20_000 })
     await expect(page).toHaveURL(/\/owner\/transfer$/)
-    await expect(page.getByText('Current owner only', { exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Current owner only', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
     await expectRecipientControlsHidden(page)
   })
 
   const initialTransferRead = await initialTransferReadPromise
   expectOwnerTransferReadOk(initialTransferRead, 'Initial owner transfer read')
 
-  const initialTransferBody = (await initialTransferRead.json()) as OwnerOrganizationTransferResponse
+  const initialTransferBody =
+    (await initialTransferRead.json()) as OwnerOrganizationTransferResponse
 
   await test.step('clear any existing pending transfer so the live test can initiate a fresh request', async () => {
     const existingTransfer = initialTransferBody.transfer
@@ -343,7 +343,8 @@ test('Sprint 10 Task 6.8: current owner initiates a live ownership transfer, see
     const createTransferResponse = await createTransferResponsePromise
     expectOwnerTransferMutationStatus(createTransferResponse, 201, 'Owner transfer initiate')
 
-    const createTransferBody = (await createTransferResponse.json()) as OwnerOrganizationTransferReceipt
+    const createTransferBody =
+      (await createTransferResponse.json()) as OwnerOrganizationTransferReceipt
     expect(createTransferBody).toEqual(
       expect.objectContaining({
         transferId: expect.any(String),
@@ -370,7 +371,9 @@ test('Sprint 10 Task 6.8: current owner initiates a live ownership transfer, see
       throw new Error('Expected the initiated transfer to remain visible to the current owner.')
     }
 
-    await expect(page.getByText('Transfer initiated', { exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Transfer initiated', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
     await expectVisibleTransferState(page, pendingBody.transfer)
   })
 
@@ -445,14 +448,17 @@ test('Sprint 10 Task 6.9: current owner sees expired transfer visibility on /own
 
     await expect(transferHeading).toBeVisible({ timeout: 20_000 })
     await expect(page).toHaveURL(/\/owner\/transfer$/)
-    await expect(page.getByText('Current owner only', { exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Current owner only', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
     await expectRecipientControlsHidden(page)
   })
 
   const initialTransferRead = await initialTransferReadPromise
   expectOwnerTransferReadOk(initialTransferRead, 'Initial owner transfer read for expiry flow')
 
-  const initialTransferBody = (await initialTransferRead.json()) as OwnerOrganizationTransferResponse
+  const initialTransferBody =
+    (await initialTransferRead.json()) as OwnerOrganizationTransferResponse
 
   await test.step('clear any existing pending transfer so the expiry flow can create a fresh live request', async () => {
     const existingTransfer = initialTransferBody.transfer
@@ -477,10 +483,17 @@ test('Sprint 10 Task 6.9: current owner sees expired transfer visibility on /own
     await page.getByRole('button', { name: 'Cancel transfer', exact: true }).click()
 
     const cancelResponse = await cancelResponsePromise
-    expectOwnerTransferMutationStatus(cancelResponse, 200, 'Precondition owner transfer cancel for expiry flow')
+    expectOwnerTransferMutationStatus(
+      cancelResponse,
+      200,
+      'Precondition owner transfer cancel for expiry flow',
+    )
 
     const cancelledRead = await cancelledReadPromise
-    expectOwnerTransferReadOk(cancelledRead, 'Post-precondition owner transfer read for expiry flow')
+    expectOwnerTransferReadOk(
+      cancelledRead,
+      'Post-precondition owner transfer read for expiry flow',
+    )
 
     const cancelledBody = (await cancelledRead.json()) as OwnerOrganizationTransferResponse
 
@@ -513,7 +526,11 @@ test('Sprint 10 Task 6.9: current owner sees expired transfer visibility on /own
     await page.getByRole('button', { name: 'Initiate transfer', exact: true }).click()
 
     const createTransferResponse = await createTransferResponsePromise
-    expectOwnerTransferMutationStatus(createTransferResponse, 201, 'Owner transfer initiate for expiry flow')
+    expectOwnerTransferMutationStatus(
+      createTransferResponse,
+      201,
+      'Owner transfer initiate for expiry flow',
+    )
 
     createdTransfer = (await createTransferResponse.json()) as OwnerOrganizationTransferReceipt
     expect(createdTransfer).toEqual(
@@ -539,7 +556,9 @@ test('Sprint 10 Task 6.9: current owner sees expired transfer visibility on /own
     })
 
     if (!pendingBody.transfer) {
-      throw new Error('Expected the newly initiated transfer to remain visible before expiry promotion.')
+      throw new Error(
+        'Expected the newly initiated transfer to remain visible before expiry promotion.',
+      )
     }
 
     await expectVisibleTransferState(page, pendingBody.transfer)
@@ -573,7 +592,9 @@ test('Sprint 10 Task 6.9: current owner sees expired transfer visibility on /own
     })
 
     if (!expiredBody.transfer) {
-      throw new Error('Expected the overdue transfer to remain visible to the current owner as EXPIRED.')
+      throw new Error(
+        'Expected the overdue transfer to remain visible to the current owner as EXPIRED.',
+      )
     }
 
     expect(new Date(expiredBody.transfer.expiresAt).getTime()).toBeLessThan(Date.now())

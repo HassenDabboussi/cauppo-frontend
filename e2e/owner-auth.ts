@@ -3,19 +3,19 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
-  expect,
-  request,
   type Browser,
   type Fixtures,
   type Locator,
   type Page,
+  type Request as PlaywrightRequest,
   type PlaywrightTestArgs,
   type PlaywrightTestOptions,
-  type Request as PlaywrightRequest,
   type PlaywrightWorkerArgs,
   type PlaywrightWorkerOptions,
   type Response,
   type Route,
+  expect,
+  request,
 } from '@playwright/test'
 
 import type {
@@ -59,9 +59,7 @@ type PersistedStorageState = {
   origins?: StorageStateOrigin[]
 }
 
-type PersistedStorageStateValidationResult =
-  | { ok: true }
-  | { ok: false; reason: string }
+type PersistedStorageStateValidationResult = { ok: true } | { ok: false; reason: string }
 
 type ReleaseLock = () => void
 
@@ -168,7 +166,10 @@ function buildStoredAuthSession({
   }
 }
 
-function prioritizeSelectedRole(selectedRole: RolePayload, roles: readonly RolePayload[]): RolePayload[] {
+function prioritizeSelectedRole(
+  selectedRole: RolePayload,
+  roles: readonly RolePayload[],
+): RolePayload[] {
   return [selectedRole, ...roles.filter((role) => role.roleId !== selectedRole.roleId)]
 }
 
@@ -328,7 +329,9 @@ function isExpectedAuthCallbackConsoleNoise(message: string, locationUrl?: strin
   }
 
   if (
-    message.includes('Failed to fetch RSC payload for http://app.cauppo.localhost/auth/callback?') &&
+    message.includes(
+      'Failed to fetch RSC payload for http://app.cauppo.localhost/auth/callback?',
+    ) &&
     message.includes('Falling back to browser navigation')
   ) {
     return true
@@ -378,7 +381,10 @@ function isExpectedAuthNavigationRequestFailure(request: PlaywrightRequest) {
   )
 }
 
-function resolveSelectRoleRetryDelayMs(retryAfterHeader: string | undefined, attempt: number): number {
+function resolveSelectRoleRetryDelayMs(
+  retryAfterHeader: string | undefined,
+  attempt: number,
+): number {
   const retryAfterSeconds = Number.parseInt(retryAfterHeader ?? '', 10)
 
   if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
@@ -458,7 +464,9 @@ async function waitForOwnerRouteOrLogin(page: Page, readyLocator: Locator) {
       return
     }
 
-    throw new Error(`Waiting for either the target owner route or the login page. Current URL: ${page.url()}`)
+    throw new Error(
+      `Waiting for either the target owner route or the login page. Current URL: ${page.url()}`,
+    )
   }).toPass({ timeout: 20_000 })
 
   return loginHeading
@@ -495,7 +503,9 @@ export function attachOwnerRuntimeCollectors(
       return
     }
 
-    requestFailures.push(`${request.method()} ${request.url()} :: ${request.failure()?.errorText ?? 'unknown failure'}`)
+    requestFailures.push(
+      `${request.method()} ${request.url()} :: ${request.failure()?.errorText ?? 'unknown failure'}`,
+    )
   })
 
   page.on('response', (response) => {
@@ -523,16 +533,26 @@ export function assertNoOwnerRuntimeFailures(
   collectors: RuntimeCollectors,
   options: RuntimeCollectorOptions = {},
 ) {
-  expect.soft(collectors.consoleErrors, `Console errors: ${collectors.consoleErrors.join(' | ')}`).toEqual([])
-  expect.soft(collectors.pageErrors, `Page errors: ${collectors.pageErrors.join(' | ')}`).toEqual([])
-  expect.soft(collectors.requestFailures, `Request failures: ${collectors.requestFailures.join(' | ')}`).toEqual([])
-  expect.soft(collectors.serverErrors, `Server errors: ${collectors.serverErrors.join(' | ')}`).toEqual([])
+  expect
+    .soft(collectors.consoleErrors, `Console errors: ${collectors.consoleErrors.join(' | ')}`)
+    .toEqual([])
+  expect
+    .soft(collectors.pageErrors, `Page errors: ${collectors.pageErrors.join(' | ')}`)
+    .toEqual([])
+  expect
+    .soft(collectors.requestFailures, `Request failures: ${collectors.requestFailures.join(' | ')}`)
+    .toEqual([])
+  expect
+    .soft(collectors.serverErrors, `Server errors: ${collectors.serverErrors.join(' | ')}`)
+    .toEqual([])
 
   if (options.trackUnauthorizedResponses) {
-    expect.soft(
-      collectors.unauthorizedResponses,
-      `Unauthorized responses: ${collectors.unauthorizedResponses.join(' | ')}`,
-    ).toEqual([])
+    expect
+      .soft(
+        collectors.unauthorizedResponses,
+        `Unauthorized responses: ${collectors.unauthorizedResponses.join(' | ')}`,
+      )
+      .toEqual([])
   }
 }
 
@@ -552,9 +572,7 @@ export function consumeExpectedActiveRoleRefreshSessionNotFoundConsoleError(
     return
   }
 
-  const expectedConsoleIndex = collectors.consoleErrors.indexOf(
-    GENERIC_NOT_FOUND_CONSOLE_ERROR,
-  )
+  const expectedConsoleIndex = collectors.consoleErrors.indexOf(GENERIC_NOT_FOUND_CONSOLE_ERROR)
 
   if (expectedConsoleIndex !== -1) {
     collectors.consoleErrors.splice(expectedConsoleIndex, 1)
@@ -620,12 +638,16 @@ export async function loginAsOwner(page: Page, storageStatePath: string, destina
     const hasLoginError = await loginError.isVisible()
 
     if (!isOwnerRoute && !isRolePicker && !hasLoginError) {
-      throw new Error(`Waiting for owner session, role picker, or login failure. Current URL: ${currentUrl}`)
+      throw new Error(
+        `Waiting for owner session, role picker, or login failure. Current URL: ${currentUrl}`,
+      )
     }
   }).toPass({ timeout: 20_000 })
 
   if (await loginError.isVisible()) {
-    throw new Error(`Owner login failed for ${ownerEmail}: ${(await loginError.textContent())?.trim() ?? 'Unknown login error'}`)
+    throw new Error(
+      `Owner login failed for ${ownerEmail}: ${(await loginError.textContent())?.trim() ?? 'Unknown login error'}`,
+    )
   }
 
   if (await rolePickerHeading.isVisible()) {
@@ -650,7 +672,7 @@ export async function restoreOwnerRoute(
 
   const loginHeading = await waitForOwnerRouteOrLogin(page, options.readyLocator)
 
-  if (isLoginPath(new URL(page.url()).pathname) || await loginHeading.isVisible()) {
+  if (isLoginPath(new URL(page.url()).pathname) || (await loginHeading.isVisible())) {
     await loginAsOwner(page, storageStatePath, options.destination)
   }
 
@@ -671,7 +693,7 @@ export async function reloadOwnerRoute(
 
   const loginHeading = await waitForOwnerRouteOrLogin(page, options.readyLocator)
 
-  if (isLoginPath(new URL(page.url()).pathname) || await loginHeading.isVisible()) {
+  if (isLoginPath(new URL(page.url()).pathname) || (await loginHeading.isVisible())) {
     await loginAsOwner(page, storageStatePath, options.destination)
   }
 
@@ -731,7 +753,8 @@ export async function ensureOwnerRestaurantExists(
     `Expected owner restaurants list read to return 200 from ${restaurantsListResponse.url()}`,
   ).toBe(200)
 
-  const restaurantsListBody = (await restaurantsListResponse.json()) as OwnerRestaurantListReadResponse
+  const restaurantsListBody =
+    (await restaurantsListResponse.json()) as OwnerRestaurantListReadResponse
   const existingRestaurant = restaurantsListBody.restaurants[0]
 
   if (existingRestaurant && !options.forceCreate) {
@@ -760,7 +783,8 @@ export async function ensureOwnerRestaurantExists(
     `Expected owner restaurant create to return 201 from ${createRestaurantResponse.url()}`,
   ).toBe(201)
 
-  const createRestaurantBody = (await createRestaurantResponse.json()) as OwnerRestaurantCreateResponse
+  const createRestaurantBody =
+    (await createRestaurantResponse.json()) as OwnerRestaurantCreateResponse
 
   await expect(page.getByText('Restaurant created', { exact: true })).toBeVisible()
   await expect(page.getByText(fixture.name, { exact: true })).toBeVisible()
@@ -784,15 +808,19 @@ async function waitForOwnerAuthResolution(page: Page) {
   await expect(async () => {
     const pathname = new URL(page.url()).pathname
 
-    if (isOwnerPath(pathname) && await ownerNavigation.isVisible()) {
+    if (isOwnerPath(pathname) && (await ownerNavigation.isVisible())) {
       return
     }
 
-    if (isRolePickerPath(pathname) || await rolePickerHeading.isVisible()) {
+    if (isRolePickerPath(pathname) || (await rolePickerHeading.isVisible())) {
       return
     }
 
-    if (isLoginPath(pathname) || await loginHeading.isVisible() || await loginError.isVisible()) {
+    if (
+      isLoginPath(pathname) ||
+      (await loginHeading.isVisible()) ||
+      (await loginError.isVisible())
+    ) {
       return
     }
 
@@ -860,7 +888,11 @@ async function finalizeOwnerSession(
     throw new Error(`Expected an OWNER role for ${ownerEmail} during auth bootstrap.`)
   }
   assertRecordedOwnerRole(ownerRole, 'Owner bootstrap login role list')
-  const selectRoleBody = await selectOwnerRoleWithRetry(authContext, loginBody.tempToken, ownerRole.roleId)
+  const selectRoleBody = await selectOwnerRoleWithRetry(
+    authContext,
+    loginBody.tempToken,
+    ownerRole.roleId,
+  )
   assertRecordedOwnerRole(selectRoleBody.selectedRole, 'Owner bootstrap select-role response')
 
   return buildStoredAuthSession({
@@ -1004,7 +1036,9 @@ async function bootstrapOwnerSession(
 
         await context.storageState({ path: storageStatePath })
 
-        if (!(await canReusePersistedOwnerSession(browser, baseURL, validationPath, storageStatePath))) {
+        if (
+          !(await canReusePersistedOwnerSession(browser, baseURL, validationPath, storageStatePath))
+        ) {
           throw new Error(
             `API-bootstrap owner storage state at ${storageStatePath} could not be reused in a fresh browser context.`,
           )
@@ -1031,10 +1065,14 @@ async function bootstrapOwnerSession(
 
         await waitForOwnerAuthResolution(page)
 
-        const loginError = page.getByText(/Invalid email or password\.|Unable to sign in right now\./)
+        const loginError = page.getByText(
+          /Invalid email or password\.|Unable to sign in right now\./,
+        )
 
         if (await loginError.isVisible()) {
-          throw new Error(`Owner login failed for ${ownerEmail}: ${(await loginError.textContent())?.trim() ?? 'Unknown login error'}`)
+          throw new Error(
+            `Owner login failed for ${ownerEmail}: ${(await loginError.textContent())?.trim() ?? 'Unknown login error'}`,
+          )
         }
 
         if (isRolePickerPath(new URL(page.url()).pathname)) {
@@ -1064,7 +1102,9 @@ async function bootstrapOwnerSession(
 
         await fallbackContext.storageState({ path: storageStatePath })
 
-        if (!(await canReusePersistedOwnerSession(browser, baseURL, validationPath, storageStatePath))) {
+        if (
+          !(await canReusePersistedOwnerSession(browser, baseURL, validationPath, storageStatePath))
+        ) {
           throw new Error(
             `Browser-driven owner storage state at ${storageStatePath} could not be reused in a fresh browser context.`,
           )

@@ -1,11 +1,10 @@
 import { CircleAlert, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import type { OwnerCreateRestaurantManagerBody } from '@/contracts/rest/owner.contract'
 import {
+  type FieldErrors,
   validateEmail,
   validateRequiredName,
-  type FieldErrors,
 } from '@/components/auth/auth-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -19,6 +18,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import type { OwnerCreateRestaurantManagerBody } from '@/contracts/rest/owner.contract'
 import { cn } from '@/lib/utils'
 
 type InviteSheetNotice = {
@@ -39,8 +39,7 @@ type ManagerInviteSheetProps = {
 
 const successNoticeClassName =
   'border-emerald-200 bg-emerald-50 text-emerald-800 [&>svg]:text-emerald-700'
-const warningNoticeClassName =
-  'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
+const warningNoticeClassName = 'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
 
 export function ManagerInviteSheet({
   feedback,
@@ -184,8 +183,9 @@ export function ManagerInviteSheet({
               </div>
 
               <div className='rounded-2xl border border-neutral-200 bg-background px-4 py-3 text-sm text-neutral-500'>
-                The role is fixed to <span className='font-semibold text-neutral-dark'>MANAGER</span>{' '}
-                for Sprint 10. Owner cancel-invite controls remain out of scope for this slice.
+                The role is fixed to{' '}
+                <span className='font-semibold text-neutral-dark'>MANAGER</span> for Sprint 10.
+                Owner cancel-invite controls remain out of scope for this slice.
               </div>
             </div>
 

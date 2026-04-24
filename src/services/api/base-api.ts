@@ -9,10 +9,10 @@ import {
 import type { CanonicalErrorResponse } from '@/contracts/rest/error.contract'
 import { activeRoleRecoveryState, loginRecoveryState } from '@/lib/auth-recovery'
 import {
+  type AuthState,
   clearActiveRole,
   clearCredentials,
   setRecoveryState,
-  type AuthState,
 } from '@/store/auth-slice'
 
 type BaseApiState = {
@@ -197,7 +197,11 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
     if (endpointRequiresBearer(endpoint) && !state.auth.tokenSet?.accessToken) {
       applyLoginRecovery(api)
       return {
-        error: createAuthError(401, 'AUTH_REQUIRED', 'Secure sign-in is required for this request.'),
+        error: createAuthError(
+          401,
+          'AUTH_REQUIRED',
+          'Secure sign-in is required for this request.',
+        ),
       }
     }
 
@@ -224,7 +228,8 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
         applyLoginRecovery(api)
       } else if (
         endpointRequiresActiveRole(endpoint) &&
-        (normalizedError.status === 403 || isMissingActiveRoleContinuation(endpoint, normalizedError))
+        (normalizedError.status === 403 ||
+          isMissingActiveRoleContinuation(endpoint, normalizedError))
       ) {
         applyActiveRoleRecovery(api)
       }

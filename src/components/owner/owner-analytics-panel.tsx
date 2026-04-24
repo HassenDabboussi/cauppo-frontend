@@ -35,8 +35,8 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import type { AnalyticsFreshness } from '@/contracts/rest/manager-analytics.contract'
 import type {
-  OwnerAnalyticsOverviewRestaurantComparisonRow,
   OwnerAnalyticsOverviewResponse,
+  OwnerAnalyticsOverviewRestaurantComparisonRow,
   OwnerAnalyticsStatsAggregateContractResponse,
   OwnerAnalyticsStatsPerformanceHighlights,
   OwnerAnalyticsStatsResponse,
@@ -280,7 +280,9 @@ function OwnerAnalyticsEmptyState() {
       <div className='flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary'>
         <BarChart3 className='h-7 w-7' aria-hidden='true' />
       </div>
-      <h2 className='mt-5 text-xl font-semibold tracking-tight text-neutral-dark'>No Data Available</h2>
+      <h2 className='mt-5 text-xl font-semibold tracking-tight text-neutral-dark'>
+        No Data Available
+      </h2>
       <p className='mt-2 max-w-xl text-sm text-neutral-500'>
         Analytics will populate once restaurants are added and begin processing orders across your
         organization.
@@ -354,7 +356,8 @@ function getDegradedFreshnessCopy(freshness?: AnalyticsFreshness) {
   }
 
   return {
-    description: 'The analytics read model is temporarily unavailable. Placeholder values stay on screen so you can keep navigating safely.',
+    description:
+      'The analytics read model is temporarily unavailable. Placeholder values stay on screen so you can keep navigating safely.',
     title: 'Analytics freshness unavailable',
   }
 }
@@ -393,12 +396,14 @@ export function useOwnerAnalyticsPanelState(): OwnerAnalyticsPanelState {
   const controlsDisabled = isForbidden || (!hasAnyData && statsQuery.isError && !stats)
   const currentFreshness = overview?.freshness ?? stats?.freshness
   const statsRestaurantName =
-    stats && !isAggregateStats(stats) ? (stats.restaurantName ?? selectedRestaurant?.name) : undefined
+    stats && !isAggregateStats(stats)
+      ? (stats.restaurantName ?? selectedRestaurant?.name)
+      : undefined
   const analyticsTitle = selectedRestaurant
     ? `${selectedRestaurant.name} · ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
     : selectedRestaurantId && statsRestaurantName
       ? `${statsRestaurantName} · ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
-    : `All Restaurants · ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
+      : `All Restaurants · ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
 
   const handleRefresh = () => {
     void Promise.all([overviewQuery.refetch(), statsQuery.refetch()])
@@ -546,7 +551,10 @@ export function OwnerAnalyticsPanel({
               <p className='text-xs font-medium uppercase tracking-[0.16em] text-neutral-500'>
                 Timeframe
               </p>
-              <Select onValueChange={(value) => state.handlePeriodChange(value as DashboardPeriod)} value={state.period}>
+              <Select
+                onValueChange={(value) => state.handlePeriodChange(value as DashboardPeriod)}
+                value={state.period}
+              >
                 <SelectTrigger className='w-full' disabled={state.controlsDisabled}>
                   <SelectValue placeholder='Select timeframe' />
                 </SelectTrigger>
@@ -566,7 +574,9 @@ export function OwnerAnalyticsPanel({
               </p>
               <Select
                 disabled={state.controlsDisabled || state.restaurants.length === 0}
-                onValueChange={(value) => state.handleRestaurantChange(value === 'all' ? undefined : value)}
+                onValueChange={(value) =>
+                  state.handleRestaurantChange(value === 'all' ? undefined : value)
+                }
                 value={state.selectedRestaurantId ?? 'all'}
               >
                 <SelectTrigger className='w-full'>
@@ -611,10 +621,7 @@ export function OwnerAnalyticsPanel({
       ) : null}
 
       {degradedFreshness && !showEmptyState ? (
-        <StateBanner
-          description={degradedFreshness.description}
-          title={degradedFreshness.title}
-        />
+        <StateBanner description={degradedFreshness.description} title={degradedFreshness.title} />
       ) : null}
 
       {showEmptyState ? <OwnerAnalyticsEmptyState /> : null}
@@ -622,7 +629,12 @@ export function OwnerAnalyticsPanel({
       {state.isStatsLoading ? (
         <AnalyticsLoadingState />
       ) : state.stats && !showEmptyState ? (
-        <div className={cn('space-y-6', state.isAnalyticsSwitching && 'pointer-events-none opacity-60')}>
+        <div
+          className={cn(
+            'space-y-6',
+            state.isAnalyticsSwitching && 'pointer-events-none opacity-60',
+          )}
+        >
           {isAggregateStats(state.stats) ? (
             <>
               <AggregateKpiCards isLoading={false} overview={state.overview} stats={state.stats} />

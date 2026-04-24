@@ -1,10 +1,6 @@
 import { Building2, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { TableSkeletonRow } from '@/components/manager/table-skeleton-row'
-import {
-  type OwnerAnalyticsFeedbackRestaurantRanking,
-  type OwnerAnalyticsRestaurantTrend,
-} from '@/contracts/rest/owner-analytics.contract'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -17,6 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import type {
+  OwnerAnalyticsFeedbackRestaurantRanking,
+  OwnerAnalyticsRestaurantTrend,
+} from '@/contracts/rest/owner-analytics.contract'
 
 type FeedbackRankingsTableProps = {
   caption: string

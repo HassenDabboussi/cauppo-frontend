@@ -1,4 +1,4 @@
-import { expect, test as base } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
 
 import {
   assertNoOwnerRuntimeFailures,
@@ -8,7 +8,7 @@ import {
   restoreOwnerRoute,
 } from './owner-auth'
 
-const test = base.extend<{}, { workerStorageState: string }>(
+const test = base.extend<Record<string, never>, { workerStorageState: string }>(
   createOwnerStorageStateFixtures('/owner/restaurants'),
 )
 
@@ -51,7 +51,9 @@ test('live owner restaurants renders actions menu and opens the delete confirmat
   await expect(deactivateMenuItem).toBeEnabled({ timeout: 20_000 })
   await deactivateMenuItem.click()
 
-  await expect(page.getByRole('dialog', { name: 'Deactivate Restaurant', exact: true })).toBeVisible({
+  await expect(
+    page.getByRole('dialog', { name: 'Deactivate Restaurant', exact: true }),
+  ).toBeVisible({
     timeout: 20_000,
   })
 

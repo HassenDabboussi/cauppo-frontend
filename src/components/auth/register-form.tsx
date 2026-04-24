@@ -2,7 +2,6 @@ import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import type { AuthRegisterRequest, AuthSex } from '@/contracts/rest/auth.contract'
 import { AuthFormField, getFieldDescribedBy } from '@/components/auth/auth-form-field'
 import {
   focusField,
@@ -27,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import type { AuthRegisterRequest, AuthSex } from '@/contracts/rest/auth.contract'
 import { cn } from '@/lib/utils'
 import { useRegisterMutation } from '@/services/api/auth-api'
 
@@ -110,7 +110,8 @@ export function RegisterForm() {
   }
 
   const handleStepChange = (nextStep: RegisterStep, focusTargetId?: string) => {
-    const nextFocusTargetId = focusTargetId ?? (nextStep === 2 ? 'reg-sex-trigger' : 'reg-first-name')
+    const nextFocusTargetId =
+      focusTargetId ?? (nextStep === 2 ? 'reg-sex-trigger' : 'reg-first-name')
 
     if (step === nextStep) {
       focusField(nextFocusTargetId)
@@ -324,7 +325,10 @@ export function RegisterForm() {
 
                   <AuthFormField error={fieldErrors.email} id='reg-email' label='Email' required>
                     <Input
-                      aria-describedby={getFieldDescribedBy('reg-email', Boolean(fieldErrors.email))}
+                      aria-describedby={getFieldDescribedBy(
+                        'reg-email',
+                        Boolean(fieldErrors.email),
+                      )}
                       aria-invalid={Boolean(fieldErrors.email)}
                       autoComplete='email'
                       disabled={isLoading}
@@ -521,7 +525,9 @@ export function RegisterForm() {
                   <Button
                     aria-busy={isLoading}
                     className='h-10 w-full gap-2 bg-primary text-primary-foreground hover:bg-primary/90'
-                    disabled={isLoading || !termsAccepted || isMismatch || passwordStrength.score < 2}
+                    disabled={
+                      isLoading || !termsAccepted || isMismatch || passwordStrength.score < 2
+                    }
                     type='submit'
                   >
                     Continue →
@@ -593,7 +599,12 @@ export function RegisterForm() {
                     >
                       Skip →
                     </Button>
-                    <Button aria-busy={isLoading} className='ml-auto gap-2' disabled={isLoading} type='submit'>
+                    <Button
+                      aria-busy={isLoading}
+                      className='ml-auto gap-2'
+                      disabled={isLoading}
+                      type='submit'
+                    >
                       {isLoading ? (
                         <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
                       ) : (

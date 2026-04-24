@@ -8,16 +8,16 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
 import type { AuthUserSummary, RolePayload } from '@/contracts/rest/auth.contract'
 import type {
-  OwnerOrganization,
-  OwnerRestaurantDetail,
-  OwnerRestaurantListResponse,
-} from '@/contracts/rest/owner.contract'
-import type {
   OwnerAnalyticsFeedbackGlobalResponse,
   OwnerAnalyticsOverviewResponse,
   OwnerAnalyticsStatsResponse,
 } from '@/contracts/rest/owner-analytics.contract'
 import type { OwnerFeedbackResponse } from '@/contracts/rest/owner-feedback.contract'
+import type {
+  OwnerOrganization,
+  OwnerRestaurantDetail,
+  OwnerRestaurantListResponse,
+} from '@/contracts/rest/owner.contract'
 import { OwnerAnalyticsPage } from '@/pages/owner/owner-analytics-page'
 import { OwnerFeedbackPage } from '@/pages/owner/owner-feedback-page'
 import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
@@ -609,7 +609,9 @@ describe('owner workspace routes', () => {
     })
 
     expect(screen.getByRole('heading', { name: /organization feedback/i })).toBeInTheDocument()
-    expect(screen.getByText(/global, aggregate-only insight across your restaurants/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/global, aggregate-only insight across your restaurants/i),
+    ).toBeInTheDocument()
 
     await user.click(within(navigation).getByRole('link', { name: /^restaurants/i }))
 
@@ -711,7 +713,9 @@ describe('owner workspace routes', () => {
 
     expect(screen.getByRole('heading', { name: /organization feedback/i })).toBeInTheDocument()
     expect(screen.getByText(/some feedback data is temporarily unavailable/i)).toBeInTheDocument()
-    expect(screen.getByText(/2 owner-visible feedback entries across 2 restaurants/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/2 owner-visible feedback entries across 2 restaurants/i),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: /owner navigation/i })).toBeInTheDocument()
   })

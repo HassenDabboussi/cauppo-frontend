@@ -2,16 +2,13 @@ import { ArrowLeft, CircleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import type { OwnerOrganizationTransferState } from '@/contracts/rest/owner.contract'
 import { getApiErrorMessage, isApiError } from '@/components/auth/auth-helpers'
 import { OwnershipTransferPanel } from '@/components/owner/ownership-transfer-panel'
-import {
-  ContentForbiddenState,
-  SectionUnavailableCard,
-} from '@/components/state/read-state'
+import { ContentForbiddenState, SectionUnavailableCard } from '@/components/state/read-state'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import type { OwnerOrganizationTransferState } from '@/contracts/rest/owner.contract'
 import {
   useCancelOwnerOrganizationTransferMutation,
   useCreateOwnerOrganizationTransferMutation,
@@ -33,10 +30,7 @@ const isMissingOwnerContextError = (error: unknown) => {
   )
 }
 
-const getTransferRefreshNotice = (
-  error: unknown,
-  hasOwnerTransferSnapshot: boolean,
-) => {
+const getTransferRefreshNotice = (error: unknown, hasOwnerTransferSnapshot: boolean) => {
   if (!error || !hasOwnerTransferSnapshot) {
     return null
   }
@@ -71,7 +65,8 @@ export function OwnerTransferPage() {
   const transferQuery = useGetOwnerOrganizationTransferQuery()
   const [createTransfer, createTransferState] = useCreateOwnerOrganizationTransferMutation()
   const [cancelTransfer, cancelTransferState] = useCancelOwnerOrganizationTransferMutation()
-  const [lastResolvedTransfer, setLastResolvedTransfer] = useState<OwnerOrganizationTransferState | null>(null)
+  const [lastResolvedTransfer, setLastResolvedTransfer] =
+    useState<OwnerOrganizationTransferState | null>(null)
   const [hasResolvedTransferSnapshot, setHasResolvedTransferSnapshot] = useState(false)
 
   useEffect(() => {
@@ -94,10 +89,7 @@ export function OwnerTransferPage() {
     Boolean(transferQuery.error) &&
     !isForbidden &&
     !isMissingContext
-  const refreshNotice = getTransferRefreshNotice(
-    transferQuery.error,
-    hasResolvedTransferSnapshot,
-  )
+  const refreshNotice = getTransferRefreshNotice(transferQuery.error, hasResolvedTransferSnapshot)
 
   const handleRefresh = () => {
     void transferQuery.refetch()
@@ -155,7 +147,10 @@ export function OwnerTransferPage() {
               <h1 className='text-2xl font-semibold tracking-tight text-neutral-dark'>
                 Ownership Transfer
               </h1>
-              <Badge className='border-destructive/20 bg-destructive/10 text-destructive' variant='outline'>
+              <Badge
+                className='border-destructive/20 bg-destructive/10 text-destructive'
+                variant='outline'
+              >
                 Current owner only
               </Badge>
             </div>

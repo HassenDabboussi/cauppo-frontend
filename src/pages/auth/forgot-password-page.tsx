@@ -4,8 +4,8 @@ import { Loader2, Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { AuthFormField, getFieldDescribedBy } from '@/components/auth/auth-form-field'
-import { AuthShell } from '@/components/auth/auth-shell'
 import { focusField, validateEmail } from '@/components/auth/auth-helpers'
+import { AuthShell } from '@/components/auth/auth-shell'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -80,7 +80,12 @@ export function ForgotPasswordPage() {
             </div>
 
             <div className='space-y-3'>
-              <Button className='w-full' onClick={() => setIsSuccess(false)} type='button' variant='ghost'>
+              <Button
+                className='w-full'
+                onClick={() => setIsSuccess(false)}
+                type='button'
+                variant='ghost'
+              >
                 Resend link
               </Button>
               <Link
@@ -103,7 +108,12 @@ export function ForgotPasswordPage() {
             </CardHeader>
             <CardContent className='px-8 pb-8'>
               <form className='space-y-4' onSubmit={handleSubmit} noValidate>
-                <AuthFormField error={fieldErrors.email} id='forgot-password-email' label='Email' required>
+                <AuthFormField
+                  error={fieldErrors.email}
+                  id='forgot-password-email'
+                  label='Email'
+                  required
+                >
                   <Input
                     aria-describedby={getFieldDescribedBy(
                       'forgot-password-email',
@@ -126,7 +136,12 @@ export function ForgotPasswordPage() {
                   />
                 </AuthFormField>
 
-                <Button aria-busy={isLoading} className='h-10 w-full' disabled={isLoading} type='submit'>
+                <Button
+                  aria-busy={isLoading}
+                  className='h-10 w-full'
+                  disabled={isLoading}
+                  type='submit'
+                >
                   {isLoading ? (
                     <>
                       <Loader2 className='mr-2 h-4 w-4 animate-spin' aria-hidden='true' />

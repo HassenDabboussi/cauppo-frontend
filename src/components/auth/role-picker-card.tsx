@@ -75,7 +75,7 @@ export function RolePickerCard({
             ))}
           </div>
         ) : roles.length > 0 ? (
-          <ScrollArea className='max-h-[22rem] pr-2'>
+          <ScrollArea className='max-h-88 pr-2'>
             <RadioGroup onValueChange={onSelect} value={selectedRoleId ?? undefined}>
               {roles.map((role) => {
                 const Icon = iconByRole[role.role]
@@ -111,7 +111,10 @@ export function RolePickerCard({
                         </p>
                       </div>
                       {isSelected ? (
-                        <CheckCircle2 className='mt-1 h-5 w-5 shrink-0 text-primary' aria-hidden='true' />
+                        <CheckCircle2
+                          className='mt-1 h-5 w-5 shrink-0 text-primary'
+                          aria-hidden='true'
+                        />
                       ) : null}
                     </div>
                   </label>

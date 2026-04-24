@@ -30,7 +30,9 @@ describe('frontend provenance wrapper', () => {
     const runnerSource = readRunnerSource()
 
     expect(packageJson.scripts?.['test:e2e']).toBe('node ./e2e/run-playwright.mjs host-run')
-    expect(packageJson.scripts?.['test:e2e:host-run']).toBe('node ./e2e/run-playwright.mjs host-run')
+    expect(packageJson.scripts?.['test:e2e:host-run']).toBe(
+      'node ./e2e/run-playwright.mjs host-run',
+    )
     expect(packageJson.scripts?.['test:e2e:compose-backed']).toBe(
       'node ./e2e/run-playwright.mjs compose-backed',
     )

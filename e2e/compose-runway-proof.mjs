@@ -10,6 +10,10 @@ import {
   placeholderManagementClientIdValues,
   sharedOccupancyPortKeys,
 } from './auth-proof-shared.mjs'
+import {
+  resolveSprint18Phase4ComposeProofPolicy,
+  validateSprint18Phase4ProofEnv,
+} from './sprint-18-phase-4-proof.mjs'
 
 const composeRunwayProofKind = 'cauppo-compose-e2e-sequencing-proof'
 const developmentRestartProofKind = 'cauppo-development-restart-durability-proof'
@@ -269,6 +273,7 @@ function buildProofFilePayload({
   checks,
   stageResults,
   checkedAt,
+  proofPolicy,
 }) {
   const ready = blockers.length === 0
 
@@ -282,6 +287,7 @@ function buildProofFilePayload({
     stages: stageResults,
     checks,
     blockers,
+    ...(proofPolicy ? { proofPolicy } : {}),
   }
 }
 
@@ -1321,9 +1327,11 @@ async function ensureIsolatedTestProof({
   const blockers = []
   const checkedAt = new Date().toISOString()
   const authDirectoryPath = resolve(dirname(approvedEnvFile), '..', 'frontend', 'e2e', '.auth')
+  const sprint18Phase4ProofEnabled = process.env.CAUPPO_PLAYWRIGHT_SPRINT18_PHASE4_PROOF === 'true'
 
   const stageResults = {
     envGuard: true,
+    legacyOnlyProofBoundary: true,
     isolatedRestartDurability: false,
     developmentReuseRejection: false,
     sharedOccupancyRejection: false,
@@ -1347,6 +1355,14 @@ async function ensureIsolatedTestProof({
   stageResults.envGuard = blockers.length === 0
 
   let checkpoint = blockers.length
+  if (sprint18Phase4ProofEnabled) {
+    for (const issue of validateSprint18Phase4ProofEnv()) {
+      addBlocker(blockers, issue)
+    }
+  }
+  stageResults.legacyOnlyProofBoundary = blockers.length === checkpoint
+
+  checkpoint = blockers.length
   const isolatedRestartContract = validateIsolatedRestartContract({
     entries,
     authoritativeRecord,
@@ -1618,6 +1634,7 @@ async function ensureIsolatedTestProof({
     },
     stageResults,
     checkedAt,
+    proofPolicy: sprint18Phase4ProofEnabled ? resolveSprint18Phase4ComposeProofPolicy() : undefined,
   })
 
   writeProofFile(proofFilePath, payload)

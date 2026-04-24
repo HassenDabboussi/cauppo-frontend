@@ -1,10 +1,10 @@
 // @vitest-environment node
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const currentFile = fileURLToPath(import.meta.url)
 const currentDir = dirname(currentFile)
@@ -14,10 +14,7 @@ const composeEnvFile = resolve(repoRoot, 'envs', '.env.ci')
 const dockerExecutable = process.platform === 'win32' ? 'docker.exe' : 'docker'
 const commandTimeoutMs = 120_000
 const bootstrapPollTimeoutMs = 60_000
-const requiredSchemaDatabases = [
-  'cauppo_users_test',
-  'cauppo_feedback_test',
-] as const
+const requiredSchemaDatabases = ['cauppo_users_test', 'cauppo_feedback_test'] as const
 
 const deferredSchemaDatabases = [
   'cauppo_menu_test',
@@ -78,7 +75,13 @@ const composeCommandEnv = {
   ...process.env,
   ...composeEnv,
 }
-const baseComposeArgs = ['compose', '--project-name', composeProjectName, '--env-file', composeEnvFile]
+const baseComposeArgs = [
+  'compose',
+  '--project-name',
+  composeProjectName,
+  '--env-file',
+  composeEnvFile,
+]
 
 type SchemaDatabase = (typeof schemaDatabases)[number]
 
@@ -172,7 +175,10 @@ async function waitForComposeProjectRemoval() {
   }
 
   const lingeringContainers = readProjectContainerRecords()
-    .map((record) => `${record.Names ?? record.Name ?? '<unknown>'}: ${record.Status ?? record.State ?? 'unknown'}`)
+    .map(
+      (record) =>
+        `${record.Names ?? record.Name ?? '<unknown>'}: ${record.Status ?? record.State ?? 'unknown'}`,
+    )
     .join('; ')
 
   throw new Error(
@@ -196,7 +202,9 @@ async function waitForPostgres() {
     await new Promise((resolvePoll) => setTimeout(resolvePoll, 2_000))
   }
 
-  throw new Error('Timed out waiting for postgres to become ready in the compose-backed test bootstrap.')
+  throw new Error(
+    'Timed out waiting for postgres to become ready in the compose-backed test bootstrap.',
+  )
 }
 
 function getPublicTableCount(databaseName: SchemaDatabase) {
@@ -207,7 +215,19 @@ function getPublicTableCount(databaseName: SchemaDatabase) {
     "  AND table_type = 'BASE TABLE';",
   ].join(' ')
 
-  const result = runCompose(['exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', databaseName, '-At', '-c', query])
+  const result = runCompose([
+    'exec',
+    '-T',
+    'postgres',
+    'psql',
+    '-U',
+    'postgres',
+    '-d',
+    databaseName,
+    '-At',
+    '-c',
+    query,
+  ])
   return Number.parseInt(result.stdout.trim(), 10)
 }
 
@@ -217,14 +237,25 @@ function readSchemaCounts() {
   ) as Record<SchemaDatabase, number>
 }
 
-function formatCounts(databases: readonly SchemaDatabase[], counts: Record<SchemaDatabase, number>) {
+function formatCounts(
+  databases: readonly SchemaDatabase[],
+  counts: Record<SchemaDatabase, number>,
+) {
   return databases.map((databaseName) => `${databaseName}=${counts[databaseName]}`).join(', ')
 }
 
 beforeAll(async () => {
   runCompose(['down', '-v', '--remove-orphans'], { allowFailure: true })
   await waitForComposeProjectRemoval()
-  runDocker([...baseComposeArgs, '--profile', 'test-guard', 'run', '--rm', '--no-deps', 'test-env-guard'])
+  runDocker([
+    ...baseComposeArgs,
+    '--profile',
+    'test-guard',
+    'run',
+    '--rm',
+    '--no-deps',
+    'test-env-guard',
+  ])
   runCompose(['up', '-d', 'postgres'])
   await waitForPostgres()
   runCompose(['run', '--rm', '--no-deps', 'user-service-db-init'])
@@ -244,7 +275,9 @@ describe('compose-backed TEST bootstrap', () => {
       expect(counts.cauppo_feedback_test).toBeGreaterThan(0)
       expect(counts.cauppo_users_test).toBeGreaterThan(0)
 
-      const missingSchemaDatabases = requiredSchemaDatabases.filter((databaseName) => counts[databaseName] === 0)
+      const missingSchemaDatabases = requiredSchemaDatabases.filter(
+        (databaseName) => counts[databaseName] === 0,
+      )
 
       if (missingSchemaDatabases.length > 0) {
         throw new Error(

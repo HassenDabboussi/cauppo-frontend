@@ -12,7 +12,9 @@ const SIGNED_OUT_NOTICE = 'You have been signed out safely.'
 export function useLogout() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
-  const activeRoleSessionRef = useAppSelector((state) => state.auth.activeRole?.activeRoleSessionRef)
+  const activeRoleSessionRef = useAppSelector(
+    (state) => state.auth.activeRole?.activeRoleSessionRef,
+  )
   const idToken = useAppSelector((state) => state.auth.tokenSet?.idToken ?? null)
   const [revokeActiveRole, { isLoading }] = useActiveRoleRevokeMutation()
 

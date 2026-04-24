@@ -273,8 +273,7 @@ const fetchUserSummary = async (
       name:
         fallbackClaims.name ?? fallbackClaims.preferred_username ?? fallbackClaims.email ?? 'User',
       email: fallbackClaims.email ?? '',
-      username:
-        fallbackClaims.preferred_username ?? fallbackClaims.email ?? fallbackClaims.sub,
+      username: fallbackClaims.preferred_username ?? fallbackClaims.email ?? fallbackClaims.sub,
     }
   }
 
@@ -292,23 +291,19 @@ const fetchUserSummary = async (
 
     const payload = (await response.json()) as Record<string, unknown>
     const subject =
-      typeof payload.sub === 'string' && payload.sub.length > 0
-        ? payload.sub
-        : fallbackClaims?.sub
+      typeof payload.sub === 'string' && payload.sub.length > 0 ? payload.sub : fallbackClaims?.sub
 
     if (!subject) {
       return null
     }
 
-    const email = typeof payload.email === 'string' ? payload.email : fallbackClaims?.email ?? ''
+    const email = typeof payload.email === 'string' ? payload.email : (fallbackClaims?.email ?? '')
     const username =
       typeof payload.preferred_username === 'string'
         ? payload.preferred_username
         : (fallbackClaims?.preferred_username ?? email) || subject
     const name =
-      typeof payload.name === 'string'
-        ? payload.name
-        : fallbackClaims?.name ?? username
+      typeof payload.name === 'string' ? payload.name : (fallbackClaims?.name ?? username)
 
     return {
       id: subject,

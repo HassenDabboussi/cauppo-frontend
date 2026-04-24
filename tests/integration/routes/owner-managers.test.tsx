@@ -384,23 +384,25 @@ function resetMockState() {
   currentInvitationsQuery = createQueryResult<OwnerInvitationListResponse>({
     data: createInvitationsResponse(pendingInvitationsFixture),
   })
-  createManagerMutation = vi.fn((payload: { body: { email: string; name: string }; restaurantId: string }) => ({
-    unwrap: () =>
-      Promise.resolve<OwnerCreateRestaurantManagerReceipt>({
-        id: 'receipt-1',
-        userId: null,
-        roleId: null,
-        name: payload.body.name,
-        email: payload.body.email,
-        role: 'MANAGER',
-        status: 'PENDING',
-        restaurantId: payload.restaurantId,
-        isActive: false,
-        createdAt: '2026-04-04T13:00:00Z',
-        updatedAt: '2026-04-04T13:00:00Z',
-        lastLoginAt: null,
-      }),
-  }))
+  createManagerMutation = vi.fn(
+    (payload: { body: { email: string; name: string }; restaurantId: string }) => ({
+      unwrap: () =>
+        Promise.resolve<OwnerCreateRestaurantManagerReceipt>({
+          id: 'receipt-1',
+          userId: null,
+          roleId: null,
+          name: payload.body.name,
+          email: payload.body.email,
+          role: 'MANAGER',
+          status: 'PENDING',
+          restaurantId: payload.restaurantId,
+          isActive: false,
+          createdAt: '2026-04-04T13:00:00Z',
+          updatedAt: '2026-04-04T13:00:00Z',
+          lastLoginAt: null,
+        }),
+    }),
+  )
   updateManagerMutation = vi.fn(() => ({
     unwrap: () => Promise.resolve(undefined),
   }))
@@ -428,7 +430,11 @@ function createRouter(initialEntry: '/owner' | '/owner/managers') {
             children: [
               {
                 index: true,
-                element: <section><h1>Owner Landing</h1></section>,
+                element: (
+                  <section>
+                    <h1>Owner Landing</h1>
+                  </section>
+                ),
               },
               {
                 path: 'managers',
@@ -570,9 +576,15 @@ describe('owner managers route', () => {
 
     expect(within(northPendingTable).getByText(/north\.pending@cauppo\.test/i)).toBeInTheDocument()
     expect(within(northPendingTable).queryByText(/alice active/i)).not.toBeInTheDocument()
-    expect(within(northPendingTable).queryByText(/waiter\.pending@cauppo\.test/i)).not.toBeInTheDocument()
-    expect(within(northPendingTable).queryByText(/harbor\.pending@cauppo\.test/i)).not.toBeInTheDocument()
-    expect(within(northPendingTable).getByRole('button', { name: /resend invite/i })).toBeInTheDocument()
+    expect(
+      within(northPendingTable).queryByText(/waiter\.pending@cauppo\.test/i),
+    ).not.toBeInTheDocument()
+    expect(
+      within(northPendingTable).queryByText(/harbor\.pending@cauppo\.test/i),
+    ).not.toBeInTheDocument()
+    expect(
+      within(northPendingTable).getByRole('button', { name: /resend invite/i }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /inactive roster/i }))
 
@@ -627,8 +639,14 @@ describe('owner managers route', () => {
       within(inviteSheet).getByRole('button', { name: /send invitation/i }),
     ).toBeInTheDocument()
 
-    await user.type(within(inviteSheet).getByRole('textbox', { name: /manager name/i }), invitedManagerName)
-    await user.type(within(inviteSheet).getByRole('textbox', { name: /email address/i }), invitedManagerEmail)
+    await user.type(
+      within(inviteSheet).getByRole('textbox', { name: /manager name/i }),
+      invitedManagerName,
+    )
+    await user.type(
+      within(inviteSheet).getByRole('textbox', { name: /email address/i }),
+      invitedManagerEmail,
+    )
     await user.click(within(inviteSheet).getByRole('button', { name: /send invitation/i }))
 
     await waitFor(() => {
@@ -756,9 +774,11 @@ describe('owner managers route', () => {
       resolveResend = resolve
     })
 
-    createManagerMutation = vi.fn((payload: { body: { email: string; name: string }; restaurantId: string }) => ({
-      unwrap: () => resendPromise,
-    }))
+    createManagerMutation = vi.fn(
+      (payload: { body: { email: string; name: string }; restaurantId: string }) => ({
+        unwrap: () => resendPromise,
+      }),
+    )
 
     lazyFetchInvitations = vi.fn(() => ({
       unwrap: async () => {
@@ -811,18 +831,28 @@ describe('owner managers route', () => {
     expect(expiredRow).not.toBeNull()
 
     expect(within(invitationsTable).queryByText(/alice active/i)).not.toBeInTheDocument()
-    expect(within(invitationsTable).queryByText(/harbor\.pending@cauppo\.test/i)).not.toBeInTheDocument()
+    expect(
+      within(invitationsTable).queryByText(/harbor\.pending@cauppo\.test/i),
+    ).not.toBeInTheDocument()
     expect(within(pendingRow as HTMLTableRowElement).getByText(/^PENDING$/i)).toBeInTheDocument()
-    expect(within(pendingRow as HTMLTableRowElement).getByText(/In 7 days \(.+\)/i)).toBeInTheDocument()
+    expect(
+      within(pendingRow as HTMLTableRowElement).getByText(/In 7 days \(.+\)/i),
+    ).toBeInTheDocument()
     expect(within(expiredRow as HTMLTableRowElement).getByText(/^EXPIRED$/i)).toBeInTheDocument()
     expect(within(expiredRow as HTMLTableRowElement).getByText(/Expired .+/i)).toBeInTheDocument()
-    expect(within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend invite/i })).toBeInTheDocument()
-    expect(within(invitationsTable).queryByRole('button', { name: /cancel invite/i })).not.toBeInTheDocument()
+    expect(
+      within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend invite/i }),
+    ).toBeInTheDocument()
+    expect(
+      within(invitationsTable).queryByRole('button', { name: /cancel invite/i }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/manager name/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/email address/i)).not.toBeInTheDocument()
 
-    await user.click(within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend invite/i }))
+    await user.click(
+      within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend invite/i }),
+    )
 
     await waitFor(() => {
       expect(createManagerMutation).toHaveBeenCalledWith({
@@ -835,7 +865,9 @@ describe('owner managers route', () => {
     })
 
     expect(
-      await within(expiredRow as HTMLTableRowElement).findByRole('button', { name: /resending\.\.\./i }),
+      await within(expiredRow as HTMLTableRowElement).findByRole('button', {
+        name: /resending\.\.\./i,
+      }),
     ).toBeDisabled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
@@ -867,7 +899,11 @@ describe('owner managers route', () => {
 
     expect(refreshedRow).not.toBeNull()
     expect(within(refreshedRow as HTMLTableRowElement).getByText(/^PENDING$/i)).toBeInTheDocument()
-    expect(within(refreshedRow as HTMLTableRowElement).getByText(/In 7 days \(.+\)/i)).toBeInTheDocument()
-    expect(within(invitationsTable).queryByRole('button', { name: /cancel invite/i })).not.toBeInTheDocument()
+    expect(
+      within(refreshedRow as HTMLTableRowElement).getByText(/In 7 days \(.+\)/i),
+    ).toBeInTheDocument()
+    expect(
+      within(invitationsTable).queryByRole('button', { name: /cancel invite/i }),
+    ).not.toBeInTheDocument()
   })
 })

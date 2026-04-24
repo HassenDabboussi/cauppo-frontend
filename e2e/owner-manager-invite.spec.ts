@@ -1,5 +1,9 @@
-import { expect, test as base, type Page, type Response } from '@playwright/test'
+import { type Page, type Response, test as base, expect } from '@playwright/test'
 
+import {
+  OWNER_ENDPOINTS,
+  type OwnerCreateRestaurantManagerReceipt,
+} from '../contracts/rest/owner.contract'
 import {
   assertNoOwnerRuntimeFailures,
   attachOwnerRuntimeCollectors,
@@ -10,7 +14,6 @@ import {
   reloadOwnerRoute,
   restoreOwnerRoute,
 } from './owner-auth'
-import { OWNER_ENDPOINTS, type OwnerCreateRestaurantManagerReceipt } from '../contracts/rest/owner.contract'
 
 type OwnerRestaurantListItem = {
   id: string
@@ -62,7 +65,9 @@ const invitationDateFormatter = new Intl.DateTimeFormat('en-TN', {
 })
 const dayInMilliseconds = 24 * 60 * 60 * 1000
 
-const test = base.extend<{}, { workerStorageState: string }>(createOwnerStorageStateFixtures('/owner/managers'))
+const test = base.extend<Record<string, never>, { workerStorageState: string }>(
+  createOwnerStorageStateFixtures('/owner/managers'),
+)
 
 test.describe.configure({ mode: 'serial' })
 
@@ -109,10 +114,7 @@ function resolveInvitationTimestamp(value: string) {
   return Number.isNaN(parsed) ? null : parsed
 }
 
-function isSameInvitationThread(
-  left: OwnerManagerInvitation,
-  right: OwnerManagerInvitation,
-) {
+function isSameInvitationThread(left: OwnerManagerInvitation, right: OwnerManagerInvitation) {
   return (
     normalizeInvitationEmail(left.email) === normalizeInvitationEmail(right.email) &&
     left.role === right.role &&
@@ -120,10 +122,7 @@ function isSameInvitationThread(
   )
 }
 
-function compareInvitationRecency(
-  left: OwnerManagerInvitation,
-  right: OwnerManagerInvitation,
-) {
+function compareInvitationRecency(left: OwnerManagerInvitation, right: OwnerManagerInvitation) {
   const leftCreatedAt =
     resolveInvitationTimestamp(left.createdAt) ?? resolveInvitationTimestamp(left.expiresAt) ?? 0
   const rightCreatedAt =
@@ -147,13 +146,12 @@ function findLatestInvitationInThread(
   invitations: ReadonlyArray<OwnerManagerInvitation>,
   target: OwnerManagerInvitation,
 ) {
-  return invitations.filter((invitation) => isSameInvitationThread(invitation, target)).sort(compareInvitationRecency)[0]
+  return invitations
+    .filter((invitation) => isSameInvitationThread(invitation, target))
+    .sort(compareInvitationRecency)[0]
 }
 
-function hasInvitationAdvanced(
-  previous: OwnerManagerInvitation,
-  next: OwnerManagerInvitation,
-) {
+function hasInvitationAdvanced(previous: OwnerManagerInvitation, next: OwnerManagerInvitation) {
   if (previous.invitationId !== next.invitationId) {
     return true
   }
@@ -161,22 +159,14 @@ function hasInvitationAdvanced(
   const previousExpiresAt = resolveInvitationTimestamp(previous.expiresAt)
   const nextExpiresAt = resolveInvitationTimestamp(next.expiresAt)
 
-  if (
-    previousExpiresAt !== null &&
-    nextExpiresAt !== null &&
-    nextExpiresAt > previousExpiresAt
-  ) {
+  if (previousExpiresAt !== null && nextExpiresAt !== null && nextExpiresAt > previousExpiresAt) {
     return true
   }
 
   const previousCreatedAt = resolveInvitationTimestamp(previous.createdAt)
   const nextCreatedAt = resolveInvitationTimestamp(next.createdAt)
 
-  return (
-    previousCreatedAt !== null &&
-    nextCreatedAt !== null &&
-    nextCreatedAt > previousCreatedAt
-  )
+  return previousCreatedAt !== null && nextCreatedAt !== null && nextCreatedAt > previousCreatedAt
 }
 
 function getResponsePathname(response: Response): string {
@@ -189,13 +179,15 @@ function responsePathEndsWith(response: Response, endpoint: string): boolean {
 
 function isOwnerRestaurantListResponse(response: Response): boolean {
   return (
-    response.request().method() === 'GET' && responsePathEndsWith(response, OWNER_ENDPOINTS.restaurants)
+    response.request().method() === 'GET' &&
+    responsePathEndsWith(response, OWNER_ENDPOINTS.restaurants)
   )
 }
 
 function isOwnerInvitationsResponse(response: Response): boolean {
   return (
-    response.request().method() === 'GET' && responsePathEndsWith(response, OWNER_ENDPOINTS.invitations)
+    response.request().method() === 'GET' &&
+    responsePathEndsWith(response, OWNER_ENDPOINTS.invitations)
   )
 }
 
@@ -269,9 +261,10 @@ test('Sprint 10 owner matrix: owner sends a manager invitation and expects pendi
   const collectors = attachOwnerRuntimeCollectors(page)
   const inviteFixture = buildManagerInviteFixture()
 
-  const restaurants = await test.step('restore the owner session and load the managers workspace', async () => {
-    return navigateToOwnerManagers(page, workerStorageState)
-  })
+  const restaurants =
+    await test.step('restore the owner session and load the managers workspace', async () => {
+      return navigateToOwnerManagers(page, workerStorageState)
+    })
 
   const selectedRestaurant = restaurants[0]
 
@@ -299,7 +292,9 @@ test('Sprint 10 owner matrix: owner sends a manager invitation and expects pendi
     await page.getByRole('button', { name: 'Invite Manager', exact: true }).click()
 
     const sheet = page.getByRole('dialog')
-    await expect(sheet.getByRole('heading', { name: 'Invite a new Manager', exact: true })).toBeVisible()
+    await expect(
+      sheet.getByRole('heading', { name: 'Invite a new Manager', exact: true }),
+    ).toBeVisible()
 
     await sheet.getByLabel('Manager name').fill(inviteFixture.name)
     await sheet.getByLabel('Email address').fill(inviteFixture.email)
@@ -349,6 +344,10 @@ test('Sprint 10 owner matrix: owner sends a manager invitation and expects pendi
     })
     expect(typeof pendingInvite?.expiresAt).toBe('string')
 
+    if (!pendingInvite) {
+      throw new Error(`Expected a pending invitation for ${inviteFixture.email}.`)
+    }
+
     await expect(sheet.getByText('Invitation sent', { exact: true })).toBeVisible()
     await expect(page.getByText('Sent invitations refreshed', { exact: true })).toBeVisible()
 
@@ -362,7 +361,7 @@ test('Sprint 10 owner matrix: owner sends a manager invitation and expects pendi
     await expect(pendingRow).toBeVisible()
     await expect(pendingRow).toContainText(inviteFixture.name)
     await expect(pendingRow).toContainText('PENDING')
-    await expect(pendingRow).toContainText(formatInvitationValidityCopy(pendingInvite!.expiresAt))
+    await expect(pendingRow).toContainText(formatInvitationValidityCopy(pendingInvite.expiresAt))
     await expect(pendingRow).toContainText('Resend Invite')
   })
 
@@ -379,9 +378,10 @@ test('Sprint 10 owner matrix: owner retries an uncertain manager invitation outc
   const collectors = attachOwnerRuntimeCollectors(page)
   const inviteFixture = buildManagerInviteFixture()
 
-  const restaurants = await test.step('restore the owner session and load the managers workspace', async () => {
-    return navigateToOwnerManagers(page, workerStorageState)
-  })
+  const restaurants =
+    await test.step('restore the owner session and load the managers workspace', async () => {
+      return navigateToOwnerManagers(page, workerStorageState)
+    })
 
   const selectedRestaurant = restaurants[0]
 
@@ -409,7 +409,9 @@ test('Sprint 10 owner matrix: owner retries an uncertain manager invitation outc
     await page.getByRole('button', { name: 'Invite Manager', exact: true }).click()
 
     const sheet = page.getByRole('dialog')
-    await expect(sheet.getByRole('heading', { name: 'Invite a new Manager', exact: true })).toBeVisible()
+    await expect(
+      sheet.getByRole('heading', { name: 'Invite a new Manager', exact: true }),
+    ).toBeVisible()
 
     await sheet.getByLabel('Manager name').fill(inviteFixture.name)
     await sheet.getByLabel('Email address').fill(inviteFixture.email)
@@ -419,10 +421,9 @@ test('Sprint 10 owner matrix: owner retries an uncertain manager invitation outc
       { timeout: 20_000 },
     )
     const postCreateManagersRefreshPromise = page
-      .waitForResponse(
-        (response) => isOwnerManagersResponse(response, selectedRestaurant.id),
-        { timeout: 20_000 },
-      )
+      .waitForResponse((response) => isOwnerManagersResponse(response, selectedRestaurant.id), {
+        timeout: 20_000,
+      })
       .catch(() => null)
     const postCreateInvitationsRefreshPromise = page
       .waitForResponse(isOwnerInvitationsResponse, { timeout: 20_000 })
@@ -518,7 +519,9 @@ test('Sprint 10 owner matrix: owner retries an uncertain manager invitation outc
     await page.getByRole('button', { name: 'Invite Manager', exact: true }).click()
 
     const retrySheet = page.getByRole('dialog')
-    await expect(retrySheet.getByRole('heading', { name: 'Invite a new Manager', exact: true })).toBeVisible()
+    await expect(
+      retrySheet.getByRole('heading', { name: 'Invite a new Manager', exact: true }),
+    ).toBeVisible()
 
     await retrySheet.getByLabel('Manager name').fill(inviteFixture.name)
     await retrySheet.getByLabel('Email address').fill(inviteFixture.email)
@@ -565,14 +568,26 @@ test('Sprint 10 owner matrix: owner retries an uncertain manager invitation outc
     expect(pendingResponse.status()).toBe(200)
 
     const rosterBody = (await rosterResponse.json()) as OwnerRestaurantManagersResponse
-    const rosterManager = rosterBody.managers.find((manager) => manager.email === inviteFixture.email)
+    const rosterManager = rosterBody.managers.find(
+      (manager) => manager.email === inviteFixture.email,
+    )
 
     expect(
       rosterManager,
       `Expected ${inviteFixture.email} to resolve into the assignment roster after an ALREADY_MANAGER retry result.`,
     ).toBeTruthy()
 
-    await page.getByRole('tab', { name: rosterManager!.isActive ? 'Active Roster' : 'Inactive Roster' }).click()
+    if (!rosterManager) {
+      throw new Error(
+        `Expected ${inviteFixture.email} to resolve into the assignment roster after an ALREADY_MANAGER retry result.`,
+      )
+    }
+
+    await page
+      .getByRole('tab', {
+        name: rosterManager.isActive ? 'Active Roster' : 'Inactive Roster',
+      })
+      .click()
     await expect(page.getByText(inviteFixture.email, { exact: true })).toBeVisible()
   })
 
@@ -588,37 +603,39 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
 
   const collectors = attachOwnerRuntimeCollectors(page)
 
-  const restaurants = await test.step('restore the owner session and load the managers workspace', async () => {
-    return navigateToOwnerManagers(page, workerStorageState)
-  })
+  const restaurants =
+    await test.step('restore the owner session and load the managers workspace', async () => {
+      return navigateToOwnerManagers(page, workerStorageState)
+    })
 
   const selectedRestaurant = restaurants[0]
   let resendTargetInvitation: OwnerManagerInvitation
 
-  const rosterSeed = await test.step('select a restaurant scope and load assignment roster plus canonical invitations', async () => {
-    const managersResponsePromise = page.waitForResponse(
-      (response) => isOwnerManagersResponse(response, selectedRestaurant.id),
-      { timeout: 20_000 },
-    )
-    const invitationsResponsePromise = page.waitForResponse(isOwnerInvitationsResponse, {
-      timeout: 20_000,
+  const rosterSeed =
+    await test.step('select a restaurant scope and load assignment roster plus canonical invitations', async () => {
+      const managersResponsePromise = page.waitForResponse(
+        (response) => isOwnerManagersResponse(response, selectedRestaurant.id),
+        { timeout: 20_000 },
+      )
+      const invitationsResponsePromise = page.waitForResponse(isOwnerInvitationsResponse, {
+        timeout: 20_000,
+      })
+
+      await selectRestaurantScope(page, selectedRestaurant.name)
+
+      const [managersResponse, invitationsResponse] = await Promise.all([
+        managersResponsePromise,
+        invitationsResponsePromise,
+      ])
+
+      expect(managersResponse.status()).toBe(200)
+      expect(invitationsResponse.status()).toBe(200)
+
+      return {
+        invitations: (await invitationsResponse.json()) as OwnerInvitationListResponse,
+        managers: (await managersResponse.json()) as OwnerRestaurantManagersResponse,
+      }
     })
-
-    await selectRestaurantScope(page, selectedRestaurant.name)
-
-    const [managersResponse, invitationsResponse] = await Promise.all([
-      managersResponsePromise,
-      invitationsResponsePromise,
-    ])
-
-    expect(managersResponse.status()).toBe(200)
-    expect(invitationsResponse.status()).toBe(200)
-
-    return {
-      invitations: (await invitationsResponse.json()) as OwnerInvitationListResponse,
-      managers: (await managersResponse.json()) as OwnerRestaurantManagersResponse,
-    }
-  })
 
   const rosterAnchor = rosterSeed.managers.managers[0] ?? null
   const expiredInvitation = rosterSeed.invitations.invitations.find(
@@ -635,7 +652,10 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
 
     if (rosterAnchor) {
       await page
-        .getByRole('tab', { name: rosterAnchor.isActive ? 'Active Roster' : 'Inactive Roster', exact: true })
+        .getByRole('tab', {
+          name: rosterAnchor.isActive ? 'Active Roster' : 'Inactive Roster',
+          exact: true,
+        })
         .click()
       await expect(page.getByText(rosterAnchor.email, { exact: true })).toBeVisible()
     }
@@ -653,14 +673,18 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
 
       await expect(expiredRow).toHaveCount(1)
       await expect(expiredRow).toContainText('EXPIRED')
-      await expect(expiredRow).toContainText(`Expired ${formatInvitationDate(expiredInvitation.expiresAt)}`)
+      await expect(expiredRow).toContainText(
+        `Expired ${formatInvitationDate(expiredInvitation.expiresAt)}`,
+      )
     } else {
       const inviteFixture = buildManagerInviteFixture()
 
       await page.getByRole('button', { name: 'Invite Manager', exact: true }).click()
 
       const sheet = page.getByRole('dialog')
-      await expect(sheet.getByRole('heading', { name: 'Invite a new Manager', exact: true })).toBeVisible()
+      await expect(
+        sheet.getByRole('heading', { name: 'Invite a new Manager', exact: true }),
+      ).toBeVisible()
 
       await sheet.getByLabel('Manager name').fill(inviteFixture.name)
       await sheet.getByLabel('Email address').fill(inviteFixture.email)
@@ -696,7 +720,8 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
 
       expect(invitationsRefreshResponse.status()).toBe(200)
 
-      const invitationsBody = (await invitationsRefreshResponse.json()) as OwnerInvitationListResponse
+      const invitationsBody =
+        (await invitationsRefreshResponse.json()) as OwnerInvitationListResponse
       const pendingInvitation = invitationsBody.invitations.find(
         (invitation) =>
           invitation.email === inviteFixture.email &&
@@ -743,8 +768,12 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
 
     await invitationRow.getByRole('button', { name: 'Resend Invite', exact: true }).click()
 
-    await expect(invitationRow.getByRole('button', { name: 'Resending...', exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Invite a new Manager', exact: true })).toHaveCount(0)
+    await expect(
+      invitationRow.getByRole('button', { name: 'Resending...', exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Invite a new Manager', exact: true }),
+    ).toHaveCount(0)
 
     const [resendResponse, firstInvitationsReadResponse] = await Promise.all([
       resendResponsePromise,
@@ -766,7 +795,10 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
       resendTargetInvitation,
     )
 
-    if (!refreshedInvitation || !hasInvitationAdvanced(resendTargetInvitation, refreshedInvitation)) {
+    if (
+      !refreshedInvitation ||
+      !hasInvitationAdvanced(resendTargetInvitation, refreshedInvitation)
+    ) {
       const secondInvitationsReadResponse = await page.waitForResponse(isOwnerInvitationsResponse, {
         timeout: 20_000,
       })
@@ -782,7 +814,9 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
     }
 
     expect(refreshedInvitation).toBeTruthy()
-    expect(hasInvitationAdvanced(resendTargetInvitation, refreshedInvitation as OwnerManagerInvitation)).toBe(true)
+    expect(
+      hasInvitationAdvanced(resendTargetInvitation, refreshedInvitation as OwnerManagerInvitation),
+    ).toBe(true)
     expect(refreshedInvitation).toMatchObject({
       contextId: selectedRestaurant.id,
       email: resendTargetInvitation.email,
@@ -798,13 +832,18 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
     await expect(updatedInvitationRow).toHaveCount(1)
     await expect(updatedInvitationRow).toContainText('PENDING')
     await expect(updatedInvitationRow).toContainText('In 7 days')
-    await expect(updatedInvitationRow).toContainText('Fresh validity window confirmed from the latest invitation read.')
+    await expect(updatedInvitationRow).toContainText(
+      'Fresh validity window confirmed from the latest invitation read.',
+    )
     await expect(page.getByText(resendTargetInvitation.email, { exact: true })).toHaveCount(1)
     await expect(page.getByRole('button', { name: /Cancel Invite/i })).toHaveCount(0)
 
     if (rosterAnchor) {
       await page
-        .getByRole('tab', { name: rosterAnchor.isActive ? 'Active Roster' : 'Inactive Roster', exact: true })
+        .getByRole('tab', {
+          name: rosterAnchor.isActive ? 'Active Roster' : 'Inactive Roster',
+          exact: true,
+        })
         .click()
       await expect(page.getByText(rosterAnchor.email, { exact: true })).toBeVisible()
     }

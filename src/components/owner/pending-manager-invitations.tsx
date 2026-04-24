@@ -119,12 +119,24 @@ export function PendingManagerInvitations({
           </TableHeader>
           <TableBody>
             {isLoading
-              ? Array.from({ length: 3 }, (_, index) => (
-                  <TableRow key={`pending-manager-invite-skeleton-${index}`}>
-                    <TableCell><Skeleton className='h-5 w-56 rounded-lg' /></TableCell>
-                    <TableCell><Skeleton className='h-6 w-24 rounded-full' /></TableCell>
-                    <TableCell><Skeleton className='h-5 w-40 rounded-lg' /></TableCell>
-                    <TableCell className='text-right'><Skeleton className='ml-auto h-9 w-32 rounded-md' /></TableCell>
+              ? [
+                  'pending-manager-invite-skeleton-1',
+                  'pending-manager-invite-skeleton-2',
+                  'pending-manager-invite-skeleton-3',
+                ].map((skeletonKey) => (
+                  <TableRow key={skeletonKey}>
+                    <TableCell>
+                      <Skeleton className='h-5 w-56 rounded-lg' />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className='h-6 w-24 rounded-full' />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className='h-5 w-40 rounded-lg' />
+                    </TableCell>
+                    <TableCell className='text-right'>
+                      <Skeleton className='ml-auto h-9 w-32 rounded-md' />
+                    </TableCell>
                   </TableRow>
                 ))
               : invitations.map((invitation) => {
@@ -141,7 +153,11 @@ export function PendingManagerInvitations({
                       <TableCell>
                         <div className='space-y-1'>
                           <p
-                            className={statusMeta.isExpired ? 'font-medium text-muted-foreground' : 'font-medium text-neutral-dark'}
+                            className={
+                              statusMeta.isExpired
+                                ? 'font-medium text-muted-foreground'
+                                : 'font-medium text-neutral-dark'
+                            }
                           >
                             {invitation.email}
                           </p>
@@ -149,10 +165,7 @@ export function PendingManagerInvitations({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          className={statusMeta.badgeClassName}
-                          variant='outline'
-                        >
+                        <Badge className={statusMeta.badgeClassName} variant='outline'>
                           {statusMeta.status}
                         </Badge>
                       </TableCell>
@@ -197,7 +210,9 @@ export function PendingManagerInvitations({
         </Table>
       </div>
 
-      <p className='text-xs text-neutral-500 sm:hidden'>Swipe horizontally to review every invitation column.</p>
+      <p className='text-xs text-neutral-500 sm:hidden'>
+        Swipe horizontally to review every invitation column.
+      </p>
     </div>
   )
 }

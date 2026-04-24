@@ -396,14 +396,18 @@ describe('owner subscription route', () => {
 
     expect(pastDueRow).not.toBeNull()
 
-    await user.click(within(pastDueRow as HTMLTableRowElement).getByRole('button', { name: /inspect billing/i }))
+    await user.click(
+      within(pastDueRow as HTMLTableRowElement).getByRole('button', { name: /inspect billing/i }),
+    )
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Café Luna' })).toBeInTheDocument()
     })
 
     expect(screen.getAllByText(/subscription past due/i).length).toBeGreaterThan(0)
-    expect(screen.queryByText(/showing the latest preserved detail snapshot/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/showing the latest preserved detail snapshot/i),
+    ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /billing history/i }))
 

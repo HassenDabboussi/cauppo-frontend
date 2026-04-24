@@ -1,5 +1,6 @@
-import viteConfig from './vite.config'
 import { defineProject, mergeConfig } from 'vitest/config'
+
+import viteConfig from './vite.config'
 
 const composeBackedIntegrationFiles = [
   'tests/integration/compose-auth-isolation.red.test.ts',

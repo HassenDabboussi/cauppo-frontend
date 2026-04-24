@@ -32,10 +32,7 @@ const readRequiredEnv = (key: keyof ImportMetaEnv): string => {
   return value
 }
 
-const readRequiredUrl = (
-  key: keyof ImportMetaEnv,
-  allowedProtocols: readonly string[],
-): URL => {
+const readRequiredUrl = (key: keyof ImportMetaEnv, allowedProtocols: readonly string[]): URL => {
   const value = readRequiredEnv(key)
 
   try {
@@ -62,7 +59,9 @@ const readAppEnv = (): FrontendAppEnv => {
     rawValue !== 'staging' &&
     rawValue !== 'production'
   ) {
-    frontendAuthConfigError(`VITE_APP_ENV must be development, test, staging, or production, received ${rawValue}`)
+    frontendAuthConfigError(
+      `VITE_APP_ENV must be development, test, staging, or production, received ${rawValue}`,
+    )
   }
 
   return rawValue as FrontendAppEnv

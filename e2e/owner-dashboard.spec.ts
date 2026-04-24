@@ -1,4 +1,4 @@
-import { expect, test as base, type Page, type Response } from '@playwright/test'
+import { type Page, type Response, test as base, expect } from '@playwright/test'
 
 import {
   assertNoOwnerRuntimeFailures,
@@ -6,12 +6,15 @@ import {
   createOwnerStorageStateFixtures,
 } from './owner-auth'
 
-const test = base.extend<{}, { workerStorageState: string }>(createOwnerStorageStateFixtures('/owner'))
+const test = base.extend<Record<string, never>, { workerStorageState: string }>(
+  createOwnerStorageStateFixtures('/owner'),
+)
 
 function waitForOwnerGet(page: Page, pathnamePattern: RegExp) {
   return page.waitForResponse(
     (response) =>
-      response.request().method() === 'GET' && pathnamePattern.test(new URL(response.url()).pathname),
+      response.request().method() === 'GET' &&
+      pathnamePattern.test(new URL(response.url()).pathname),
     { timeout: 20_000 },
   )
 }
@@ -20,7 +23,13 @@ function expectOwnerReadOk(response: Response, label: string) {
   expect(response.status(), `${label} expected HTTP 200 from ${response.url()}`).toBe(200)
 }
 
-async function expectOneOf(page: Page, options: ReadonlyArray<{ locator: ReturnType<Page['getByRole']> | ReturnType<Page['getByText']>; label: string }>) {
+async function expectOneOf(
+  page: Page,
+  options: ReadonlyArray<{
+    locator: ReturnType<Page['getByRole']> | ReturnType<Page['getByText']>
+    label: string
+  }>,
+) {
   await expect(async () => {
     for (const option of options) {
       if (await option.locator.isVisible()) {
@@ -28,7 +37,9 @@ async function expectOneOf(page: Page, options: ReadonlyArray<{ locator: ReturnT
       }
     }
 
-    throw new Error(`Expected one of these states to become visible: ${options.map((option) => option.label).join(', ')}`)
+    throw new Error(
+      `Expected one of these states to become visible: ${options.map((option) => option.label).join(', ')}`,
+    )
   }).toPass({ timeout: 20_000 })
 }
 
@@ -42,8 +53,14 @@ async function expectOverviewRoute(page: Page) {
   await expect(page).toHaveURL(/\/owner(?:\/|$)/)
   await expect(page.getByRole('heading', { name: 'Portfolio Overview' })).toBeVisible()
   await expectOneOf(page, [
-    { label: 'restaurant comparison success state', locator: page.getByText('Restaurant Comparison') },
-    { label: 'overview empty state', locator: page.getByRole('heading', { name: 'No overview data available' }) },
+    {
+      label: 'restaurant comparison success state',
+      locator: page.getByText('Restaurant Comparison'),
+    },
+    {
+      label: 'overview empty state',
+      locator: page.getByRole('heading', { name: 'No overview data available' }),
+    },
   ])
   await expectTextsHidden(page, [
     'Something went wrong',
@@ -58,7 +75,10 @@ async function expectAnalyticsRoute(page: Page) {
   await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
   await expectOneOf(page, [
     { label: 'analytics success state', locator: page.getByText('Revenue Trend') },
-    { label: 'analytics empty state', locator: page.getByRole('heading', { name: 'No Data Available' }) },
+    {
+      label: 'analytics empty state',
+      locator: page.getByRole('heading', { name: 'No Data Available' }),
+    },
   ])
 }
 
@@ -87,7 +107,9 @@ async function expectManagersRoute(page: Page) {
   await expect(page.getByRole('button', { name: 'Invite Manager', exact: true })).toBeVisible()
 }
 
-test('Sprint 10 owner matrix: hardened owner reads and clean workspace routes load on the real stack', async ({ page }) => {
+test('Sprint 10 owner matrix: hardened owner reads and clean workspace routes load on the real stack', async ({
+  page,
+}) => {
   const collectors = attachOwnerRuntimeCollectors(page)
   const overviewResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/analytics\/overview$/)
   const statsResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/analytics\/stats$/)
@@ -127,7 +149,10 @@ test('Sprint 10 owner matrix: hardened owner reads and clean workspace routes lo
   })
 
   await test.step('verify the clean owner analytics route', async () => {
-    const analyticsOverviewResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/analytics\/overview$/)
+    const analyticsOverviewResponsePromise = waitForOwnerGet(
+      page,
+      /\/v1\/owner\/analytics\/overview$/,
+    )
     const analyticsStatsResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/analytics\/stats$/)
 
     await page.goto('/owner/analytics')
@@ -143,7 +168,10 @@ test('Sprint 10 owner matrix: hardened owner reads and clean workspace routes lo
   })
 
   await test.step('verify the hardened feedback-global read and the clean feedback route', async () => {
-    const feedbackGlobalResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/analytics\/feedback\/global$/)
+    const feedbackGlobalResponsePromise = waitForOwnerGet(
+      page,
+      /\/v1\/owner\/analytics\/feedback\/global$/,
+    )
     const ownerFeedbackResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/feedback$/)
 
     await page.goto('/owner/feedback')

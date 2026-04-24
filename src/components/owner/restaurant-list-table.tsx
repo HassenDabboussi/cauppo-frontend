@@ -1,6 +1,5 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 
-import type { OwnerRestaurantSummary } from '@/contracts/rest/owner.contract'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import type { OwnerRestaurantSummary } from '@/contracts/rest/owner.contract'
 
 type RestaurantListTableProps = {
   restaurants: ReadonlyArray<OwnerRestaurantSummary>
@@ -66,15 +66,35 @@ export function RestaurantListTable({
       </TableHeader>
       <TableBody>
         {isLoading
-          ? Array.from({ length: 5 }, (_, index) => (
-              <TableRow key={`restaurant-row-${index}`}>
-                <TableCell><Skeleton className='h-4 w-32' /></TableCell>
-                <TableCell><Skeleton className='h-6 w-20 rounded-full' /></TableCell>
-                <TableCell><Skeleton className='h-4 w-48' /></TableCell>
-                <TableCell><Skeleton className='h-4 w-28' /></TableCell>
-                <TableCell><Skeleton className='h-4 w-24' /></TableCell>
-                <TableCell><Skeleton className='h-4 w-28' /></TableCell>
-                <TableCell className='text-right'><Skeleton className='ml-auto h-9 w-28 rounded-md' /></TableCell>
+          ? [
+              'restaurant-row-skeleton-1',
+              'restaurant-row-skeleton-2',
+              'restaurant-row-skeleton-3',
+              'restaurant-row-skeleton-4',
+              'restaurant-row-skeleton-5',
+            ].map((skeletonKey) => (
+              <TableRow key={skeletonKey}>
+                <TableCell>
+                  <Skeleton className='h-4 w-32' />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className='h-6 w-20 rounded-full' />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className='h-4 w-48' />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className='h-4 w-28' />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className='h-4 w-24' />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className='h-4 w-28' />
+                </TableCell>
+                <TableCell className='text-right'>
+                  <Skeleton className='ml-auto h-9 w-28 rounded-md' />
+                </TableCell>
               </TableRow>
             ))
           : restaurants.map((restaurant) => (
@@ -82,7 +102,9 @@ export function RestaurantListTable({
                 <TableCell>
                   <div className='space-y-1'>
                     <p className='font-medium text-neutral-dark'>{restaurant.name}</p>
-                    <p className='text-xs text-neutral-500'>{restaurant.phone || 'Phone not set'}</p>
+                    <p className='text-xs text-neutral-500'>
+                      {restaurant.phone || 'Phone not set'}
+                    </p>
                   </div>
                 </TableCell>
                 <TableCell>{renderStatusBadge(restaurant.isActive)}</TableCell>
@@ -92,7 +114,8 @@ export function RestaurantListTable({
                   {restaurant.serviceMode === 'SELF_SERVICE' ? 'Self service' : 'Waiter service'}
                 </TableCell>
                 <TableCell>
-                  {restaurant.managerCount} managers · {restaurant.staffCount} staff · {restaurant.tableCount} tables
+                  {restaurant.managerCount} managers · {restaurant.staffCount} staff ·{' '}
+                  {restaurant.tableCount} tables
                 </TableCell>
                 <TableCell className='text-right'>
                   <DropdownMenu>
@@ -110,9 +133,7 @@ export function RestaurantListTable({
                     <DropdownMenuContent align='end'>
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onSelect={() => onEdit(restaurant)}
-                      >
+                      <DropdownMenuItem onSelect={() => onEdit(restaurant)}>
                         <Pencil className='h-4 w-4' />
                         Edit details
                       </DropdownMenuItem>

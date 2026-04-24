@@ -26,18 +26,17 @@ export function OwnerLayout() {
     activeRole?.selectedRole.contextName ??
     roles.find((role) => role.role === 'OWNER')?.contextName ??
     primaryRoleLabel
-  const activeTab =
-    location.pathname.startsWith('/owner/restaurants')
-      ? 'restaurants'
-      : location.pathname.startsWith('/owner/managers')
-        ? 'managers'
+  const activeTab = location.pathname.startsWith('/owner/restaurants')
+    ? 'restaurants'
+    : location.pathname.startsWith('/owner/managers')
+      ? 'managers'
       : location.pathname === '/owner/analytics'
-      ? 'analytics'
-      : location.pathname === '/owner/feedback'
-        ? 'feedback'
-        : location.pathname.startsWith('/owner/profile')
-          ? 'profile'
-        : 'overview'
+        ? 'analytics'
+        : location.pathname === '/owner/feedback'
+          ? 'feedback'
+          : location.pathname.startsWith('/owner/profile')
+            ? 'profile'
+            : 'overview'
 
   const closeMobileSidebar = () => {
     setIsMobileSidebarOpen(false)
@@ -74,24 +73,24 @@ export function OwnerLayout() {
         <header className='sticky top-0 z-20 border-b border-neutral-200 bg-background/95 backdrop-blur'>
           <div className='flex items-center justify-between gap-3 px-4 py-3 sm:px-6'>
             <div className='flex min-w-0 items-center gap-3'>
-            <Button
-              aria-label='Open owner navigation'
-              className='border-neutral-200 bg-surface text-neutral-dark md:hidden'
-              onClick={() => setIsMobileSidebarOpen(true)}
-              size='icon'
-              type='button'
-              variant='outline'
-            >
-              <Menu className='h-4 w-4' />
-            </Button>
-            <div className='min-w-0'>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
-                Owner
-              </p>
-              <p className='max-w-40 truncate text-sm font-semibold text-neutral-dark'>
-                {organizationName}
-              </p>
-            </div>
+              <Button
+                aria-label='Open owner navigation'
+                className='border-neutral-200 bg-surface text-neutral-dark md:hidden'
+                onClick={() => setIsMobileSidebarOpen(true)}
+                size='icon'
+                type='button'
+                variant='outline'
+              >
+                <Menu className='h-4 w-4' />
+              </Button>
+              <div className='min-w-0'>
+                <p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
+                  Owner
+                </p>
+                <p className='max-w-40 truncate text-sm font-semibold text-neutral-dark'>
+                  {organizationName}
+                </p>
+              </div>
             </div>
             <ActiveRoleSummaryMenu
               contextName={activeRole?.selectedRole.contextName ?? organizationName}
@@ -123,8 +122,8 @@ export function OwnerLayout() {
                     <Badge variant='secondary'>{ownerName}</Badge>
                   </div>
                   <p className='text-sm text-neutral-500'>
-                    Overview, restaurants, managers, analytics, feedback, and the owner profile
-                    now use dedicated route slots inside the Sprint 10 shell.
+                    Overview, restaurants, managers, analytics, feedback, and the owner profile now
+                    use dedicated route slots inside the Sprint 10 shell.
                   </p>
                 </div>
 

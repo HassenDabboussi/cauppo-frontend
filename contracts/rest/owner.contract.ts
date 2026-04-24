@@ -3,16 +3,14 @@ import type { CanonicalErrorResponse } from './error.contract'
 export const OWNER_ENDPOINTS = {
   organization: '/v1/owner/organization',
   organizationTransfer: '/v1/owner/organization/transfer',
-  organizationTransferById: (transferId: string) =>
-    `/v1/owner/organization/transfer/${transferId}`,
+  organizationTransferById: (transferId: string) => `/v1/owner/organization/transfer/${transferId}`,
   invitations: '/v1/invitations',
   restaurantById: (restaurantId: string) => `/v1/owner/restaurants/${restaurantId}`,
   restaurantSubscriptionById: (restaurantId: string) =>
     `/v1/owner/restaurants/${restaurantId}/subscription`,
   restaurantManagerById: (restaurantId: string, managerId: string) =>
     `/v1/owner/restaurants/${restaurantId}/managers/${managerId}`,
-  restaurantManagers: (restaurantId: string) =>
-    `/v1/owner/restaurants/${restaurantId}/managers`,
+  restaurantManagers: (restaurantId: string) => `/v1/owner/restaurants/${restaurantId}/managers`,
   restaurants: '/v1/owner/restaurants',
   subscriptions: '/v1/owner/subscriptions',
 } as const
@@ -82,20 +80,9 @@ export interface OwnerRestaurantManagerSummary {
   isActive: boolean
 }
 
-export type OwnerInvitationRole =
-  | 'CUSTOMER'
-  | 'WAITER'
-  | 'CHEF'
-  | 'CASHIER'
-  | 'MANAGER'
-  | 'OWNER'
+export type OwnerInvitationRole = 'CUSTOMER' | 'WAITER' | 'CHEF' | 'CASHIER' | 'MANAGER' | 'OWNER'
 
-export type OwnerInvitationStatus =
-  | 'PENDING'
-  | 'ACCEPTED'
-  | 'DECLINED'
-  | 'CANCELLED'
-  | 'EXPIRED'
+export type OwnerInvitationStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED'
 
 export type OwnerManagerStatus = 'ACTIVE' | 'INACTIVE'
 

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 
-import type { AuthMyRolesSuccessResponse, AuthRole, RolePayload } from '@/contracts/rest/auth.contract'
+import type {
+  AuthMyRolesSuccessResponse,
+  AuthRole,
+  RolePayload,
+} from '@/contracts/rest/auth.contract'
 import type { ApiError } from '@/services/api/base-api'
 
 export type FieldErrors<FieldName extends string> = Partial<Record<FieldName, string>>

@@ -16,8 +16,7 @@ import type {
 import { cn } from '@/lib/utils'
 
 const TRANSFER_CONFIRMATION_VALUE = 'TRANSFER'
-const warningAlertClassName =
-  'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
+const warningAlertClassName = 'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
 const missingOwnerContextPattern =
   /(owner|organization)\s+context|selected\s+owner|select\s+an?\s+owner|owner\s+scope/i
 
@@ -283,7 +282,10 @@ export function OwnershipTransferPanel({
         <CardHeader className='space-y-3'>
           <div className='flex flex-wrap items-center gap-3'>
             <CardTitle className='text-destructive'>Initiate ownership transfer</CardTitle>
-            <Badge className='border-destructive/20 bg-destructive/10 text-destructive' variant='outline'>
+            <Badge
+              className='border-destructive/20 bg-destructive/10 text-destructive'
+              variant='outline'
+            >
               High-friction confirmation
             </Badge>
           </div>
@@ -311,8 +313,8 @@ export function OwnershipTransferPanel({
                 value={targetEmail}
               />
               <p className='text-sm text-neutral-500'>
-                Use the email the next owner will use for their Cauppo account. If they do not
-                have one yet, they can register first and still accept the same transfer later.
+                Use the email the next owner will use for their Cauppo account. If they do not have
+                one yet, they can register first and still accept the same transfer later.
               </p>
               {fieldErrors.targetEmail ? (
                 <p className='text-sm text-red-700'>{fieldErrors.targetEmail}</p>
@@ -324,8 +326,8 @@ export function OwnershipTransferPanel({
                 <Clock3 className='h-4 w-4' aria-hidden='true' />
                 <AlertTitle>Pending transfer already in progress</AlertTitle>
                 <AlertDescription>
-                  Only one pending ownership transfer can exist at a time. Cancel the active
-                  request below before creating a different one.
+                  Only one pending ownership transfer can exist at a time. Cancel the active request
+                  below before creating a different one.
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -420,14 +422,18 @@ export function OwnershipTransferPanel({
               <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='space-y-2'>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <p className='text-base font-semibold text-neutral-dark'>To: {transfer.targetEmail}</p>
+                    <p className='text-base font-semibold text-neutral-dark'>
+                      To: {transfer.targetEmail}
+                    </p>
                     <Badge className={statusBadgeClassNames[transfer.status]} variant='outline'>
                       {transfer.status}
                     </Badge>
                   </div>
                   <p className='text-sm text-neutral-600'>{stateCopy?.title}</p>
                   {transfer.targetUser?.name ? (
-                    <p className='text-sm text-neutral-500'>Recipient account: {transfer.targetUser.name}</p>
+                    <p className='text-sm text-neutral-500'>
+                      Recipient account: {transfer.targetUser.name}
+                    </p>
                   ) : null}
                 </div>
 

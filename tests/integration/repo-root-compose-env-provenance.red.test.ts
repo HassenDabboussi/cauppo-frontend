@@ -48,11 +48,11 @@ function writeVerifierProbe(stubDir: string, captureFile: string) {
       '          command,',
       '          args,',
       '          liveEnv: {',
-      "            CAUPPO_ENV: options.env?.CAUPPO_ENV ?? null,",
-      "            NODE_ENV: options.env?.NODE_ENV ?? null,",
-      "            CAUPPO_ENV_PROVENANCE: options.env?.CAUPPO_ENV_PROVENANCE ?? null,",
-      "            CAUPPO_AUTH_MANIFEST_FILE: options.env?.CAUPPO_AUTH_MANIFEST_FILE ?? null,",
-      "            FRONTEND_VITE_APP_ENV: options.env?.FRONTEND_VITE_APP_ENV ?? null,",
+      '            CAUPPO_ENV: options.env?.CAUPPO_ENV ?? null,',
+      '            NODE_ENV: options.env?.NODE_ENV ?? null,',
+      '            CAUPPO_ENV_PROVENANCE: options.env?.CAUPPO_ENV_PROVENANCE ?? null,',
+      '            CAUPPO_AUTH_MANIFEST_FILE: options.env?.CAUPPO_AUTH_MANIFEST_FILE ?? null,',
+      '            FRONTEND_VITE_APP_ENV: options.env?.FRONTEND_VITE_APP_ENV ?? null,',
       '          },',
       '        },',
       '        null,',
@@ -86,10 +86,7 @@ function formatFailure(result: ReturnType<typeof spawnSync>, captureFile: string
   const stdout = result.stdout?.toString().trim()
   const stderr = result.stderr?.toString().trim()
   const capture = existsSync(captureFile) ? readFileSync(captureFile, 'utf8').trim() : '<missing>'
-  const fragments = [
-    `Exit code: ${result.status ?? 'null'}`,
-    `Compose handoff capture: ${capture}`,
-  ]
+  const fragments = [`Exit code: ${result.status ?? 'null'}`, `Compose handoff capture: ${capture}`]
 
   if (stdout) {
     fragments.push(`stdout:\n${stdout}`)
@@ -107,41 +104,45 @@ function formatFailure(result: ReturnType<typeof spawnSync>, captureFile: string
 }
 
 describe('repo-root compose env provenance', () => {
-  it('fails closed before compose sees development-targeted live env provenance', () => {
-    const stubDir = mkdtempSync(resolve(tmpdir(), 'cauppo-compose-env-provenance-'))
-    const captureFile = resolve(stubDir, 'compose-invocation.json')
+  it(
+    'fails closed before compose sees development-targeted live env provenance',
+    () => {
+      const stubDir = mkdtempSync(resolve(tmpdir(), 'cauppo-compose-env-provenance-'))
+      const captureFile = resolve(stubDir, 'compose-invocation.json')
 
-    try {
-      const probePath = writeVerifierProbe(stubDir, captureFile)
+      try {
+        const probePath = writeVerifierProbe(stubDir, captureFile)
 
-      const result = spawnSync(process.execPath, [probePath], {
-        cwd: frontendRoot,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          CAUPPO_ENV_PROVENANCE_CAPTURE_FILE: captureFile,
-          CAUPPO_VERIFY_ALL_SUITES_SCRIPT: verifyAllSuitesScript,
-        },
-        timeout: commandTimeoutMs,
-      })
+        const result = spawnSync(process.execPath, [probePath], {
+          cwd: frontendRoot,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            CAUPPO_ENV_PROVENANCE_CAPTURE_FILE: captureFile,
+            CAUPPO_VERIFY_ALL_SUITES_SCRIPT: verifyAllSuitesScript,
+          },
+          timeout: commandTimeoutMs,
+        })
 
-      const composeInvocationCaptured = existsSync(captureFile)
+        const composeInvocationCaptured = existsSync(captureFile)
 
-      if (result.error) {
-        throw new Error(formatFailure(result, captureFile))
+        if (result.error) {
+          throw new Error(formatFailure(result, captureFile))
+        }
+
+        if (result.status === 0 || composeInvocationCaptured) {
+          throw new Error(
+            [
+              'Repo-root compose verification accepted development-targeted live env provenance instead of failing closed before the compose gate.',
+              'Expected behavior for Task 1.5: the repo root must reject ambiguous, mixed, or development-targeted provenance before any compose-backed verification step is spawned.',
+              formatFailure(result, captureFile),
+            ].join('\n\n'),
+          )
+        }
+      } finally {
+        rmSync(stubDir, { force: true, recursive: true })
       }
-
-      if (result.status === 0 || composeInvocationCaptured) {
-        throw new Error(
-          [
-            'Repo-root compose verification accepted development-targeted live env provenance instead of failing closed before the compose gate.',
-            'Expected behavior for Task 1.5: the repo root must reject ambiguous, mixed, or development-targeted provenance before any compose-backed verification step is spawned.',
-            formatFailure(result, captureFile),
-          ].join('\n\n'),
-        )
-      }
-    } finally {
-      rmSync(stubDir, { force: true, recursive: true })
-    }
-  }, commandTimeoutMs)
+    },
+    commandTimeoutMs,
+  )
 })

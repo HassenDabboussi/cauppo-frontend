@@ -1,13 +1,8 @@
 import { Info, MessageSquareText } from 'lucide-react'
 
-import {
-  getApiErrorMessage,
-  isApiError,
-} from '@/components/auth/auth-helpers'
+import { getApiErrorMessage, isApiError } from '@/components/auth/auth-helpers'
 import { getFreshnessSummary } from '@/components/manager/manager-dashboard-helpers'
-import {
-  FeedbackRankingsTable,
-} from '@/components/owner/feedback-rankings-table'
+import { FeedbackRankingsTable } from '@/components/owner/feedback-rankings-table'
 import { FeedbackSummaryCard } from '@/components/owner/feedback-summary-card'
 import {
   ContentEmptyState,
@@ -53,8 +48,7 @@ export function OwnerFeedbackPage() {
     ownerFeedbackErrorMessage && !ownerFeedback ? 'owner feedback rollups' : null,
   ].filter((value): value is string => value !== null)
   const hasFeedbackData =
-    !isLoading &&
-    (feedback?.totalReviews ?? 0) > 0 ||
+    (!isLoading && (feedback?.totalReviews ?? 0) > 0) ||
     (feedback?.restaurantRankings.length ?? 0) > 0 ||
     (ownerFeedback?.total ?? 0) > 0 ||
     (ownerFeedback?.byRestaurant.length ?? 0) > 0
@@ -149,10 +143,17 @@ export function OwnerFeedbackPage() {
         />
       ) : null}
 
-      {!showEmptyState && !isLoading && !hasAnyData && (feedbackGlobalErrorMessage || ownerFeedbackErrorMessage) ? (
+      {!showEmptyState &&
+      !isLoading &&
+      !hasAnyData &&
+      (feedbackGlobalErrorMessage || ownerFeedbackErrorMessage) ? (
         <SectionUnavailableCard
           action={{ label: 'Retry', onClick: handleRefresh }}
-          description={feedbackGlobalErrorMessage ?? ownerFeedbackErrorMessage ?? 'Feedback insights are temporarily unavailable.'}
+          description={
+            feedbackGlobalErrorMessage ??
+            ownerFeedbackErrorMessage ??
+            'Feedback insights are temporarily unavailable.'
+          }
           title='Feedback insights unavailable'
         />
       ) : null}

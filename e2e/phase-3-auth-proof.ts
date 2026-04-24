@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer'
 
-import { expect, type Locator, type Page, type Request, type Response } from '@playwright/test'
+import { type Locator, type Page, type Request, type Response, expect } from '@playwright/test'
 
 import { ownerSuiteIdentity } from './test-env.js'
 
@@ -12,10 +12,7 @@ const OIDC_WAIT_TIMEOUT_MS = 120_000
 const SHORT_WAIT_TIMEOUT_MS = 10_000
 const ACTIONABLE_WAIT_TIMEOUT_MS = 2_000
 const AUTH_CONSENT_ACTION_LABELS = [/allow/i, /authorize/i, /accept/i, /grant access/i] as const
-const AUTH_CONSENT_OR_CONTINUE_ACTION_LABELS = [
-  ...AUTH_CONSENT_ACTION_LABELS,
-  /continue/i,
-] as const
+const AUTH_CONSENT_OR_CONTINUE_ACTION_LABELS = [...AUTH_CONSENT_ACTION_LABELS, /continue/i] as const
 
 type StoredAuthSession = {
   version: number
@@ -75,8 +72,7 @@ type SettledOwnerBootstrapOutcome =
       session: StoredAuthSession
     }
 
-const normalizeApiPathname = (url: string) =>
-  new URL(url).pathname.replace(/^\/api(?=\/v1\/)/, '')
+const normalizeApiPathname = (url: string) => new URL(url).pathname.replace(/^\/api(?=\/v1\/)/, '')
 
 const matchesApiPathname = (url: string, pathPattern: RegExp) =>
   pathPattern.test(normalizeApiPathname(url))
@@ -206,8 +202,11 @@ const maybeResolveEnabledLocator = async (
   }
 }
 
-const uniqueNonEmptyValues = (values: Array<string | null | undefined>) =>
-  [...new Set(values.map((value) => value?.trim()).filter((value): value is string => Boolean(value)))]
+const uniqueNonEmptyValues = (values: Array<string | null | undefined>) => [
+  ...new Set(
+    values.map((value) => value?.trim()).filter((value): value is string => Boolean(value)),
+  ),
+]
 
 const maybeReadPageUrl = (page: Page) => {
   try {
@@ -354,7 +353,10 @@ export const decodeJwtPayload = (token: string): Record<string, unknown> => {
 }
 
 export const readStoredAuthSession = async (page: Page): Promise<StoredAuthSession> => {
-  const rawValue = await page.evaluate((storageKey) => window.localStorage.getItem(storageKey), AUTH_STORAGE_KEY)
+  const rawValue = await page.evaluate(
+    (storageKey) => window.localStorage.getItem(storageKey),
+    AUTH_STORAGE_KEY,
+  )
 
   if (!rawValue) {
     throw new Error(`Local storage is missing ${AUTH_STORAGE_KEY}.`)
@@ -549,14 +551,20 @@ export const waitForSettledOwnerBootstrap = async (
 }
 
 export const openActiveRoleSummaryMenu = async (page: Page) => {
-  const trigger = page.getByRole('button').filter({ hasText: ownerSuiteIdentity.organizationName }).first()
+  const trigger = page
+    .getByRole('button')
+    .filter({ hasText: ownerSuiteIdentity.organizationName })
+    .first()
 
   await expect(trigger).toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
   await trigger.click()
   await expect(page.getByRole('menuitem', { name: 'Sign Out' })).toBeVisible()
 }
 
-export const overwriteStoredActiveRoleSessionRef = async (page: Page, activeRoleSessionRef: string) => {
+export const overwriteStoredActiveRoleSessionRef = async (
+  page: Page,
+  activeRoleSessionRef: string,
+) => {
   await page.evaluate(
     ({ activeRoleSessionRef: nextActiveRoleSessionRef, storageKey }) => {
       const rawValue = window.localStorage.getItem(storageKey)

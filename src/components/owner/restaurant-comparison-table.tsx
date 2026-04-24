@@ -13,11 +13,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { cn } from '@/lib/utils'
 import type {
   OwnerAnalyticsOverviewRestaurantComparisonRow,
   OwnerAnalyticsStatsRestaurantComparisonRow,
 } from '@/contracts/rest/owner-analytics.contract'
+import { cn } from '@/lib/utils'
 
 export type RestaurantComparisonRow =
   | OwnerAnalyticsOverviewRestaurantComparisonRow
@@ -47,7 +47,10 @@ function getTrailingMetricLabel(variant: RestaurantComparisonVariant) {
   return variant === 'overview' ? 'Avg Rating' : 'Avg Order'
 }
 
-function getTrailingMetricValue(row: RestaurantComparisonRow, variant: RestaurantComparisonVariant) {
+function getTrailingMetricValue(
+  row: RestaurantComparisonRow,
+  variant: RestaurantComparisonVariant,
+) {
   if (variant === 'overview') {
     return 'averageRating' in row && typeof row.averageRating === 'number'
       ? `${row.averageRating.toFixed(1)} / 5.0`

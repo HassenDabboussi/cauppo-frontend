@@ -15,14 +15,21 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 import {
   useGetOwnerOrganizationQuery,
   useUpdateOwnerOrganizationMutation,
 } from '@/services/api/owner-api'
-import { cn } from '@/lib/utils'
 
 const textareaClassName =
   'flex min-h-32 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-neutral-dark shadow-sm transition-[border-color,box-shadow,color] duration-150 placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-red-500'
@@ -77,16 +84,16 @@ const ownerWorkspaceCopy: Record<OwnerWorkspaceSurface, { description: string; t
   },
 }
 
-type NoticeState =
-  | {
-      title: string
-      description: string
-      tone: 'success' | 'warning'
-    }
-  | null
+type NoticeState = {
+  title: string
+  description: string
+  tone: 'success' | 'warning'
+} | null
 
 function Skeleton({ className }: { className: string }) {
-  return <div aria-hidden='true' className={cn('animate-pulse rounded-md bg-neutral-200', className)} />
+  return (
+    <div aria-hidden='true' className={cn('animate-pulse rounded-md bg-neutral-200', className)} />
+  )
 }
 
 function OwnerWorkspaceNavigationCards({
@@ -193,9 +200,13 @@ export function OwnerProfilePage() {
   const isLoading = organizationQuery.isLoading && !organization
   const isForbidden = isApiError(organizationQuery.error) && organizationQuery.error.status === 403
   const isNotFound = isApiError(organizationQuery.error) && organizationQuery.error.status === 404
-  const isUnavailable = Boolean(organizationQuery.error) && !isForbidden && !isNotFound && !organization
+  const isUnavailable =
+    Boolean(organizationQuery.error) && !isForbidden && !isNotFound && !organization
   const submitErrorMessage = updateOrganizationState.error
-    ? getApiErrorMessage(updateOrganizationState.error, 'Unable to update the organization right now.')
+    ? getApiErrorMessage(
+        updateOrganizationState.error,
+        'Unable to update the organization right now.',
+      )
     : null
   const pageCopy = ownerWorkspaceCopy[activeSurface]
 
@@ -238,7 +249,8 @@ export function OwnerProfilePage() {
       if (isApiError(error) && error.code === 'ORGANIZATION_INACTIVE') {
         setNotice({
           title: 'Organization is currently restricted',
-          description: 'Organization updates are atomic and blocked while the selected organization remains inactive.',
+          description:
+            'Organization updates are atomic and blocked while the selected organization remains inactive.',
           tone: 'warning',
         })
       }
@@ -258,7 +270,8 @@ export function OwnerProfilePage() {
           <CircleAlert className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>Organization context unavailable</AlertTitle>
           <AlertDescription>
-            The selected owner organization could not be resolved. Choose a different owner role context before continuing.
+            The selected owner organization could not be resolved. Choose a different owner role
+            context before continuing.
           </AlertDescription>
         </Alert>
         <ContentEmptyState
@@ -288,7 +301,9 @@ export function OwnerProfilePage() {
       <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'>
         <div>
           <div className='flex flex-wrap items-center gap-3'>
-            <h1 className='text-2xl font-semibold tracking-tight text-neutral-dark'>{pageCopy.title}</h1>
+            <h1 className='text-2xl font-semibold tracking-tight text-neutral-dark'>
+              {pageCopy.title}
+            </h1>
             {!isProfileSurface ? (
               <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
                 Owner workspace
@@ -307,9 +322,7 @@ export function OwnerProfilePage() {
               </Badge>
             ) : null}
           </div>
-          <p className='mt-1 max-w-2xl text-sm text-neutral-500'>
-            {pageCopy.description}
-          </p>
+          <p className='mt-1 max-w-2xl text-sm text-neutral-500'>{pageCopy.description}</p>
         </div>
 
         {!isProfileSurface ? (
@@ -321,16 +334,28 @@ export function OwnerProfilePage() {
         {organization ? (
           <div className='grid grid-cols-3 gap-3 rounded-2xl border border-neutral-200 bg-surface px-4 py-3 text-center shadow-sm'>
             <div>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500'>Restaurants</p>
-              <p className='mt-1 text-lg font-semibold text-neutral-dark'>{organization.restaurantCount}</p>
+              <p className='text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                Restaurants
+              </p>
+              <p className='mt-1 text-lg font-semibold text-neutral-dark'>
+                {organization.restaurantCount}
+              </p>
             </div>
             <div>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500'>Managers</p>
-              <p className='mt-1 text-lg font-semibold text-neutral-dark'>{organization.totalManagerCount}</p>
+              <p className='text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                Managers
+              </p>
+              <p className='mt-1 text-lg font-semibold text-neutral-dark'>
+                {organization.totalManagerCount}
+              </p>
             </div>
             <div>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500'>Staff</p>
-              <p className='mt-1 text-lg font-semibold text-neutral-dark'>{organization.totalStaffCount}</p>
+              <p className='text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                Staff
+              </p>
+              <p className='mt-1 text-lg font-semibold text-neutral-dark'>
+                {organization.totalStaffCount}
+              </p>
             </div>
           </div>
         ) : null}
@@ -341,7 +366,9 @@ export function OwnerProfilePage() {
           <CircleAlert className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>Route wired for Sprint 10 navigation</AlertTitle>
           <AlertDescription>
-            This destination is intentionally limited to owner-workspace reachability in subtask 6.1. Detailed billing-status content and transfer-management controls are deferred to the next frontend subtasks.
+            This destination is intentionally limited to owner-workspace reachability in subtask
+            6.1. Detailed billing-status content and transfer-management controls are deferred to
+            the next frontend subtasks.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -350,7 +377,8 @@ export function OwnerProfilePage() {
         <CardHeader>
           <CardTitle>Owner Workspace Access</CardTitle>
           <CardDescription>
-            Reach subscription status and ownership transfer from the profile surface without exposing payment execution or transfer-completion actions.
+            Reach subscription status and ownership transfer from the profile surface without
+            exposing payment execution or transfer-completion actions.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -377,7 +405,8 @@ export function OwnerProfilePage() {
           <CircleAlert className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>Restricted organization view</AlertTitle>
           <AlertDescription>
-            This organization is inactive. The profile remains readable, but updates are blocked until the organization is reactivated.
+            This organization is inactive. The profile remains readable, but updates are blocked
+            until the organization is reactivated.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -387,7 +416,8 @@ export function OwnerProfilePage() {
           <CardHeader>
             <CardTitle>Organization Details</CardTitle>
             <CardDescription>
-              Name and description save atomically. There is no partial-save behavior on the organization profile.
+              Name and description save atomically. There is no partial-save behavior on the
+              organization profile.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -409,7 +439,9 @@ export function OwnerProfilePage() {
                     onChange={(event) => setName(event.target.value)}
                     value={name}
                   />
-                  {fieldErrors.name ? <p className='text-sm font-medium text-destructive'>{fieldErrors.name}</p> : null}
+                  {fieldErrors.name ? (
+                    <p className='text-sm font-medium text-destructive'>{fieldErrors.name}</p>
+                  ) : null}
                 </div>
 
                 <div className='space-y-2'>
@@ -423,7 +455,11 @@ export function OwnerProfilePage() {
                     placeholder='Describe the organization, its operating model, or its brand focus.'
                     value={description}
                   />
-                  {fieldErrors.description ? <p className='text-sm font-medium text-destructive'>{fieldErrors.description}</p> : null}
+                  {fieldErrors.description ? (
+                    <p className='text-sm font-medium text-destructive'>
+                      {fieldErrors.description}
+                    </p>
+                  ) : null}
                 </div>
 
                 {submitErrorMessage ? (
@@ -435,8 +471,13 @@ export function OwnerProfilePage() {
                 ) : null}
 
                 <CardFooter className='justify-end px-0 pb-0'>
-                  <Button disabled={isRestricted || updateOrganizationState.isLoading} type='submit'>
-                    {updateOrganizationState.isLoading ? <Loader2 className='h-4 w-4 animate-spin' /> : null}
+                  <Button
+                    disabled={isRestricted || updateOrganizationState.isLoading}
+                    type='submit'
+                  >
+                    {updateOrganizationState.isLoading ? (
+                      <Loader2 className='h-4 w-4 animate-spin' />
+                    ) : null}
                     Save Changes
                   </Button>
                 </CardFooter>
@@ -449,7 +490,8 @@ export function OwnerProfilePage() {
           <CardHeader>
             <CardTitle>{pageCopy.title} destination ready</CardTitle>
             <CardDescription>
-              Navigation is in place and aligned with the owner canvas. The detailed surface stays deferred so subtask 6.1 does not leak payment execution or transfer-completion UI.
+              Navigation is in place and aligned with the owner canvas. The detailed surface stays
+              deferred so subtask 6.1 does not leak payment execution or transfer-completion UI.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -467,7 +509,8 @@ export function OwnerProfilePage() {
                     : 'This owner workspace destination is now reachable from both the profile surface and the sidebar.'}
                 </p>
                 <p>
-                  The next subtask will replace this placeholder with the contract-bound read surface for the active route.
+                  The next subtask will replace this placeholder with the contract-bound read
+                  surface for the active route.
                 </p>
               </div>
             )}

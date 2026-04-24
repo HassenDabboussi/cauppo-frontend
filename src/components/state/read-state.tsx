@@ -39,8 +39,7 @@ type SectionUnavailableCardProps = {
   action?: StateAction
 }
 
-const warningBannerClassName =
-  'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
+const warningBannerClassName = 'border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-700'
 
 function StateActionButton({ action }: { action: StateAction }) {
   return (
@@ -50,14 +49,12 @@ function StateActionButton({ action }: { action: StateAction }) {
   )
 }
 
-export function StateBanner({
-  title,
-  description,
-  action,
-  tone = 'warning',
-}: StateBannerProps) {
+export function StateBanner({ title, description, action, tone = 'warning' }: StateBannerProps) {
   return (
-    <Alert className={tone === 'warning' ? warningBannerClassName : undefined} variant={tone === 'destructive' ? 'destructive' : 'default'}>
+    <Alert
+      className={tone === 'warning' ? warningBannerClassName : undefined}
+      variant={tone === 'destructive' ? 'destructive' : 'default'}
+    >
       <AlertTriangle className='h-4 w-4' aria-hidden='true' />
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
@@ -123,7 +120,12 @@ export function ContentForbiddenState({
           <Button className='sm:flex-1' onClick={() => navigate(redirectPath)} type='button'>
             {redirectLabel}
           </Button>
-          <Button className='sm:flex-1' onClick={() => navigate(-1)} type='button' variant='outline'>
+          <Button
+            className='sm:flex-1'
+            onClick={() => navigate(-1)}
+            type='button'
+            variant='outline'
+          >
             <Undo2 className='h-4 w-4' aria-hidden='true' />
             Go Back
           </Button>
@@ -152,7 +154,9 @@ export function SectionUnavailableCard({
         </div>
         {action ? (
           <Button
-            className={cn(action.variant === 'outline' && 'border-neutral-200 bg-background text-neutral-dark')}
+            className={cn(
+              action.variant === 'outline' && 'border-neutral-200 bg-background text-neutral-dark',
+            )}
             onClick={action.onClick}
             type='button'
             variant={action.variant ?? 'outline'}

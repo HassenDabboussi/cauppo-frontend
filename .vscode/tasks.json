@@ -1,33 +1,25 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "frontend-dev-smoke",
-			"type": "shell",
-			"command": "bun",
-			"args": [
-				"run",
-				"dev",
-				"--",
-				"--host",
-				"127.0.0.1",
-				"--port",
-				"4173"
-			],
-			"isBackground": true,
-			"group": "build"
-		},
-		{
-			"label": "verify-owner-auth-bootstrap",
-			"type": "shell",
-			"command": "bunx",
-			"args": [
-				"vitest",
-				"run",
-				"tests/integration/owner-auth-bootstrap.red.test.ts",
-				"--reporter=verbose"
-			],
-			"isBackground": false
-		}
-	]
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "frontend-dev-smoke",
+      "type": "shell",
+      "command": "bun",
+      "args": ["run", "dev", "--", "--host", "127.0.0.1", "--port", "4173"],
+      "isBackground": true,
+      "group": "build"
+    },
+    {
+      "label": "verify-owner-auth-bootstrap",
+      "type": "shell",
+      "command": "bunx",
+      "args": [
+        "vitest",
+        "run",
+        "tests/integration/owner-auth-bootstrap.red.test.ts",
+        "--reporter=verbose"
+      ],
+      "isBackground": false
+    }
+  ]
 }

@@ -100,7 +100,9 @@ const resolveRenewalLabel = (restaurant: OwnerSubscriptionPortfolioRestaurant) =
   return formatDate(restaurant.subscription.nextPaymentDate)
 }
 
-const resolvePortfolioSummary = (restaurants: ReadonlyArray<OwnerSubscriptionPortfolioRestaurant>) => {
+const resolvePortfolioSummary = (
+  restaurants: ReadonlyArray<OwnerSubscriptionPortfolioRestaurant>,
+) => {
   const summary = {
     restaurantCount: restaurants.length,
     activeCount: 0,
@@ -173,8 +175,12 @@ function PortfolioOverviewSkeleton() {
         <Skeleton className='h-4 w-80 max-w-full' />
       </CardHeader>
       <CardContent className='grid gap-4 md:grid-cols-3'>
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div className='rounded-2xl border border-neutral-200/80 p-4' key={index}>
+        {[
+          'subscription-portfolio-stat-skeleton-1',
+          'subscription-portfolio-stat-skeleton-2',
+          'subscription-portfolio-stat-skeleton-3',
+        ].map((skeletonKey) => (
+          <div className='rounded-2xl border border-neutral-200/80 p-4' key={skeletonKey}>
             <Skeleton className='h-4 w-28' />
             <Skeleton className='mt-3 h-8 w-16' />
             <Skeleton className='mt-2 h-4 w-36' />
@@ -193,8 +199,16 @@ function PortfolioTableSkeleton() {
         <Skeleton className='h-4 w-72 max-w-full' />
       </CardHeader>
       <CardContent className='space-y-3'>
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div className='grid gap-3 rounded-2xl border border-neutral-200/80 p-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.7fr)_auto]' key={index}>
+        {[
+          'subscription-portfolio-table-skeleton-1',
+          'subscription-portfolio-table-skeleton-2',
+          'subscription-portfolio-table-skeleton-3',
+          'subscription-portfolio-table-skeleton-4',
+        ].map((skeletonKey) => (
+          <div
+            className='grid gap-3 rounded-2xl border border-neutral-200/80 p-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,0.7fr)_auto]'
+            key={skeletonKey}
+          >
             <Skeleton className='h-10 w-full' />
             <Skeleton className='h-10 w-full' />
             <Skeleton className='h-10 w-full' />

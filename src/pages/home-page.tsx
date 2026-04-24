@@ -21,7 +21,12 @@ export function HomePage() {
   }
 
   if (primaryRole === 'MANAGER' || primaryRole === 'OWNER') {
-    return <Navigate replace to={getPrimaryRoleHomePath([activeRole?.selectedRole ?? roles[0], ...roles])} />
+    return (
+      <Navigate
+        replace
+        to={getPrimaryRoleHomePath([activeRole?.selectedRole ?? roles[0], ...roles])}
+      />
+    )
   }
 
   return (

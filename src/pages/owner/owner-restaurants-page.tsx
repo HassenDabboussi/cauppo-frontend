@@ -32,6 +32,7 @@ import type {
   OwnerRestaurantSummary,
   OwnerRestaurantUpdateResponse,
 } from '@/contracts/rest/owner.contract'
+import { cn } from '@/lib/utils'
 import {
   mapOwnerRestaurantDetailToSummary,
   useCreateOwnerRestaurantMutation,
@@ -41,15 +42,12 @@ import {
   useLazyGetOwnerRestaurantQuery,
   useUpdateOwnerRestaurantMutation,
 } from '@/services/api/owner-api'
-import { cn } from '@/lib/utils'
 
-type RestaurantsNotice =
-  | {
-      title: string
-      description: string
-      tone: 'destructive' | 'success' | 'warning'
-    }
-  | null
+type RestaurantsNotice = {
+  title: string
+  description: string
+  tone: 'destructive' | 'success' | 'warning'
+} | null
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -113,7 +111,9 @@ const getDeleteErrorMessage = (error: unknown, restaurantName: string) => {
 
 const isDetailedRestaurantResponse = (
   value: OwnerRestaurantUpdateResponse,
-): value is OwnerRestaurantDetail & { warnings?: ReadonlyArray<OwnerRestaurantPartialSaveWarning> } =>
+): value is OwnerRestaurantDetail & {
+  warnings?: ReadonlyArray<OwnerRestaurantPartialSaveWarning>
+} =>
   'stats' in value && value.stats !== null && 'managers' in value && Array.isArray(value.managers)
 
 export function OwnerRestaurantsPage() {
@@ -127,8 +127,10 @@ export function OwnerRestaurantsPage() {
   const [view, setView] = useState<'grid' | 'table'>('grid')
   const [sheetMode, setSheetMode] = useState<'create' | 'edit'>('create')
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [selectedRestaurantSummary, setSelectedRestaurantSummary] = useState<OwnerRestaurantSummary | null>(null)
-  const [selectedRestaurantDetail, setSelectedRestaurantDetail] = useState<OwnerRestaurantDetail | null>(null)
+  const [selectedRestaurantSummary, setSelectedRestaurantSummary] =
+    useState<OwnerRestaurantSummary | null>(null)
+  const [selectedRestaurantDetail, setSelectedRestaurantDetail] =
+    useState<OwnerRestaurantDetail | null>(null)
   const [sheetLoadErrorMessage, setSheetLoadErrorMessage] = useState<string | null>(null)
   const [sheetSubmitErrorMessage, setSheetSubmitErrorMessage] = useState<string | null>(null)
   const [sheetWarning, setSheetWarning] = useState<OwnerRestaurantPartialSaveWarning | null>(null)
@@ -466,7 +468,9 @@ export function OwnerRestaurantsPage() {
     }
 
     if (!isDeleteConfirmationMatched) {
-      setDeleteErrorMessage('Type the exact current restaurant name to unlock the deactivate action.')
+      setDeleteErrorMessage(
+        'Type the exact current restaurant name to unlock the deactivate action.',
+      )
       return
     }
 
@@ -515,7 +519,8 @@ export function OwnerRestaurantsPage() {
           <CircleAlert className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>Organization context unavailable</AlertTitle>
           <AlertDescription>
-            The selected owner organization could not be resolved, so restaurant management cannot load.
+            The selected owner organization could not be resolved, so restaurant management cannot
+            load.
           </AlertDescription>
         </Alert>
         <ContentEmptyState
@@ -560,7 +565,8 @@ export function OwnerRestaurantsPage() {
             ) : null}
           </div>
           <p className='mt-1 max-w-2xl text-sm text-neutral-500'>
-            Create and edit restaurants in-place with the canonical owner DTO. Separate O8-O12 detail routes stay out of scope for Sprint 10.
+            Create and edit restaurants in-place with the canonical owner DTO. Separate O8-O12
+            detail routes stay out of scope for Sprint 10.
           </p>
         </div>
 
@@ -592,7 +598,8 @@ export function OwnerRestaurantsPage() {
           <CircleAlert className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>Restaurant writes are restricted</AlertTitle>
           <AlertDescription>
-            The selected organization is inactive. Restaurant data stays readable, but create and edit actions are blocked until reactivation.
+            The selected organization is inactive. Restaurant data stays readable, but create and
+            edit actions are blocked until reactivation.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -603,7 +610,8 @@ export function OwnerRestaurantsPage() {
             <div>
               <CardTitle>Organization Restaurants</CardTitle>
               <CardDescription>
-                Switch between the default grid and the operational table view without leaving the owner workspace.
+                Switch between the default grid and the operational table view without leaving the
+                owner workspace.
               </CardDescription>
             </div>
             <Tabs onValueChange={(value) => setView(value as 'grid' | 'table')} value={view}>
@@ -623,7 +631,9 @@ export function OwnerRestaurantsPage() {
         <CardContent className='space-y-5'>
           {!restaurantsQuery.isLoading && restaurants.length === 0 ? (
             <ContentEmptyState
-              action={isRestricted ? undefined : { label: 'Create Restaurant', onClick: openCreateSheet }}
+              action={
+                isRestricted ? undefined : { label: 'Create Restaurant', onClick: openCreateSheet }
+              }
               description='Create the first restaurant for this organization to start staffing, branding, and operational setup.'
               icon={Store}
               title='No restaurants added yet'
@@ -675,7 +685,8 @@ export function OwnerRestaurantsPage() {
               <SheetHeader className='border-b border-neutral-200 px-6 py-5'>
                 <SheetTitle>Deactivate Restaurant</SheetTitle>
                 <SheetDescription>
-                  This keeps historical data intact and keeps you on the restaurants index while preparing the restaurant for inactive visibility semantics.
+                  This keeps historical data intact and keeps you on the restaurants index while
+                  preparing the restaurant for inactive visibility semantics.
                 </SheetDescription>
               </SheetHeader>
 
@@ -687,11 +698,16 @@ export function OwnerRestaurantsPage() {
                 }}
               >
                 <div className='space-y-4 px-6 py-5'>
-                  <Alert className='border-red-200 bg-red-50 text-red-900 [&>svg]:text-red-700' variant='destructive'>
+                  <Alert
+                    className='border-red-200 bg-red-50 text-red-900 [&>svg]:text-red-700'
+                    variant='destructive'
+                  >
                     <CircleAlert className='h-4 w-4' aria-hidden='true' />
                     <AlertTitle>High-friction owner action</AlertTitle>
                     <AlertDescription>
-                      Type <span className='font-semibold text-red-950'>{deleteTarget.name}</span> exactly to unlock the destructive confirmation. Delete is launched only from these list actions, not from the edit sheet.
+                      Type <span className='font-semibold text-red-950'>{deleteTarget.name}</span>{' '}
+                      exactly to unlock the destructive confirmation. Delete is launched only from
+                      these list actions, not from the edit sheet.
                     </AlertDescription>
                   </Alert>
 
@@ -712,11 +728,13 @@ export function OwnerRestaurantsPage() {
                       value={deleteConfirmationName}
                     />
                     <p className='text-sm text-neutral-500'>
-                      Enter the current restaurant name exactly. Leading and trailing whitespace are ignored, but the remaining text must match.
+                      Enter the current restaurant name exactly. Leading and trailing whitespace are
+                      ignored, but the remaining text must match.
                     </p>
                     {hasDeleteConfirmationMismatch ? (
                       <p className='text-sm font-medium text-destructive'>
-                        The typed name does not match the current restaurant name, so deactivation stays blocked.
+                        The typed name does not match the current restaurant name, so deactivation
+                        stays blocked.
                       </p>
                     ) : null}
                   </div>
@@ -726,7 +744,8 @@ export function OwnerRestaurantsPage() {
                       <CircleAlert className='h-4 w-4' aria-hidden='true' />
                       <AlertTitle>Checking final restaurant state</AlertTitle>
                       <AlertDescription>
-                        Verifying whether a previous deactivate request already succeeded so the owner workspace can settle on the authoritative inactive state.
+                        Verifying whether a previous deactivate request already succeeded so the
+                        owner workspace can settle on the authoritative inactive state.
                       </AlertDescription>
                     </Alert>
                   ) : null}

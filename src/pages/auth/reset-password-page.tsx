@@ -4,16 +4,13 @@ import { AlertTriangle, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { AuthFormField, getFieldDescribedBy } from '@/components/auth/auth-form-field'
-import { AuthShell } from '@/components/auth/auth-shell'
 import { focusField, getPasswordStrength, validatePassword } from '@/components/auth/auth-helpers'
+import { AuthShell } from '@/components/auth/auth-shell'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import {
-  useResetPasswordMutation,
-  useResetPasswordValidateQuery,
-} from '@/services/api/auth-api'
+import { useResetPasswordMutation, useResetPasswordValidateQuery } from '@/services/api/auth-api'
 
 type ResetPasswordFieldName = 'password' | 'confirmPassword'
 
@@ -27,11 +24,12 @@ export function ResetPasswordPage() {
   const code = searchParams.get('code') ?? ''
   const hasParams = userID.length > 0 && code.length > 0
   const [resetPassword, { isLoading: isSubmitting }] = useResetPasswordMutation()
-  const { data: validationResult, error: validationError, isFetching, isLoading } =
-    useResetPasswordValidateQuery(
-      { userID, code },
-      { skip: !hasParams },
-    )
+  const {
+    data: validationResult,
+    error: validationError,
+    isFetching,
+    isLoading,
+  } = useResetPasswordValidateQuery({ userID, code }, { skip: !hasParams })
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -183,9 +181,7 @@ export function ResetPasswordPage() {
               {isResetSuccessful ? (
                 <Alert className='border-primary/20 bg-primary/10 text-primary [&>svg]:text-primary'>
                   <CheckCircle2 className='h-4 w-4' />
-                  <AlertDescription>
-                    Your password has been updated successfully.
-                  </AlertDescription>
+                  <AlertDescription>Your password has been updated successfully.</AlertDescription>
                 </Alert>
               ) : null}
 
@@ -229,7 +225,10 @@ export function ResetPasswordPage() {
                           [passwordStrength.hasNumber, 'One number'],
                           [passwordStrength.hasSpecial, 'One special character'],
                         ].map(([met, label]) => (
-                          <li className={met ? 'text-primary' : 'text-neutral-500/70'} key={label as string}>
+                          <li
+                            className={met ? 'text-primary' : 'text-neutral-500/70'}
+                            key={label as string}
+                          >
                             {met ? '✓' : '◯'} {label}
                           </li>
                         ))}

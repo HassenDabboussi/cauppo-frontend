@@ -301,9 +301,15 @@ describe('owner profile and restaurants route verification', () => {
     const firstRender = renderOwnerRoute('/owner/profile')
 
     await user.clear(screen.getByRole('textbox', { name: /organization name/i }))
-    await user.type(screen.getByRole('textbox', { name: /organization name/i }), updatedOrganization.name)
+    await user.type(
+      screen.getByRole('textbox', { name: /organization name/i }),
+      updatedOrganization.name,
+    )
     await user.clear(screen.getByRole('textbox', { name: /description/i }))
-    await user.type(screen.getByRole('textbox', { name: /description/i }), updatedOrganization.description)
+    await user.type(
+      screen.getByRole('textbox', { name: /description/i }),
+      updatedOrganization.description,
+    )
     await user.click(screen.getByRole('button', { name: /save changes/i }))
 
     await waitFor(() => {
@@ -313,7 +319,9 @@ describe('owner profile and restaurants route verification', () => {
       })
     })
 
-    expect(await screen.findByText(/will stay in sync across the owner workspace on the next read/i)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/will stay in sync across the owner workspace on the next read/i),
+    ).toBeInTheDocument()
     expect(firstRender.router.state.location.pathname).toBe('/owner/profile')
 
     firstRender.unmount()
@@ -324,8 +332,12 @@ describe('owner profile and restaurants route verification', () => {
 
     const secondRender = renderOwnerRoute('/owner/profile')
 
-    expect(screen.getByRole('textbox', { name: /organization name/i })).toHaveValue(updatedOrganization.name)
-    expect(screen.getByRole('textbox', { name: /description/i })).toHaveValue(updatedOrganization.description)
+    expect(screen.getByRole('textbox', { name: /organization name/i })).toHaveValue(
+      updatedOrganization.name,
+    )
+    expect(screen.getByRole('textbox', { name: /description/i })).toHaveValue(
+      updatedOrganization.description,
+    )
     expect(secondRender.router.state.location.pathname).toBe('/owner/profile')
   })
 
@@ -371,7 +383,9 @@ describe('owner profile and restaurants route verification', () => {
     await user.click(screen.getByRole('button', { name: /^cancel$/i }))
 
     await waitFor(() => {
-      expect(screen.queryByText(/all owner-editable restaurant fields are available here now/i)).not.toBeInTheDocument()
+      expect(
+        screen.queryByText(/all owner-editable restaurant fields are available here now/i),
+      ).not.toBeInTheDocument()
     })
 
     await user.click(screen.getAllByRole('button', { name: /edit details/i })[0])
@@ -393,7 +407,11 @@ describe('owner profile and restaurants route verification', () => {
     expect(screen.getByText(/inactive organization/i)).toBeInTheDocument()
     expect(screen.getByText(/restaurant writes are restricted/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^create restaurant$/i })).toBeDisabled()
-    expect(screen.getAllByRole('button', { name: /edit details/i }).every((button) => button.hasAttribute('disabled'))).toBe(true)
+    expect(
+      screen
+        .getAllByRole('button', { name: /edit details/i })
+        .every((button) => button.hasAttribute('disabled')),
+    ).toBe(true)
     expect(router.state.location.pathname).toBe('/owner/restaurants')
   })
 
@@ -407,7 +425,9 @@ describe('owner profile and restaurants route verification', () => {
     await user.click(screen.getByRole('button', { name: /open actions for north star bistro/i }))
     await user.click(screen.getByRole('menuitem', { name: /deactivate restaurant/i }))
 
-    expect(await screen.findByRole('dialog', { name: /deactivate restaurant/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('dialog', { name: /deactivate restaurant/i }),
+    ).toBeInTheDocument()
     expect(
       screen.getByText(/delete is launched only from these list actions, not from the edit sheet/i),
     ).toBeInTheDocument()
@@ -420,7 +440,9 @@ describe('owner profile and restaurants route verification', () => {
     await user.type(confirmationInput, 'North Star')
 
     expect(
-      screen.getByText(/the typed name does not match the current restaurant name, so deactivation stays blocked/i),
+      screen.getByText(
+        /the typed name does not match the current restaurant name, so deactivation stays blocked/i,
+      ),
     ).toBeInTheDocument()
     expect(deactivateButton).toBeDisabled()
 
@@ -436,7 +458,9 @@ describe('owner profile and restaurants route verification', () => {
     await user.click(screen.getByRole('button', { name: /^cancel$/i }))
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /deactivate restaurant/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('dialog', { name: /deactivate restaurant/i }),
+      ).not.toBeInTheDocument()
     })
   })
 
@@ -475,7 +499,9 @@ describe('owner profile and restaurants route verification', () => {
     })
 
     expect(
-      await screen.findByText(/north star bistro is inactive and no longer counts as an active owner workspace or manager handoff target/i),
+      await screen.findByText(
+        /north star bistro is inactive and no longer counts as an active owner workspace or manager handoff target/i,
+      ),
     ).toBeInTheDocument()
     expect(screen.getAllByText(/^inactive$/i).length).toBeGreaterThan(0)
     expect(screen.getByText('North Star Bistro')).toBeInTheDocument()
@@ -499,7 +525,9 @@ describe('owner profile and restaurants route verification', () => {
     const restaurants = createQueryResult<OwnerRestaurantListResponse>({ data: restaurantsFixture })
     restaurants.refetch = vi.fn().mockImplementation(async () => {
       restaurants.data = {
-        restaurants: restaurantsFixture.restaurants.filter((restaurant) => restaurant.id !== 'rest-1'),
+        restaurants: restaurantsFixture.restaurants.filter(
+          (restaurant) => restaurant.id !== 'rest-1',
+        ),
         pagination: {
           ...restaurantsFixture.pagination,
           total: 1,
@@ -528,7 +556,9 @@ describe('owner profile and restaurants route verification', () => {
     })
 
     expect(
-      await screen.findByText(/north star bistro is inactive and no longer appears in active owner workspace lists or manager handoff targets/i),
+      await screen.findByText(
+        /north star bistro is inactive and no longer appears in active owner workspace lists or manager handoff targets/i,
+      ),
     ).toBeInTheDocument()
     expect(screen.queryByText('North Star Bistro')).not.toBeInTheDocument()
     expect(screen.getByText('Harbor Kitchen')).toBeInTheDocument()

@@ -113,8 +113,13 @@ function DetailSkeleton() {
       <CardContent className='space-y-6'>
         <Skeleton className='h-14 w-full rounded-2xl' />
         <div className='grid gap-4 md:grid-cols-2'>
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div className='rounded-2xl border border-neutral-200/80 p-4' key={index}>
+          {[
+            'subscription-detail-skeleton-1',
+            'subscription-detail-skeleton-2',
+            'subscription-detail-skeleton-3',
+            'subscription-detail-skeleton-4',
+          ].map((skeletonKey) => (
+            <div className='rounded-2xl border border-neutral-200/80 p-4' key={skeletonKey}>
               <Skeleton className='h-4 w-24' />
               <Skeleton className='mt-3 h-7 w-32' />
               <Skeleton className='mt-2 h-4 w-28' />
@@ -300,8 +305,8 @@ export function SubscriptionDetailCard({
                   {detail.subscription.plan.name}
                 </p>
                 <p className='mt-2 text-sm text-neutral-500'>
-                  {formatAmount(detail.subscription.plan.price, detail.subscription.plan.currency)} /{' '}
-                  {detail.subscription.plan.billingCycle === 'YEARLY' ? 'year' : 'month'}
+                  {formatAmount(detail.subscription.plan.price, detail.subscription.plan.currency)}{' '}
+                  / {detail.subscription.plan.billingCycle === 'YEARLY' ? 'year' : 'month'}
                 </p>
               </div>
 
@@ -309,7 +314,8 @@ export function SubscriptionDetailCard({
                 className={cn(
                   'rounded-3xl border border-neutral-200/80 bg-background p-5',
                   detail.subscription.status === 'PAST_DUE' && 'border-red-200 bg-red-50/60',
-                  detail.subscription.status === 'CANCELLED' && 'border-neutral-300 bg-neutral-100/80',
+                  detail.subscription.status === 'CANCELLED' &&
+                    'border-neutral-300 bg-neutral-100/80',
                 )}
               >
                 <p className='text-sm font-medium text-neutral-500'>Current status</p>

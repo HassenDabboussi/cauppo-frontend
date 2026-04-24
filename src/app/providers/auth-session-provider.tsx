@@ -1,23 +1,28 @@
 import { Loader2 } from 'lucide-react'
-import { type PropsWithChildren, createContext, useContext, useEffect, useRef, useState } from 'react'
+import {
+  type PropsWithChildren,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import type { AuthRole } from '@/contracts/rest/auth.contract'
-import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/lib/auth-storage'
 import { activeRoleRecoveryState } from '@/lib/auth-recovery'
-import {
-  useActiveRoleRefreshMutation,
-} from '@/services/api/auth-api'
+import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/lib/auth-storage'
+import { useActiveRoleRefreshMutation } from '@/services/api/auth-api'
 import { refreshPkceTokenSet } from '@/services/auth/zitadel-auth'
-import type { StoredAuthSession } from '@/types/auth'
 import {
+  type RolePayload,
   clearCredentials,
   markAuthInitialized,
   setActiveRole,
   setAuthenticatedSession,
   setRecoveryState,
-  type RolePayload,
 } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
+import type { StoredAuthSession } from '@/types/auth'
 
 type MyRolesHydrationGuardInput = {
   isRestoring: boolean
@@ -51,10 +56,7 @@ export const shouldClearSessionFromMyRolesError = ({
   token,
 }: MyRolesErrorGuardInput) =>
   Boolean(
-    isError &&
-      shouldHydrateRoles &&
-      token &&
-      (error?.status === 401 || error?.code === 'HTTP_401'),
+    isError && shouldHydrateRoles && token && (error?.status === 401 || error?.code === 'HTTP_401'),
   )
 
 type AuthSessionContextValue = {

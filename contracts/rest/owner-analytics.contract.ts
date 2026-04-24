@@ -276,8 +276,7 @@ export interface OwnerAnalyticsFeedbackRestaurantRanking {
   trend: OwnerAnalyticsRestaurantTrend
 }
 
-export interface OwnerAnalyticsFeedbackGlobalContractResponse
-  extends OwnerAnalyticsScopeMetadata {
+export interface OwnerAnalyticsFeedbackGlobalContractResponse extends OwnerAnalyticsScopeMetadata {
   averageRating: number
   totalReviews: number
   ratingDistribution: OwnerAnalyticsRatingDistribution

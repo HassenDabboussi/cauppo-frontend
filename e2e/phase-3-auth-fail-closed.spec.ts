@@ -32,7 +32,9 @@ async function authenticateOwnerIntoProtectedRoute(page: Parameters<typeof test>
   await expect(page.getByRole('heading', { name: 'Portfolio Overview' })).toBeVisible()
 }
 
-test('Phase 3 fail-closed proof: a protected-route reload rotates the active-role reference before the owner shell resumes', async ({ page }) => {
+test('Phase 3 fail-closed proof: a protected-route reload rotates the active-role reference before the owner shell resumes', async ({
+  page,
+}) => {
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
 
   await authenticateOwnerIntoProtectedRoute(page)
@@ -44,7 +46,11 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
   }
 
   const refreshRequestPromise = waitForApiRequest(page, 'POST', /\/v1\/auth\/active-role\/refresh$/)
-  const refreshResponsePromise = waitForApiResponse(page, 'POST', /\/v1\/auth\/active-role\/refresh$/)
+  const refreshResponsePromise = waitForApiResponse(
+    page,
+    'POST',
+    /\/v1\/auth\/active-role\/refresh$/,
+  )
 
   await page.reload()
 
@@ -105,7 +111,9 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
   assertNoOwnerRuntimeFailures(collectors, { trackUnauthorizedResponses: true })
 })
 
-test('Phase 3 fail-closed proof: explicit sign-out revokes the active-role session and clears protected browser state', async ({ page }) => {
+test('Phase 3 fail-closed proof: explicit sign-out revokes the active-role session and clears protected browser state', async ({
+  page,
+}) => {
   const collectors = attachOwnerRuntimeCollectors(page)
 
   await authenticateOwnerIntoProtectedRoute(page)
@@ -127,7 +135,9 @@ test('Phase 3 fail-closed proof: explicit sign-out revokes the active-role sessi
   assertNoOwnerRuntimeFailures(collectors)
 })
 
-test('Phase 3 fail-closed proof: a tampered active-role reference is rejected and the browser is forced back to sign-in', async ({ page }) => {
+test('Phase 3 fail-closed proof: a tampered active-role reference is rejected and the browser is forced back to sign-in', async ({
+  page,
+}) => {
   const collectors = attachOwnerRuntimeCollectors(page)
 
   await authenticateOwnerIntoProtectedRoute(page)
@@ -135,7 +145,9 @@ test('Phase 3 fail-closed proof: a tampered active-role reference is rejected an
   const initialSession = await readStoredAuthSession(page)
 
   if (!initialSession.activeRole) {
-    throw new Error('The protected owner session is missing its active role before invalid-session proof.')
+    throw new Error(
+      'The protected owner session is missing its active role before invalid-session proof.',
+    )
   }
 
   await overwriteStoredActiveRoleSessionRef(
@@ -143,7 +155,11 @@ test('Phase 3 fail-closed proof: a tampered active-role reference is rejected an
     `${initialSession.activeRole.activeRoleSessionRef}-tampered`,
   )
 
-  const refreshResponsePromise = waitForApiResponse(page, 'POST', /\/v1\/auth\/active-role\/refresh$/)
+  const refreshResponsePromise = waitForApiResponse(
+    page,
+    'POST',
+    /\/v1\/auth\/active-role\/refresh$/,
+  )
 
   await page.reload()
 

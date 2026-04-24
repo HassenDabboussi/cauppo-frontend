@@ -50,7 +50,9 @@ export function ActiveRoleSummaryMenu({
             <AvatarFallback>{getInitials(userName)}</AvatarFallback>
           </Avatar>
           <span className='hidden min-w-0 flex-1 sm:block'>
-            <span className='block truncate text-sm font-semibold text-neutral-dark'>{userName}</span>
+            <span className='block truncate text-sm font-semibold text-neutral-dark'>
+              {userName}
+            </span>
             <span className='flex flex-wrap items-center gap-2 text-xs text-neutral-500'>
               <Badge variant='secondary'>{roleLabel}</Badge>
               <span className='truncate'>{contextName ?? 'Personal session'}</span>
@@ -64,7 +66,10 @@ export function ActiveRoleSummaryMenu({
           <p className='truncate text-xs text-neutral-500'>{contextName ?? 'Personal session'}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={isLoggingOut || isSwitchingRole} onClick={() => void onSwitchRole()}>
+        <DropdownMenuItem
+          disabled={isLoggingOut || isSwitchingRole}
+          onClick={() => void onSwitchRole()}
+        >
           {isSwitchingRole ? (
             <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
           ) : (

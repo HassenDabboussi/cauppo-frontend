@@ -1,6 +1,7 @@
-import { expect, test as base, type Page, type Response } from '@playwright/test'
+import { type Page, type Response, test as base, expect } from '@playwright/test'
 
 import {
+  type OwnerRestaurantCreateFixture as RestaurantFixture,
   assertNoOwnerRuntimeFailures,
   attachOwnerRuntimeCollectors,
   buildOwnerRestaurantCreateFixture as buildRestaurantFixture,
@@ -14,10 +15,11 @@ import {
   persistOwnerStorageState,
   reloadOwnerRoute,
   restoreOwnerRoute,
-  type OwnerRestaurantCreateFixture as RestaurantFixture,
 } from './owner-auth'
 
-const test = base.extend<{}, { workerStorageState: string }>(createOwnerStorageStateFixtures('/owner/restaurants'))
+const test = base.extend<Record<string, never>, { workerStorageState: string }>(
+  createOwnerStorageStateFixtures('/owner/restaurants'),
+)
 
 test.describe.configure({ mode: 'serial' })
 
@@ -107,7 +109,11 @@ async function navigateToRestaurants(page: Page, workerStorageState: string) {
   })
 }
 
-async function openEditSheetFromTable(page: Page, restaurantName: string, restaurantAddress: string) {
+async function openEditSheetFromTable(
+  page: Page,
+  restaurantName: string,
+  restaurantAddress: string,
+) {
   const actionButton = page.getByRole('button', {
     name: `Open actions for ${restaurantName}`,
   })
@@ -144,7 +150,11 @@ async function openEditSheetFromTable(page: Page, restaurantName: string, restau
   return { matchingRow: actionButton, sheet }
 }
 
-async function openDeleteDialogFromTable(page: Page, restaurantName: string, restaurantAddress: string) {
+async function openDeleteDialogFromTable(
+  page: Page,
+  restaurantName: string,
+  restaurantAddress: string,
+) {
   const actionButton = page.getByRole('button', {
     name: `Open actions for ${restaurantName}`,
   })
@@ -181,7 +191,10 @@ async function openDeleteDialogFromTable(page: Page, restaurantName: string, res
   return { dialog, matchingRow: actionButton }
 }
 
-test('Sprint 10 owner matrix: owner creates a restaurant and sees it appear immediately in the owner workspace', async ({ page, workerStorageState }) => {
+test('Sprint 10 owner matrix: owner creates a restaurant and sees it appear immediately in the owner workspace', async ({
+  page,
+  workerStorageState,
+}) => {
   test.setTimeout(120_000)
 
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
@@ -243,7 +256,10 @@ test('Sprint 10 owner matrix: owner creates a restaurant and sees it appear imme
   assertNoOwnerRuntimeFailures(collectors, { trackUnauthorizedResponses: true })
 })
 
-test('Sprint 10 owner matrix: owner completes canonical restaurant create and sees post-create branding and operational edits persist on reload', async ({ page, workerStorageState }) => {
+test('Sprint 10 owner matrix: owner completes canonical restaurant create and sees post-create branding and operational edits persist on reload', async ({
+  page,
+  workerStorageState,
+}) => {
   test.setTimeout(120_000)
 
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
@@ -254,76 +270,78 @@ test('Sprint 10 owner matrix: owner completes canonical restaurant create and se
     await navigateToRestaurants(page, workerStorageState)
   })
 
-  const createdRestaurant = await test.step('complete the canonical restaurant create that will be edited in-place', async () => {
-    const sheet = await openCreateSheet(page)
-    await fillCanonicalRestaurantFields(page, sheet, fixture)
+  const createdRestaurant =
+    await test.step('complete the canonical restaurant create that will be edited in-place', async () => {
+      const sheet = await openCreateSheet(page)
+      await fillCanonicalRestaurantFields(page, sheet, fixture)
 
-    const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
-      timeout: 20_000,
+      const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
+        timeout: 20_000,
+      })
+
+      await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
+
+      const createResponse = await createResponsePromise
+      expect(createResponse.status()).toBe(201)
+
+      const createBody = (await createResponse.json()) as OwnerRestaurantResponse
+
+      expect(createBody).toMatchObject({
+        address: fixture.address,
+        coverImageUrl: fixture.coverImageUrl,
+        description: fixture.description,
+        logoImageUrl: fixture.logoImageUrl,
+        name: fixture.name,
+        phone: fixture.phone,
+        serviceMode: fixture.serviceMode,
+        timezone: fixture.timezone,
+      })
+
+      await expect(page.getByText('Restaurant created', { exact: true })).toBeVisible()
+
+      return createBody
     })
 
-    await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
+  const updatedRestaurant =
+    await test.step('apply post-create branding and operational edits through the sheet flow', async () => {
+      const { sheet } = await openEditSheetFromTable(page, fixture.name, fixture.address)
 
-    const createResponse = await createResponsePromise
-    expect(createResponse.status()).toBe(201)
+      await expect(sheet.getByLabel('Logo Image URL')).toHaveValue(fixture.logoImageUrl)
+      await expect(sheet.getByLabel('Cover Image URL')).toHaveValue(fixture.coverImageUrl)
+      await expect(sheet.getByLabel('Description')).toHaveValue(fixture.description)
 
-    const createBody = (await createResponse.json()) as OwnerRestaurantResponse
+      await sheet.getByLabel('Logo Image URL').fill(updatedFixture.logoImageUrl)
+      await sheet.getByLabel('Cover Image URL').fill(updatedFixture.coverImageUrl)
+      await sheet.getByLabel('Description').fill(updatedFixture.description)
 
-    expect(createBody).toMatchObject({
-      address: fixture.address,
-      coverImageUrl: fixture.coverImageUrl,
-      description: fixture.description,
-      logoImageUrl: fixture.logoImageUrl,
-      name: fixture.name,
-      phone: fixture.phone,
-      serviceMode: fixture.serviceMode,
-      timezone: fixture.timezone,
+      await sheet.getByRole('combobox', { name: 'Timezone' }).click()
+      await page.getByRole('option', { name: updatedFixture.timezone }).click()
+
+      await sheet.getByRole('combobox', { name: 'Service Mode' }).click()
+      await page.getByRole('option', { name: 'Waiter service' }).click()
+
+      await sheet.getByRole('button', { name: 'Save Changes', exact: true }).click()
+
+      const successAlert = page.getByText('Restaurant updated', { exact: true })
+      const warningAlert = sheet.getByText('Media warning', { exact: true })
+      const updateOutcome = await Promise.race([
+        successAlert.waitFor({ timeout: 20_000 }).then(() => 'success' as const),
+        warningAlert.waitFor({ timeout: 20_000 }).then(() => 'warning' as const),
+      ])
+
+      if (updateOutcome === 'warning') {
+        await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+      } else {
+        await expect(successAlert).toBeVisible()
+      }
+
+      return {
+        ...updatedFixture,
+        hadPartialSaveWarning: updateOutcome === 'warning',
+        originalLogoImageUrl: fixture.logoImageUrl,
+        originalCoverImageUrl: fixture.coverImageUrl,
+      } satisfies RestaurantUpdateExpectation
     })
-
-    await expect(page.getByText('Restaurant created', { exact: true })).toBeVisible()
-
-    return createBody
-  })
-
-  const updatedRestaurant = await test.step('apply post-create branding and operational edits through the sheet flow', async () => {
-    const { sheet } = await openEditSheetFromTable(page, fixture.name, fixture.address)
-
-    await expect(sheet.getByLabel('Logo Image URL')).toHaveValue(fixture.logoImageUrl)
-    await expect(sheet.getByLabel('Cover Image URL')).toHaveValue(fixture.coverImageUrl)
-    await expect(sheet.getByLabel('Description')).toHaveValue(fixture.description)
-
-    await sheet.getByLabel('Logo Image URL').fill(updatedFixture.logoImageUrl)
-    await sheet.getByLabel('Cover Image URL').fill(updatedFixture.coverImageUrl)
-    await sheet.getByLabel('Description').fill(updatedFixture.description)
-
-    await sheet.getByRole('combobox', { name: 'Timezone' }).click()
-    await page.getByRole('option', { name: updatedFixture.timezone }).click()
-
-    await sheet.getByRole('combobox', { name: 'Service Mode' }).click()
-    await page.getByRole('option', { name: 'Waiter service' }).click()
-
-    await sheet.getByRole('button', { name: 'Save Changes', exact: true }).click()
-
-    const successAlert = page.getByText('Restaurant updated', { exact: true })
-    const warningAlert = sheet.getByText('Media warning', { exact: true })
-    const updateOutcome = await Promise.race([
-      successAlert.waitFor({ timeout: 20_000 }).then(() => 'success' as const),
-      warningAlert.waitFor({ timeout: 20_000 }).then(() => 'warning' as const),
-    ])
-
-    if (updateOutcome === 'warning') {
-      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
-    } else {
-      await expect(successAlert).toBeVisible()
-    }
-
-    return {
-      ...updatedFixture,
-      hadPartialSaveWarning: updateOutcome === 'warning',
-      originalLogoImageUrl: fixture.logoImageUrl,
-      originalCoverImageUrl: fixture.coverImageUrl,
-    } satisfies RestaurantUpdateExpectation
-  })
 
   await test.step('reload the owner workspace and confirm the post-create operational edits persist', async () => {
     const restaurantsReloadResponsePromise = page.waitForResponse(isOwnerRestaurantsListResponse, {
@@ -391,7 +409,10 @@ test('Sprint 10 owner matrix: owner completes canonical restaurant create and se
   assertNoOwnerRuntimeFailures(collectors, { trackUnauthorizedResponses: true })
 })
 
-test('Sprint 10 owner matrix: owner treats an uncertain restaurant update as a single write and confirms the authoritative final state on the next read', async ({ page, workerStorageState }) => {
+test('Sprint 10 owner matrix: owner treats an uncertain restaurant update as a single write and confirms the authoritative final state on the next read', async ({
+  page,
+  workerStorageState,
+}) => {
   test.setTimeout(120_000)
 
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
@@ -404,33 +425,34 @@ test('Sprint 10 owner matrix: owner treats an uncertain restaurant update as a s
     await navigateToRestaurants(page, workerStorageState)
   })
 
-  const createdRestaurant = await test.step('create the canonical restaurant that will exercise the timeout-safe update path', async () => {
-    const sheet = await openCreateSheet(page)
-    await fillCanonicalRestaurantFields(page, sheet, fixture)
+  const createdRestaurant =
+    await test.step('create the canonical restaurant that will exercise the timeout-safe update path', async () => {
+      const sheet = await openCreateSheet(page)
+      await fillCanonicalRestaurantFields(page, sheet, fixture)
 
-    const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
-      timeout: 20_000,
+      const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
+        timeout: 20_000,
+      })
+
+      await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
+
+      const createResponse = await createResponsePromise
+      expect(createResponse.status()).toBe(201)
+
+      const createBody = (await createResponse.json()) as OwnerRestaurantResponse
+      expect(createBody).toMatchObject({
+        address: fixture.address,
+        coverImageUrl: fixture.coverImageUrl,
+        description: fixture.description,
+        logoImageUrl: fixture.logoImageUrl,
+        name: fixture.name,
+        phone: fixture.phone,
+        serviceMode: fixture.serviceMode,
+        timezone: fixture.timezone,
+      })
+
+      return createBody
     })
-
-    await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
-
-    const createResponse = await createResponsePromise
-    expect(createResponse.status()).toBe(201)
-
-    const createBody = (await createResponse.json()) as OwnerRestaurantResponse
-    expect(createBody).toMatchObject({
-      address: fixture.address,
-      coverImageUrl: fixture.coverImageUrl,
-      description: fixture.description,
-      logoImageUrl: fixture.logoImageUrl,
-      name: fixture.name,
-      phone: fixture.phone,
-      serviceMode: fixture.serviceMode,
-      timezone: fixture.timezone,
-    })
-
-    return createBody
-  })
 
   await test.step('treat the live update as uncertain before its response is observed', async () => {
     page.on('request', (request) => {
@@ -523,8 +545,12 @@ test('Sprint 10 owner matrix: owner treats an uncertain restaurant update as a s
     const { sheet } = await openEditSheetFromTable(page, fixture.name, fixture.address)
 
     await expect(sheet.getByLabel('Description')).toHaveValue(updatedFixture.description)
-    await expect(sheet.getByRole('combobox', { name: 'Timezone' })).toContainText(updatedFixture.timezone)
-    await expect(sheet.getByRole('combobox', { name: 'Service Mode' })).toContainText('Waiter service')
+    await expect(sheet.getByRole('combobox', { name: 'Timezone' })).toContainText(
+      updatedFixture.timezone,
+    )
+    await expect(sheet.getByRole('combobox', { name: 'Service Mode' })).toContainText(
+      'Waiter service',
+    )
     await expect(sheet.getByLabel('Logo Image URL')).toHaveValue(
       new RegExp(
         `^(?:${escapeRegExp(fixture.logoImageUrl)}|${escapeRegExp(updatedFixture.logoImageUrl)})$`,
@@ -556,39 +582,38 @@ test('Sprint 10 owner matrix: owner launches delete from /owner/restaurants list
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
   const fixture = buildRestaurantFixture()
 
-  const createdRestaurant = await test.step(
-    'restore the owner session and create the restaurant that will be deactivated from the restaurants index actions',
-    async () => {
-    await navigateToRestaurants(page, workerStorageState)
+  const createdRestaurant =
+    await test.step('restore the owner session and create the restaurant that will be deactivated from the restaurants index actions', async () => {
+      await navigateToRestaurants(page, workerStorageState)
 
-    const sheet = await openCreateSheet(page)
-    await fillCanonicalRestaurantFields(page, sheet, fixture)
+      const sheet = await openCreateSheet(page)
+      await fillCanonicalRestaurantFields(page, sheet, fixture)
 
-    const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
-      timeout: 20_000,
+      const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
+        timeout: 20_000,
+      })
+
+      await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
+
+      const createResponse = await createResponsePromise
+      expect(createResponse.status()).toBe(201)
+
+      const createBody = (await createResponse.json()) as OwnerRestaurantResponse
+      expect(createBody).toMatchObject({
+        address: fixture.address,
+        coverImageUrl: fixture.coverImageUrl,
+        description: fixture.description,
+        logoImageUrl: fixture.logoImageUrl,
+        name: fixture.name,
+        phone: fixture.phone,
+        serviceMode: fixture.serviceMode,
+        timezone: fixture.timezone,
+      })
+
+      await expect(page.getByText('Restaurant created', { exact: true })).toBeVisible()
+      await expect(page).toHaveURL(/\/owner\/restaurants$/)
+      return createBody
     })
-
-    await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
-
-    const createResponse = await createResponsePromise
-    expect(createResponse.status()).toBe(201)
-
-    const createBody = (await createResponse.json()) as OwnerRestaurantResponse
-    expect(createBody).toMatchObject({
-      address: fixture.address,
-      coverImageUrl: fixture.coverImageUrl,
-      description: fixture.description,
-      logoImageUrl: fixture.logoImageUrl,
-      name: fixture.name,
-      phone: fixture.phone,
-      serviceMode: fixture.serviceMode,
-      timezone: fixture.timezone,
-    })
-
-    await expect(page.getByText('Restaurant created', { exact: true })).toBeVisible()
-    await expect(page).toHaveURL(/\/owner\/restaurants$/)
-    return createBody
-  })
 
   await test.step('launch deactivation only from the restaurants table actions and enforce the exact-name confirmation gate', async () => {
     const { dialog } = await openDeleteDialogFromTable(page, fixture.name, fixture.address)
@@ -607,7 +632,9 @@ test('Sprint 10 owner matrix: owner launches delete from /owner/restaurants list
 
     await confirmationInput.fill('mismatch')
     await expect(
-      dialog.getByText(/the typed name does not match the current restaurant name, so deactivation stays blocked/i),
+      dialog.getByText(
+        /the typed name does not match the current restaurant name, so deactivation stays blocked/i,
+      ),
     ).toBeVisible()
     await expect(deactivateButton).toBeDisabled()
 
@@ -656,22 +683,25 @@ test('Sprint 10 owner matrix: owner launches delete from /owner/restaurants list
     let visibilityOutcome: 'retained-inactive' | 'removed-from-active' | null = null
 
     await expect
-      .poll(async () => {
-        const rowCount = await deletedRow.count()
+      .poll(
+        async () => {
+          const rowCount = await deletedRow.count()
 
-        if (rowCount === 0) {
-          visibilityOutcome = 'removed-from-active'
-          return visibilityOutcome
-        }
+          if (rowCount === 0) {
+            visibilityOutcome = 'removed-from-active'
+            return visibilityOutcome
+          }
 
-        const inactiveBadgeCount = await deletedRow.getByText('Inactive', { exact: true }).count()
-        if (inactiveBadgeCount > 0) {
-          visibilityOutcome = 'retained-inactive'
-          return visibilityOutcome
-        }
+          const inactiveBadgeCount = await deletedRow.getByText('Inactive', { exact: true }).count()
+          if (inactiveBadgeCount > 0) {
+            visibilityOutcome = 'retained-inactive'
+            return visibilityOutcome
+          }
 
-        return null
-      }, { timeout: 20_000 })
+          return null
+        },
+        { timeout: 20_000 },
+      )
       .not.toBeNull()
 
     if (visibilityOutcome === 'retained-inactive') {

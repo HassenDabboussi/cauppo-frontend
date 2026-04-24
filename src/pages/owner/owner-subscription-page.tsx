@@ -27,10 +27,7 @@ const isDegradedSubscriptionStatus = (
   status: OwnerSubscriptionStatus,
 ): status is 'PAST_DUE' | 'CANCELLED' => status === 'PAST_DUE' || status === 'CANCELLED'
 
-const resolveDegradedStateCopy = (
-  status: 'PAST_DUE' | 'CANCELLED',
-  restaurantName: string,
-) => {
+const resolveDegradedStateCopy = (status: 'PAST_DUE' | 'CANCELLED', restaurantName: string) => {
   if (status === 'PAST_DUE') {
     return {
       title: `${restaurantName} is PAST_DUE`,
@@ -84,10 +81,7 @@ export function OwnerSubscriptionPage() {
   const isForbidden = isApiError(portfolioQuery.error) && portfolioQuery.error.status === 403
   const isInitialLoading = portfolioQuery.isLoading && !portfolioQuery.data
   const portfolioErrorMessage = portfolioQuery.error
-    ? getApiErrorMessage(
-        portfolioQuery.error,
-        'Unable to load owner subscription data right now.',
-      )
+    ? getApiErrorMessage(portfolioQuery.error, 'Unable to load owner subscription data right now.')
     : null
   const detailErrorMessage = detailQuery.error
     ? getApiErrorMessage(
@@ -95,17 +89,19 @@ export function OwnerSubscriptionPage() {
         'Unable to load the selected restaurant billing detail right now.',
       )
     : null
-  const portfolioRefreshMessage = portfolioQuery.data && portfolioErrorMessage ? portfolioErrorMessage : null
+  const portfolioRefreshMessage =
+    portfolioQuery.data && portfolioErrorMessage ? portfolioErrorMessage : null
   const detailErrorStatus = isApiError(detailQuery.error) ? detailQuery.error.status : null
-  const detailReadState: SubscriptionDetailCardReadState = !selectedRestaurantId || detailQuery.data
-    ? 'idle'
-    : detailErrorStatus === 403
-      ? 'forbidden'
-      : detailErrorStatus === 404
-        ? 'not-found'
-        : detailQuery.error
-          ? 'error'
-          : 'idle'
+  const detailReadState: SubscriptionDetailCardReadState =
+    !selectedRestaurantId || detailQuery.data
+      ? 'idle'
+      : detailErrorStatus === 403
+        ? 'forbidden'
+        : detailErrorStatus === 404
+          ? 'not-found'
+          : detailQuery.error
+            ? 'error'
+            : 'idle'
   const detailBlockingErrorMessage = detailReadState === 'error' ? detailErrorMessage : null
   const detailWarningMessage = detailQuery.data && detailErrorMessage ? detailErrorMessage : null
   const degradedStateCopy =
@@ -168,8 +164,8 @@ export function OwnerSubscriptionPage() {
               </Badge>
             </div>
             <p className='mt-1 max-w-3xl text-sm leading-6 text-neutral-500'>
-              Review organization-level subscription coverage, inspect one restaurant at a time,
-              and keep billing-history detail scoped to the selected restaurant.
+              Review organization-level subscription coverage, inspect one restaurant at a time, and
+              keep billing-history detail scoped to the selected restaurant.
             </p>
           </div>
         </div>

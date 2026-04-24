@@ -1,13 +1,6 @@
 import { Loader2, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import type {
-  OwnerRestaurantDayKey,
-  OwnerRestaurantDetail,
-  OwnerRestaurantEditableFields,
-  OwnerRestaurantMediaField,
-  OwnerRestaurantPartialSaveWarning,
-} from '@/contracts/rest/owner.contract'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -28,6 +21,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import type {
+  OwnerRestaurantDayKey,
+  OwnerRestaurantDetail,
+  OwnerRestaurantEditableFields,
+  OwnerRestaurantMediaField,
+  OwnerRestaurantPartialSaveWarning,
+} from '@/contracts/rest/owner.contract'
 import { cn } from '@/lib/utils'
 
 type RestaurantFormSheetProps = {
@@ -67,26 +67,23 @@ const dayDefinitions: Array<{ key: OwnerRestaurantDayKey; label: string }> = [
   { key: 'sunday', label: 'Sunday' },
 ]
 
-const timezoneOptions = [
-  'Africa/Tunis',
-  'Europe/Paris',
-  'Europe/London',
-  'Europe/Berlin',
-  'UTC',
-]
+const timezoneOptions = ['Africa/Tunis', 'Europe/Paris', 'Europe/London', 'Europe/Berlin', 'UTC']
 
 const textareaClassName =
   'flex min-h-28 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-neutral-dark shadow-sm transition-[border-color,box-shadow,color] duration-150 placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-red-500'
 
 const emptyOpeningHours = () =>
-  dayDefinitions.reduce<RestaurantFormValues['openingHours']>((accumulator, day) => {
-    accumulator[day.key] = {
-      enabled: false,
-      open: '09:00',
-      close: '18:00',
-    }
-    return accumulator
-  }, {} as RestaurantFormValues['openingHours'])
+  dayDefinitions.reduce<RestaurantFormValues['openingHours']>(
+    (accumulator, day) => {
+      accumulator[day.key] = {
+        enabled: false,
+        open: '09:00',
+        close: '18:00',
+      }
+      return accumulator
+    },
+    {} as RestaurantFormValues['openingHours'],
+  )
 
 const createEmptyValues = (): RestaurantFormValues => ({
   name: '',
@@ -201,7 +198,10 @@ export function RestaurantFormSheet({
     setFieldErrors({})
   }, [isEditMode, open, restaurant])
 
-  const handleFieldChange = (field: keyof Omit<RestaurantFormValues, 'openingHours'>, value: string) => {
+  const handleFieldChange = (
+    field: keyof Omit<RestaurantFormValues, 'openingHours'>,
+    value: string,
+  ) => {
     setValues((current) => ({
       ...current,
       [field]: value,
@@ -260,10 +260,7 @@ export function RestaurantFormSheet({
     })
   }
 
-  const handleSelectChange = (
-    field: 'serviceMode' | 'timezone',
-    value: string,
-  ) => {
+  const handleSelectChange = (field: 'serviceMode' | 'timezone', value: string) => {
     setValues((current) => ({
       ...current,
       [field]: value,
@@ -325,23 +322,22 @@ export function RestaurantFormSheet({
       return
     }
 
-    const openingHours = dayDefinitions.reduce<NonNullable<OwnerRestaurantEditableFields['openingHours']>>(
-      (accumulator, day) => {
-        const schedule = values.openingHours[day.key]
+    const openingHours = dayDefinitions.reduce<
+      NonNullable<OwnerRestaurantEditableFields['openingHours']>
+    >((accumulator, day) => {
+      const schedule = values.openingHours[day.key]
 
-        if (!schedule.enabled) {
-          return accumulator
-        }
-
-        accumulator[day.key] = {
-          open: schedule.open,
-          close: schedule.close,
-        }
-
+      if (!schedule.enabled) {
         return accumulator
-      },
-      {},
-    )
+      }
+
+      accumulator[day.key] = {
+        open: schedule.open,
+        close: schedule.close,
+      }
+
+      return accumulator
+    }, {})
 
     await onSubmit({
       name,
@@ -372,7 +368,8 @@ export function RestaurantFormSheet({
                   <TriangleAlert className='h-4 w-4' aria-hidden='true' />
                   <AlertTitle>Organization is inactive</AlertTitle>
                   <AlertDescription>
-                    This organization is currently in restricted read-only mode. Restaurant writes are disabled until it is reactivated.
+                    This organization is currently in restricted read-only mode. Restaurant writes
+                    are disabled until it is reactivated.
                   </AlertDescription>
                 </Alert>
               ) : null}
@@ -396,7 +393,9 @@ export function RestaurantFormSheet({
               {submitErrorMessage ? (
                 <Alert variant='destructive'>
                   <TriangleAlert className='h-4 w-4' aria-hidden='true' />
-                  <AlertTitle>{isEditMode ? 'Restaurant update failed' : 'Restaurant creation failed'}</AlertTitle>
+                  <AlertTitle>
+                    {isEditMode ? 'Restaurant update failed' : 'Restaurant creation failed'}
+                  </AlertTitle>
                   <AlertDescription>{submitErrorMessage}</AlertDescription>
                 </Alert>
               ) : null}
@@ -437,7 +436,9 @@ export function RestaurantFormSheet({
                         placeholder='North Star Bistro'
                         value={values.name}
                       />
-                      {fieldErrors.name ? <p className='text-sm font-medium text-destructive'>{fieldErrors.name}</p> : null}
+                      {fieldErrors.name ? (
+                        <p className='text-sm font-medium text-destructive'>{fieldErrors.name}</p>
+                      ) : null}
                     </div>
 
                     <div className='space-y-2 md:col-span-2'>
@@ -450,7 +451,11 @@ export function RestaurantFormSheet({
                         placeholder='123 Main Street, Tunis'
                         value={values.address}
                       />
-                      {fieldErrors.address ? <p className='text-sm font-medium text-destructive'>{fieldErrors.address}</p> : null}
+                      {fieldErrors.address ? (
+                        <p className='text-sm font-medium text-destructive'>
+                          {fieldErrors.address}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className='space-y-2'>
@@ -463,7 +468,9 @@ export function RestaurantFormSheet({
                         placeholder='+216 71 123 456'
                         value={values.phone}
                       />
-                      {fieldErrors.phone ? <p className='text-sm font-medium text-destructive'>{fieldErrors.phone}</p> : null}
+                      {fieldErrors.phone ? (
+                        <p className='text-sm font-medium text-destructive'>{fieldErrors.phone}</p>
+                      ) : null}
                     </div>
 
                     <div className='space-y-2'>
@@ -513,7 +520,11 @@ export function RestaurantFormSheet({
                         placeholder='https://cdn.cauppo.com/restaurants/location/logo.png'
                         value={values.logoImageUrl}
                       />
-                      {fieldErrors.logoImageUrl ? <p className='text-sm font-medium text-destructive'>{fieldErrors.logoImageUrl}</p> : null}
+                      {fieldErrors.logoImageUrl ? (
+                        <p className='text-sm font-medium text-destructive'>
+                          {fieldErrors.logoImageUrl}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className='space-y-2'>
@@ -526,7 +537,11 @@ export function RestaurantFormSheet({
                         placeholder='https://cdn.cauppo.com/restaurants/location/cover.png'
                         value={values.coverImageUrl}
                       />
-                      {fieldErrors.coverImageUrl ? <p className='text-sm font-medium text-destructive'>{fieldErrors.coverImageUrl}</p> : null}
+                      {fieldErrors.coverImageUrl ? (
+                        <p className='text-sm font-medium text-destructive'>
+                          {fieldErrors.coverImageUrl}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className='space-y-2 md:col-span-2'>
@@ -540,14 +555,21 @@ export function RestaurantFormSheet({
                         placeholder='Tell owners and future managers what makes this location distinct.'
                         value={values.description}
                       />
-                      {fieldErrors.description ? <p className='text-sm font-medium text-destructive'>{fieldErrors.description}</p> : null}
+                      {fieldErrors.description ? (
+                        <p className='text-sm font-medium text-destructive'>
+                          {fieldErrors.description}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
                   <div className='space-y-4 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
                     <div>
                       <h3 className='text-base font-semibold text-neutral-dark'>Opening Hours</h3>
-                      <p className='text-sm text-neutral-500'>Enable only the days this restaurant operates. Existing edits stay in this sheet; no separate detail route is required.</p>
+                      <p className='text-sm text-neutral-500'>
+                        Enable only the days this restaurant operates. Existing edits stay in this
+                        sheet; no separate detail route is required.
+                      </p>
                     </div>
 
                     <div className='space-y-4'>
@@ -556,35 +578,60 @@ export function RestaurantFormSheet({
                         const errorKey = `openingHours.${day.key}`
 
                         return (
-                          <div className='rounded-2xl border border-neutral-200 bg-surface p-3' key={day.key}>
+                          <div
+                            className='rounded-2xl border border-neutral-200 bg-surface p-3'
+                            key={day.key}
+                          >
                             <div className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
                               <div className='flex items-center gap-3'>
                                 <Checkbox
                                   checked={schedule.enabled}
                                   disabled={isOrganizationInactive || isSubmitting}
                                   id={`opening-hours-${day.key}`}
-                                  onCheckedChange={(checked) => handleOpeningHoursToggle(day.key, checked === true)}
+                                  onCheckedChange={(checked) =>
+                                    handleOpeningHoursToggle(day.key, checked === true)
+                                  }
                                 />
                                 <Label htmlFor={`opening-hours-${day.key}`}>{day.label}</Label>
                               </div>
 
                               <div className='grid gap-3 md:grid-cols-2'>
                                 <Input
-                                  disabled={isOrganizationInactive || isSubmitting || !schedule.enabled}
-                                  onChange={(event) => handleOpeningHoursFieldChange(day.key, 'open', event.target.value)}
+                                  disabled={
+                                    isOrganizationInactive || isSubmitting || !schedule.enabled
+                                  }
+                                  onChange={(event) =>
+                                    handleOpeningHoursFieldChange(
+                                      day.key,
+                                      'open',
+                                      event.target.value,
+                                    )
+                                  }
                                   type='time'
                                   value={schedule.open}
                                 />
                                 <Input
-                                  disabled={isOrganizationInactive || isSubmitting || !schedule.enabled}
-                                  onChange={(event) => handleOpeningHoursFieldChange(day.key, 'close', event.target.value)}
+                                  disabled={
+                                    isOrganizationInactive || isSubmitting || !schedule.enabled
+                                  }
+                                  onChange={(event) =>
+                                    handleOpeningHoursFieldChange(
+                                      day.key,
+                                      'close',
+                                      event.target.value,
+                                    )
+                                  }
                                   type='time'
                                   value={schedule.close}
                                 />
                               </div>
                             </div>
 
-                            {fieldErrors[errorKey] ? <p className='mt-2 text-sm font-medium text-destructive'>{fieldErrors[errorKey]}</p> : null}
+                            {fieldErrors[errorKey] ? (
+                              <p className='mt-2 text-sm font-medium text-destructive'>
+                                {fieldErrors[errorKey]}
+                              </p>
+                            ) : null}
                           </div>
                         )
                       })}
@@ -592,7 +639,12 @@ export function RestaurantFormSheet({
                   </div>
 
                   <SheetFooter className='border-t border-neutral-200 pt-5'>
-                    <Button disabled={isSubmitting} onClick={() => onOpenChange(false)} type='button' variant='outline'>
+                    <Button
+                      disabled={isSubmitting}
+                      onClick={() => onOpenChange(false)}
+                      type='button'
+                      variant='outline'
+                    >
                       Cancel
                     </Button>
                     <Button disabled={isOrganizationInactive || isSubmitting} type='submit'>
