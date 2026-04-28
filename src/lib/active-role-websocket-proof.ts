@@ -8,23 +8,23 @@ import {
   notificationRealtimeWebSocketAudience,
 } from '@/contracts/ws/active-role-handshake.contract'
 
-export type ActiveRoleWebSocketProofOnlyAudience =
+export type ActiveRoleWebSocketAudience =
   | typeof analyticsManagerLiveWebSocketAudience
   | typeof notificationRealtimeWebSocketAudience
 
 export const activeRoleWebSocketAllowedRolesByAudience = {
   [analyticsManagerLiveWebSocketAudience]: ['MANAGER'],
   [notificationRealtimeWebSocketAudience]: notificationRealtimeWebSocketApprovedRoles,
-} as const satisfies Record<ActiveRoleWebSocketProofOnlyAudience, readonly AuthRole[]>
+} as const satisfies Record<ActiveRoleWebSocketAudience, readonly AuthRole[]>
 
-export type ActiveRoleWebSocketProofGateResult =
+export type ActiveRoleWebSocketAccessResult =
   | {
       allowed: true
-      audience: ActiveRoleWebSocketProofOnlyAudience
+      audience: ActiveRoleWebSocketAudience
     }
   | {
       allowed: false
-      audience: ActiveRoleWebSocketProofOnlyAudience
+      audience: ActiveRoleWebSocketAudience
       failureCode: ActiveRoleWebSocketHandshakeFailureCode
       reconnectPolicy: ActiveRoleWebSocketReconnectPolicy
       retryable: boolean
@@ -40,10 +40,10 @@ export interface ActiveRoleWebSocketAuthFailureEnvelope {
   traceId: string
 }
 
-const buildGateFailure = (
-  audience: ActiveRoleWebSocketProofOnlyAudience,
+const buildAccessFailure = (
+  audience: ActiveRoleWebSocketAudience,
   failureCode: ActiveRoleWebSocketHandshakeFailureCode,
-): ActiveRoleWebSocketProofGateResult => ({
+): ActiveRoleWebSocketAccessResult => ({
   allowed: false,
   audience,
   failureCode,
@@ -53,37 +53,46 @@ const buildGateFailure = (
 const isNonEmptyString = (value: string | null | undefined): value is string =>
   typeof value === 'string' && value.trim().length > 0
 
+const hasProtocolWhitespace = (value: string): boolean => /\s/u.test(value)
+
+const isProtocolSafeAccessToken = (value: string): boolean => !hasProtocolWhitespace(value)
+
+const isProtocolSafeActiveRoleSessionRef = (value: string): boolean => !/\s/u.test(value)
+
 const isEnvelopeRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
-export const resolveActiveRoleWebSocketProofGate = (input: {
-  audience: ActiveRoleWebSocketProofOnlyAudience
-  proofLaneEnabled: boolean
+export const resolveActiveRoleWebSocketAccess = (input: {
+  audience: ActiveRoleWebSocketAudience
   accessToken: string | null | undefined
   activeRoleSessionRef: string | null | undefined
   role: AuthRole | null | undefined
-}): ActiveRoleWebSocketProofGateResult => {
-  if (!input.proofLaneEnabled) {
-    return buildGateFailure(input.audience, 'WEBSOCKET_PROOF_LANE_DISABLED')
-  }
-
+}): ActiveRoleWebSocketAccessResult => {
   if (
     !isNonEmptyString(input.accessToken) ||
     !isNonEmptyString(input.activeRoleSessionRef) ||
     !input.role
   ) {
-    return buildGateFailure(input.audience, 'WEBSOCKET_AUTH_MISSING')
+    return buildAccessFailure(input.audience, 'WEBSOCKET_AUTH_MISSING')
+  }
+
+  if (!isProtocolSafeAccessToken(input.accessToken)) {
+    return buildAccessFailure(input.audience, 'WEBSOCKET_AUTH_MISMATCH')
+  }
+
+  if (!isProtocolSafeActiveRoleSessionRef(input.activeRoleSessionRef)) {
+    return buildAccessFailure(input.audience, 'WEBSOCKET_AUTH_MISMATCH')
   }
 
   if (input.role === 'OWNER') {
-    return buildGateFailure(input.audience, 'WEBSOCKET_OWNER_REALTIME_FORBIDDEN')
+    return buildAccessFailure(input.audience, 'WEBSOCKET_OWNER_REALTIME_FORBIDDEN')
   }
 
   const allowedRoles: readonly AuthRole[] =
     activeRoleWebSocketAllowedRolesByAudience[input.audience]
 
   if (!allowedRoles.includes(input.role)) {
-    return buildGateFailure(input.audience, 'WEBSOCKET_AUTH_MISMATCH')
+    return buildAccessFailure(input.audience, 'WEBSOCKET_AUTH_MISMATCH')
   }
 
   return {

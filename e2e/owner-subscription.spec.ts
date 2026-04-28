@@ -1,15 +1,10 @@
 import {
-  type APIRequestContext,
   type Page,
+  type Response,
   test as base,
   expect,
-  request as playwrightRequest,
 } from '@playwright/test'
 
-import type {
-  AuthLoginSuccessResponse,
-  AuthSelectRoleSuccessResponse,
-} from '../contracts/rest/auth.contract'
 import {
   OWNER_ENDPOINTS,
   type OwnerRestaurantSubscriptionResponse,
@@ -24,7 +19,6 @@ import {
   ensureOwnerRestaurantExists,
   openOwnerWorkspaceDestinationFromProfile,
 } from './owner-auth'
-import { ownerSuiteIdentity, playwrightHarnessEnv } from './test-env.js'
 
 const test = base.extend<Record<string, never>, { workerStorageState: string }>(
   createOwnerStorageStateFixtures('/owner/profile'),
@@ -91,112 +85,86 @@ function formatDetailedAmount(amount: number, currency: string) {
   return `${detailedCurrencyFormatter.format(amount)} ${currency}`
 }
 
-type OwnerApiSession = {
-  accessToken: string
-  apiContext: APIRequestContext
+type OwnerSubscriptionReadObserver = {
+  detailResponses: Response[]
+  portfolioResponses: Response[]
+  stop: () => void
 }
 
-function resolveSelectRoleRetryDelayMs(retryAfterHeader: string | undefined, attempt: number) {
-  const retryAfterSeconds = Number.parseInt(retryAfterHeader ?? '', 10)
+function getResponsePathname(response: Response) {
+  return new URL(response.url()).pathname
+}
 
-  if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
-    return retryAfterSeconds * 1000
+function isOwnerSubscriptionPortfolioResponse(response: Response) {
+  return (
+    response.request().method() === 'GET' &&
+    getResponsePathname(response).endsWith(OWNER_ENDPOINTS.subscriptions)
+  )
+}
+
+function isOwnerRestaurantSubscriptionResponse(response: Response, restaurantId?: string) {
+  if (response.request().method() !== 'GET') {
+    return false
   }
 
-  return attempt * 10_000
+  const pathname = getResponsePathname(response)
+
+  if (restaurantId) {
+    return pathname.endsWith(OWNER_ENDPOINTS.restaurantSubscriptionById(restaurantId))
+  }
+
+  return /\/v1\/owner\/restaurants\/[^/]+\/subscription$/.test(pathname)
 }
 
-function delay(milliseconds: number) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, milliseconds)
-  })
-}
+function observeOwnerSubscriptionReads(page: Page): OwnerSubscriptionReadObserver {
+  const portfolioResponses: Response[] = []
+  const detailResponses: Response[] = []
 
-async function createOwnerApiSession(): Promise<OwnerApiSession> {
-  const apiContext = await playwrightRequest.newContext({
-    baseURL: playwrightHarnessEnv.baseURL,
-    extraHTTPHeaders: {
-      Accept: 'application/json',
+  const handleResponse = (response: Response) => {
+    if (isOwnerSubscriptionPortfolioResponse(response)) {
+      portfolioResponses.push(response)
+      return
+    }
+
+    if (isOwnerRestaurantSubscriptionResponse(response)) {
+      detailResponses.push(response)
+    }
+  }
+
+  page.on('response', handleResponse)
+
+  return {
+    detailResponses,
+    portfolioResponses,
+    stop: () => {
+      page.off('response', handleResponse)
     },
-  })
+  }
+}
 
-  try {
-    const loginResponse = await apiContext.post('/api/v1/auth/login', {
-      data: {
-        email: ownerSuiteIdentity.email,
-        password: ownerSuiteIdentity.password,
-      },
+async function waitForNextObservedResponse(
+  responses: Response[],
+  previousCount: number,
+  label: string,
+) {
+  await expect
+    .poll(() => responses.length > previousCount, {
+      message: `${label} was never observed in the browser-driven owner subscription flow.`,
+      timeout: 20_000,
     })
+    .toBe(true)
 
-    expect(loginResponse.status(), 'Owner API bootstrap login expected HTTP 200.').toBe(200)
+  const nextResponse = responses.at(-1)
 
-    const loginBody = (await loginResponse.json()) as AuthLoginSuccessResponse
-
-    if (!loginBody.requiresRoleSelection) {
-      return {
-        accessToken: loginBody.accessToken,
-        apiContext,
-      }
-    }
-
-    const ownerRole = loginBody.roles.find(
-      (role) => role.roleId === ownerSuiteIdentity.ownerRoleId || role.role === 'OWNER',
-    )
-
-    expect(ownerRole, 'Owner API bootstrap expected an OWNER role.').toBeTruthy()
-    expect(
-      loginBody.tempToken,
-      'Owner API bootstrap expected a temporary role-selection token.',
-    ).toBeTruthy()
-
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
-      const selectRoleResponse = await apiContext.post('/api/v1/auth/select-role', {
-        data: {
-          roleId: ownerRole?.roleId,
-        },
-        headers: {
-          Authorization: `Bearer ${loginBody.tempToken}`,
-        },
-      })
-
-      if (selectRoleResponse.status() === 200) {
-        const selectRoleBody = (await selectRoleResponse.json()) as AuthSelectRoleSuccessResponse
-
-        return {
-          accessToken: selectRoleBody.accessToken,
-          apiContext,
-        }
-      }
-
-      if (selectRoleResponse.status() !== 429 || attempt === 3) {
-        expect(
-          selectRoleResponse.status(),
-          'Owner API bootstrap role selection expected HTTP 200.',
-        ).toBe(200)
-      }
-
-      await delay(
-        resolveSelectRoleRetryDelayMs(selectRoleResponse.headers()['retry-after'], attempt),
-      )
-    }
-
-    throw new Error(
-      'Owner API bootstrap exhausted select-role retries without a successful response.',
-    )
-  } catch (error) {
-    await apiContext.dispose().catch(() => {})
-    throw error
+  if (!nextResponse) {
+    throw new Error(`${label} was observed, but no matching response was captured.`)
   }
+
+  return nextResponse
 }
 
-async function readOwnerApiJson<T>(session: OwnerApiSession, pathname: string, label: string) {
-  const response = await session.apiContext.get(`/api${pathname}`, {
-    headers: {
-      Authorization: `Bearer ${session.accessToken}`,
-    },
-  })
-
-  expect(response.status(), `${label} expected HTTP 200 from ${pathname}`).toBe(200)
+async function readOwnerBrowserJson<T>(response: Response, label: string) {
+  expect(response.status(), `${label} expected HTTP 200 from ${response.url()}`).toBe(200)
 
   return (await response.json()) as T
 }
@@ -211,12 +179,14 @@ async function expectHiddenControls(page: Page, names: readonly RegExp[]) {
 async function loadOwnerSubscriptionPortfolio(
   page: Page,
   workerStorageState: string,
-  ownerApiSession: OwnerApiSession,
+  observedReads: OwnerSubscriptionReadObserver,
 ) {
   const subscriptionPageReadyLocator = page
     .getByText('Billing Portfolio', { exact: true })
     .or(page.getByText('No restaurant billing records yet', { exact: true }))
     .first()
+
+  const previousPortfolioCount = observedReads.portfolioResponses.length
 
   await openOwnerWorkspaceDestinationFromProfile(page, workerStorageState, {
     cardTitle: 'Subscription status',
@@ -224,9 +194,14 @@ async function loadOwnerSubscriptionPortfolio(
     readyLocator: subscriptionPageReadyLocator,
   })
 
-  const portfolioBody = await readOwnerApiJson<OwnerSubscriptionPortfolioResponse>(
-    ownerApiSession,
-    OWNER_ENDPOINTS.subscriptions,
+  const portfolioResponse = await waitForNextObservedResponse(
+    observedReads.portfolioResponses,
+    previousPortfolioCount,
+    'Owner subscription portfolio read',
+  )
+
+  const portfolioBody = await readOwnerBrowserJson<OwnerSubscriptionPortfolioResponse>(
+    portfolioResponse,
     'Owner subscription portfolio read',
   )
 
@@ -244,17 +219,13 @@ async function loadOwnerSubscriptionPortfolio(
 async function waitForOwnerSubscriptionPortfolioData(
   page: Page,
   workerStorageState: string,
-  ownerApiSession: OwnerApiSession,
+  observedReads: OwnerSubscriptionReadObserver,
   attempts: number,
 ) {
   let latestPortfolio: OwnerSubscriptionPortfolioResponse | null = null
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    latestPortfolio = await loadOwnerSubscriptionPortfolio(
-      page,
-      workerStorageState,
-      ownerApiSession,
-    )
+    latestPortfolio = await loadOwnerSubscriptionPortfolio(page, workerStorageState, observedReads)
 
     if (latestPortfolio.restaurants.length > 0) {
       return latestPortfolio
@@ -274,9 +245,15 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
 }) => {
   test.setTimeout(120_000)
 
-  const ownerApiSession = await createOwnerApiSession()
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
+  const observedReads = observeOwnerSubscriptionReads(page)
   let restaurantPrecondition: Awaited<ReturnType<typeof ensureOwnerRestaurantExists>> | null = null
+  let initialSubscriptionLoad:
+    | {
+        initialDetail: OwnerRestaurantSubscriptionResponse | null
+        portfolioBody: OwnerSubscriptionPortfolioResponse
+      }
+    | null = null
 
   const forbiddenControlNames = [
     /^Pay Now$/i,
@@ -293,8 +270,40 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
       const initialPortfolio = await loadOwnerSubscriptionPortfolio(
         page,
         workerStorageState,
-        ownerApiSession,
+        observedReads,
       )
+
+      let initialDetail: OwnerRestaurantSubscriptionResponse | null = null
+
+      if (initialPortfolio.restaurants.length > 0) {
+        const [firstRestaurant] = initialPortfolio.restaurants
+
+        if (firstRestaurant) {
+          const initialDetailResponse = await waitForNextObservedResponse(
+            observedReads.detailResponses,
+            0,
+            'Owner subscription detail read',
+          )
+
+          expect(
+            isOwnerRestaurantSubscriptionResponse(
+              initialDetailResponse,
+              firstRestaurant.restaurantId,
+            ),
+            `Owner subscription detail read should target restaurant ${firstRestaurant.restaurantId}.`,
+          ).toBe(true)
+
+          initialDetail = await readOwnerBrowserJson<OwnerRestaurantSubscriptionResponse>(
+            initialDetailResponse,
+            'Owner subscription detail read',
+          )
+        }
+      }
+
+      initialSubscriptionLoad = {
+        initialDetail,
+        portfolioBody: initialPortfolio,
+      }
 
       if (initialPortfolio.restaurants.length > 0) {
         return
@@ -313,14 +322,26 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
 
     const portfolio =
       await test.step('open the owner subscription-status page from the profile workspace and load the live portfolio with restaurant detail', async () => {
-        const portfolioBody = restaurantPrecondition?.created
-          ? await waitForOwnerSubscriptionPortfolioData(
-              page,
-              workerStorageState,
-              ownerApiSession,
-              3,
-            )
-          : await loadOwnerSubscriptionPortfolio(page, workerStorageState, ownerApiSession)
+        const portfolioLoad = restaurantPrecondition?.created
+          ? {
+              initialDetail: null,
+              portfolioBody: await waitForOwnerSubscriptionPortfolioData(
+                page,
+                workerStorageState,
+                observedReads,
+                3,
+              ),
+            }
+          : initialSubscriptionLoad ?? {
+              initialDetail: null,
+              portfolioBody: await loadOwnerSubscriptionPortfolio(
+                page,
+                workerStorageState,
+                observedReads,
+              ),
+            }
+
+        const portfolioBody = portfolioLoad.portfolioBody
 
         expect(
           portfolioBody.restaurants.length,
@@ -338,11 +359,16 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
           throw new Error('Expected at least one restaurant in the owner subscription portfolio.')
         }
 
-        const initialDetail = await readOwnerApiJson<OwnerRestaurantSubscriptionResponse>(
-          ownerApiSession,
-          OWNER_ENDPOINTS.restaurantSubscriptionById(firstRestaurant.restaurantId),
-          'Owner subscription detail read',
-        )
+        const initialDetail =
+          portfolioLoad.initialDetail ??
+          (await readOwnerBrowserJson<OwnerRestaurantSubscriptionResponse>(
+            await waitForNextObservedResponse(
+              observedReads.detailResponses,
+              0,
+              'Owner subscription detail read',
+            ),
+            'Owner subscription detail read',
+          ))
 
         await expect(page.getByText('Billing Portfolio', { exact: true })).toBeVisible({
           timeout: 20_000,
@@ -410,6 +436,8 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
       )
 
       if (alternateRestaurant) {
+        const previousDetailCount = observedReads.detailResponses.length
+
         await page
           .locator('tbody tr')
           .filter({ hasText: alternateRestaurant.restaurantName })
@@ -417,9 +445,22 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
           .getByRole('button', { name: 'Inspect billing', exact: true })
           .click()
 
-        detail = await readOwnerApiJson<OwnerRestaurantSubscriptionResponse>(
-          ownerApiSession,
-          OWNER_ENDPOINTS.restaurantSubscriptionById(alternateRestaurant.restaurantId),
+        const switchedDetailResponse = await waitForNextObservedResponse(
+          observedReads.detailResponses,
+          previousDetailCount,
+          'Owner switched restaurant subscription detail read',
+        )
+
+        expect(
+          isOwnerRestaurantSubscriptionResponse(
+            switchedDetailResponse,
+            alternateRestaurant.restaurantId,
+          ),
+          `Owner switched subscription detail read should target restaurant ${alternateRestaurant.restaurantId}.`,
+        ).toBe(true)
+
+        detail = await readOwnerBrowserJson<OwnerRestaurantSubscriptionResponse>(
+          switchedDetailResponse,
           'Owner switched restaurant subscription detail read',
         )
       }
@@ -516,6 +557,6 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
 
     assertNoOwnerRuntimeFailures(collectors, { trackUnauthorizedResponses: true })
   } finally {
-    await ownerApiSession.apiContext.dispose().catch(() => {})
+    observedReads.stop()
   }
 })

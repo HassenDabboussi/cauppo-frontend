@@ -40,8 +40,43 @@ function buildSuccessfulFetch(ownerIdentity: {
     if (url === 'http://api.cauppo.localhost/v1/auth/login' && method === 'POST') {
       return new Response(
         JSON.stringify({
-          tempToken: 'temp-owner-token',
-          roles: [{ role: 'OWNER', roleId: ownerIdentity.ownerRoleId }],
+          authenticationState: 'AUTHENTICATED',
+          continuation: {
+            nextStep: 'AUTHORITATIVE_ROUTE_RESOLUTION',
+            authority: 'USER_SERVICE',
+          },
+          session: {
+            tokenSet: {
+              accessToken: createJwt({
+                sub: ownerIdentity.zitadelUserId,
+                iss: 'http://auth.cauppo.localhost',
+                aud: ['111111111111111111'],
+              }),
+              refreshToken: 'owner-refresh-token',
+              idToken: createJwt({
+                sub: ownerIdentity.zitadelUserId,
+                sid: 'owner-zitadel-session',
+              }),
+              tokenType: 'Bearer',
+              scope: 'openid profile email offline_access urn:zitadel:iam:org:project:id:111111111111111111:aud',
+              accessTokenExpiresAt: '2026-04-27T12:00:00.000Z',
+            },
+            binding: {
+              issuer: 'http://auth.cauppo.localhost',
+              subject: ownerIdentity.zitadelUserId,
+              sid: 'owner-zitadel-session',
+              clientId: '222222222222222222',
+              authTime: '2026-04-27T11:00:00.000Z',
+              sessionExpiresAt: '2026-05-04T11:00:00.000Z',
+              refreshExpiresAt: '2026-05-04T11:00:00.000Z',
+            },
+            user: {
+              id: ownerIdentity.zitadelUserId,
+              name: 'Cauppo Owner',
+              email: 'owner@cauppo.test',
+              username: 'owner',
+            },
+          },
         }),
         {
           status: 200,
@@ -50,14 +85,42 @@ function buildSuccessfulFetch(ownerIdentity: {
       )
     }
 
-    if (url === 'http://api.cauppo.localhost/v1/auth/select-role' && method === 'POST') {
+    if (url === 'http://api.cauppo.localhost/v1/auth/my-roles' && method === 'GET') {
       return new Response(
         JSON.stringify({
-          accessToken: createJwt({
-            sub: ownerIdentity.zitadelUserId,
-            iss: 'http://auth.cauppo.localhost',
-            aud: ['111111111111111111'],
-          }),
+          userId: ownerIdentity.zitadelUserId,
+          email: 'owner@cauppo.test',
+          currentRole: {
+            roleId: ownerIdentity.ownerRoleId,
+            role: 'OWNER',
+            contextId: ownerIdentity.organizationId,
+            contextType: 'ORGANIZATION',
+            contextName: ownerIdentity.organizationName,
+          },
+          roles: [
+            {
+              roleId: ownerIdentity.ownerRoleId,
+              role: 'OWNER',
+              contextId: ownerIdentity.organizationId,
+              contextType: 'ORGANIZATION',
+              contextName: ownerIdentity.organizationName,
+              isActive: true,
+              createdAt: '2026-04-27T11:00:00.000Z',
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      )
+    }
+
+    if (url === 'http://api.cauppo.localhost/v1/auth/active-role' && method === 'POST') {
+      return new Response(
+        JSON.stringify({
+          activeRoleSessionRef: 'owner-active-role-session-ref',
+          sessionVersion: 1,
           selectedRole: {
             roleId: ownerIdentity.ownerRoleId,
             role: 'OWNER',
@@ -65,6 +128,9 @@ function buildSuccessfulFetch(ownerIdentity: {
             contextType: 'ORGANIZATION',
             contextName: ownerIdentity.organizationName,
           },
+          createdAt: '2026-04-27T11:00:00.000Z',
+          idleExpiresAt: '2026-04-27T12:00:00.000Z',
+          absoluteExpiresAt: '2026-05-04T11:00:00.000Z',
         }),
         {
           status: 200,

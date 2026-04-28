@@ -5,6 +5,7 @@ import { getFreshnessSummary } from '@/components/manager/manager-dashboard-help
 import { FeedbackRankingsTable } from '@/components/owner/feedback-rankings-table'
 import { FeedbackSummaryCard } from '@/components/owner/feedback-summary-card'
 import {
+  ContentActivationStoppedState,
   ContentEmptyState,
   ContentForbiddenState,
   SectionUnavailableCard,
@@ -12,6 +13,7 @@ import {
 } from '@/components/state/read-state'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { resolveActiveRoleProtectedRestGateFailure } from '@/lib/active-role-protected-rest'
 import { useGetOwnerFeedbackGlobalQuery } from '@/services/api/analytics-api'
 import { useGetOwnerFeedbackQuery } from '@/services/api/feedback-api'
 
@@ -24,10 +26,20 @@ export function OwnerFeedbackPage() {
 
   const feedback = feedbackGlobalQuery.data
   const ownerFeedback = ownerFeedbackQuery.data
+  const feedbackGlobalLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(
+    feedbackGlobalQuery.error,
+  )
+  const ownerFeedbackLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(
+    ownerFeedbackQuery.error,
+  )
   const isFeedbackAnalyticsForbidden =
-    isApiError(feedbackGlobalQuery.error) && feedbackGlobalQuery.error.status === 403
+    !feedbackGlobalLiveGateFailure &&
+    isApiError(feedbackGlobalQuery.error) &&
+    feedbackGlobalQuery.error.status === 403
   const isOwnerFeedbackForbidden =
-    isApiError(ownerFeedbackQuery.error) && ownerFeedbackQuery.error.status === 403
+    !ownerFeedbackLiveGateFailure &&
+    isApiError(ownerFeedbackQuery.error) &&
+    ownerFeedbackQuery.error.status === 403
   const hasFeedbackAnalytics = Boolean(feedback)
   const hasOwnerFeedback = Boolean(ownerFeedback)
   const hasAnyData = hasFeedbackAnalytics || hasOwnerFeedback
@@ -42,6 +54,8 @@ export function OwnerFeedbackPage() {
   const ownerFeedbackErrorMessage = ownerFeedbackQuery.error
     ? getApiErrorMessage(ownerFeedbackQuery.error, 'Unable to load owner feedback right now.')
     : null
+  const isLiveActivationStopped =
+    !hasAnyData && Boolean(feedbackGlobalLiveGateFailure || ownerFeedbackLiveGateFailure)
   const isForbidden = !hasAnyData && (isFeedbackAnalyticsForbidden || isOwnerFeedbackForbidden)
   const unavailableSections = [
     feedbackGlobalErrorMessage && !feedback ? 'feedback analytics' : null,
@@ -54,6 +68,17 @@ export function OwnerFeedbackPage() {
     (ownerFeedback?.byRestaurant.length ?? 0) > 0
   const showEmptyState =
     !isLoading && !feedbackGlobalErrorMessage && !ownerFeedbackErrorMessage && !hasFeedbackData
+
+  if (isLiveActivationStopped) {
+    return (
+      <ContentActivationStoppedState
+        description='Owner feedback remains read-only and aggregate-first. This route stops explicitly until the lane B live REST gate is restored after a disablement or rollback.'
+        redirectPath='/owner'
+        retryAction={{ label: 'Retry', onClick: handleRefresh }}
+        title='Owner feedback paused'
+      />
+    )
+  }
 
   if (isForbidden) {
     return (

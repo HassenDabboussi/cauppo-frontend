@@ -3,8 +3,11 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
 import {
-  deriveEligibleRoles,
+  createRoleSelectionNotice,
+  createSessionExpiredLoginNotice,
+  getAuthRouteNotice,
   getApiErrorMessage,
+  getRoleHomePath,
   isApiError,
   resolvePostAuthPath,
   useAuthPageMotion,
@@ -13,64 +16,52 @@ import { AuthShell } from '@/components/auth/auth-shell'
 import { RolePickerCard } from '@/components/auth/role-picker-card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useLogout } from '@/hooks/use-logout'
-import { useActiveRoleCreateMutation, useLazyMyRolesQuery } from '@/services/api/auth-api'
-import { clearCredentials, setActiveRole, setAvailableRoles } from '@/store/auth-slice'
+import { useActiveRoleCreateMutation } from '@/services/api/auth-api'
+import { clearCredentials, setActiveRole } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
-
-type LocationState = {
-  authNotice?: string
-  returnToPath?: string | null
-}
+import type { AuthRouteLocationState } from '@/types/auth'
 
 export function RolePickerPage() {
   const dispatch = useAppDispatch()
   const location = useLocation()
   const navigate = useNavigate()
   const currentUser = useAppSelector((state) => state.auth.user)
-  const { activeRole, binding, isAuthenticated, isRoleReady, roles, tokenSet } = useAuthSession()
+  const { binding, isAuthenticated, postAuthResolution, roles } = useAuthSession()
   const { isMounted, prefersReducedMotion } = useAuthPageMotion()
-  const [loadRoles, { isFetching: isLoadingRolesQuery }] = useLazyMyRolesQuery()
   const [createActiveRole, { isLoading: isSelectingRole }] = useActiveRoleCreateMutation()
   const { logout } = useLogout()
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(roles[0]?.roleId ?? null)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const authNotice = (location.state as LocationState | null)?.authNotice ?? null
-  const returnToPath = (location.state as LocationState | null)?.returnToPath ?? null
-  const isLoadingRoles =
-    (!prefersReducedMotion && !isMounted && roles.length > 0) || isLoadingRolesQuery
+  const routeState = location.state as AuthRouteLocationState | null
+  const routeNotice = getAuthRouteNotice(routeState)
+  const returnToPath = routeState?.returnToPath ?? null
+  const firstName = currentUser?.name.trim().split(/\s+/)[0] ?? null
+  const isLoadingRoles = !prefersReducedMotion && !isMounted && roles.length > 0
 
   useEffect(() => {
-    if (!selectedRoleId && roles[0]?.roleId) {
+    if (roles.length === 0) {
+      return
+    }
+
+    if (!selectedRoleId || !roles.some((role) => role.roleId === selectedRoleId)) {
       setSelectedRoleId(roles[0].roleId)
     }
   }, [roles, selectedRoleId])
 
-  useEffect(() => {
-    if (!tokenSet?.accessToken || roles.length > 0) {
-      return
-    }
-
-    void loadRoles(undefined, false)
-      .unwrap()
-      .then((response) => {
-        dispatch(setAvailableRoles({ roles: deriveEligibleRoles(response) }))
-      })
-      .catch((error) => {
-        setSubmitError(getApiErrorMessage(error, 'Unable to load your available roles right now.'))
-      })
-  }, [dispatch, loadRoles, roles.length, tokenSet?.accessToken])
-
-  if (isRoleReady && activeRole) {
+  if (postAuthResolution.state === 'direct-land' && postAuthResolution.destination) {
     return (
       <Navigate
         replace
-        to={resolvePostAuthPath({ returnToPath, selectedRole: activeRole.selectedRole })}
+        to={resolvePostAuthPath({
+          returnToPath,
+          destination: postAuthResolution.destination,
+        })}
       />
     )
   }
 
   if (!isAuthenticated || !binding) {
-    return <Navigate replace state={{ authNotice: 'Sign in to choose a role.' }} to='/login' />
+    return <Navigate replace state={{ authRouteNotice: createRoleSelectionNotice() }} to='/login' />
   }
 
   const handleSelectRole = async () => {
@@ -101,7 +92,7 @@ export function RolePickerPage() {
       navigate(
         resolvePostAuthPath({
           returnToPath,
-          selectedRole: response.selectedRole,
+          destination: getRoleHomePath(response.selectedRole.role),
         }),
         { replace: true },
       )
@@ -110,7 +101,7 @@ export function RolePickerPage() {
         dispatch(clearCredentials())
         navigate('/login', {
           replace: true,
-          state: { authNotice: 'Your session expired, please sign in again.' },
+          state: { authRouteNotice: createSessionExpiredLoginNotice() },
         })
         return
       }
@@ -125,17 +116,23 @@ export function RolePickerPage() {
   }
 
   return (
-    <AuthShell description='Choose your workspace for this session' title='Select Your Role'>
+    <AuthShell
+      description="Select how you'd like to continue in this session."
+      title='Choose your workspace'
+    >
       <div className='space-y-4'>
-        {authNotice ? (
-          <Alert className='w-full max-w-xl border-green-200 bg-green-50 text-green-800'>
-            <AlertDescription>{authNotice}</AlertDescription>
-          </Alert>
-        ) : null}
-
         <RolePickerCard
+          firstName={firstName}
           isLoading={isLoadingRoles}
           isSubmitting={isSelectingRole}
+          notice={
+            routeNotice
+              ? {
+                  title: routeNotice.title,
+                  description: routeNotice.description,
+                }
+              : null
+          }
           onContinue={handleSelectRole}
           onLogout={() => void logout()}
           onSelect={(roleId) => {
@@ -150,19 +147,6 @@ export function RolePickerPage() {
           <Alert className='w-full max-w-xl' variant='destructive'>
             <AlertDescription>{submitError}</AlertDescription>
           </Alert>
-        ) : null}
-
-        {roles.length > 0 ? (
-          <p className='pb-4 text-center text-sm text-neutral-500'>
-            Not you?{' '}
-            <button
-              className='rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
-              onClick={() => void logout()}
-              type='button'
-            >
-              Log out
-            </button>
-          </p>
         ) : null}
       </div>
     </AuthShell>

@@ -19,7 +19,7 @@
 | 2 | `/owner/feedback` | Clean route render through the owner shell | `e2e/owner-dashboard.spec.ts` | Route loads with aggregate-only owner feedback UI and no route-shell crash |
 | 2 | `/owner/profile` | `GET /v1/owner/organization` | `e2e/owner-dashboard.spec.ts` | Route loads with organization profile heading and persisted owner organization read |
 | 2 | `/owner/restaurants` | `GET /v1/owner/restaurants` | `e2e/owner-dashboard.spec.ts` | Route loads with restaurants heading and canonical owner restaurants list read |
-| 2 | `/owner/managers` | `GET /v1/owner/restaurants` | `e2e/owner-dashboard.spec.ts` | Route loads with managers heading and restaurant-scoped owner handoff shell |
+| 2 | `/owner/managers` | `GET /v1/owner/restaurants` | `e2e/owner-dashboard.spec.ts` | Route loads with managers heading through the active owner role shell |
 | 3 | `/owner/restaurants` | `POST /v1/owner/restaurants` | `e2e/owner-restaurant-onboarding.spec.ts` | Owner can submit the canonical restaurant create DTO and see the new restaurant immediately |
 | 4 | `/owner/restaurants` | `PUT /v1/owner/restaurants/{restaurantId}` | `e2e/owner-restaurant-onboarding.spec.ts` | Owner can update branding and operational fields after canonical create and confirm persistence on reload |
 | 4 | `/owner/restaurants` | Timed-out `PUT /v1/owner/restaurants/{restaurantId}` followed by the next authoritative owner read | `e2e/owner-restaurant-onboarding.spec.ts` | If the update response is uncertain from the test perspective, the next owner read shows the final persisted restaurant state without requiring a duplicate update |

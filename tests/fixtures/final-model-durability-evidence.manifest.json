@@ -1,0 +1,17 @@
+{
+  "kind": "cauppo-final-model-durability-evidence-slice",
+  "serviceKey": "frontend",
+  "surfaceKeys": [
+    "docker compose --env-file envs/.env.test up -d --wait",
+    "docker compose --env-file envs/.env.test down",
+    "docker compose --env-file envs/.env.development up -d --wait",
+    "docker compose --env-file envs/.env.development down",
+    "GET /v1/auth/active-role",
+    "app.cauppo.localhost/login",
+    "/role-picker"
+  ],
+  "notes": [
+    "Frontend durability evidence must prove that normal stop/start cycles preserve the approved environment boundary and the final-model login entry surface.",
+    "Isolated-test provenance stays bound to envs/.env.test, and development health must not borrow isolated-test auth state."
+  ]
+}

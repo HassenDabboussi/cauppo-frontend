@@ -3,15 +3,23 @@ import {
   type ActiveRoleWebSocketHandshake,
   type ActiveRoleWebSocketReconnectCursor,
   activeRoleWebSocketBearerProtocolPrefix,
-  activeRoleWebSocketProofOnlyProtocol,
+  activeRoleWebSocketFailurePolicies,
   activeRoleWebSocketProtocol,
   activeRoleWebSocketReconnectQueryKeys,
   activeRoleWebSocketSessionProtocolPrefix,
+  analyticsManagerLiveWebSocketAudience,
+  analyticsManagerLiveWebSocketHandshakeContract,
+  analyticsManagerLiveWebSocketPath,
   notificationRealtimeWebSocketAudience,
   notificationRealtimeWebSocketHandshakeContract,
   notificationRealtimeWebSocketPath,
 } from '@/contracts/ws/active-role-handshake.contract'
-import { resolveActiveRoleWebSocketProofGate } from '@/lib/active-role-websocket-proof'
+import { resolveActiveRoleWebSocketAccess } from '@/lib/active-role-websocket-proof'
+
+type ActiveRoleWebSocketAccessFailure = Extract<
+  ReturnType<typeof resolveActiveRoleWebSocketAccess>,
+  { allowed: false }
+>
 
 const encodeBearerCarrierPart = (value: string): string => {
   const binary = Array.from(new TextEncoder().encode(value), (character) =>
@@ -20,6 +28,8 @@ const encodeBearerCarrierPart = (value: string): string => {
 
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/u, '')
 }
+
+const hasProtocolWhitespace = (value: string): boolean => /\s/u.test(value)
 
 const normalizeReconnectCursor = (
   reconnect: ActiveRoleWebSocketReconnectCursor | null | undefined,
@@ -50,18 +60,52 @@ const toReplaySafeWebSocketUrl = (wsUrl: string): URL => {
   return url
 }
 
+const buildAnalyticsManagerLiveHandshakeMismatch = (
+  wsUrl: string,
+  reconnect: ActiveRoleWebSocketReconnectCursor | null,
+): ActiveRoleWebSocketHandshake => {
+  const url = toReplaySafeWebSocketUrl(wsUrl)
+
+  if (reconnect) {
+    url.searchParams.set(activeRoleWebSocketReconnectQueryKeys.lastEventAt, reconnect.lastEventAt)
+
+    if (reconnect.lastEventId) {
+      url.searchParams.set(activeRoleWebSocketReconnectQueryKeys.lastEventId, reconnect.lastEventId)
+    }
+  }
+
+  return {
+    url: url.toString(),
+    protocols: [
+      activeRoleWebSocketProtocol,
+      `${activeRoleWebSocketBearerProtocolPrefix}invalid`,
+      `${activeRoleWebSocketSessionProtocolPrefix}invalid`,
+    ],
+    allowed: false,
+    audience: analyticsManagerLiveWebSocketAudience,
+    failureCode: 'WEBSOCKET_AUTH_MISMATCH',
+    contract: analyticsManagerLiveWebSocketHandshakeContract,
+    ...activeRoleWebSocketFailurePolicies.WEBSOCKET_AUTH_MISMATCH,
+  } as ActiveRoleWebSocketHandshake
+}
+
 export const buildActiveRoleWebSocketHandshake = (input: {
   wsUrl: string
   accessToken: string | null
   activeRoleSessionRef: string | null
   reconnect?: ActiveRoleWebSocketReconnectCursor | null
 }): ActiveRoleWebSocketHandshake => {
-  const accessToken = input.accessToken?.trim() ?? ''
+  const rawAccessToken = input.accessToken ?? ''
+  const accessToken = rawAccessToken.trim()
   const activeRoleSessionRef = input.activeRoleSessionRef?.trim() ?? ''
   const reconnect = normalizeReconnectCursor(input.reconnect)
 
   if (!accessToken || !activeRoleSessionRef) {
     throw new Error('An eligible websocket handshake requires both bearer and active role state.')
+  }
+
+  if (hasProtocolWhitespace(rawAccessToken)) {
+    return buildAnalyticsManagerLiveHandshakeMismatch(input.wsUrl, reconnect)
   }
 
   const url = toReplaySafeWebSocketUrl(input.wsUrl)
@@ -80,9 +124,56 @@ export const buildActiveRoleWebSocketHandshake = (input: {
       activeRoleWebSocketProtocol,
       `${activeRoleWebSocketBearerProtocolPrefix}${encodeBearerCarrierPart(accessToken)}`,
       `${activeRoleWebSocketSessionProtocolPrefix}${activeRoleSessionRef}`,
-      activeRoleWebSocketProofOnlyProtocol,
     ],
   } satisfies ActiveRoleWebSocketHandshake
+}
+
+export type AnalyticsManagerLiveWebSocketHandshakeResult =
+  | {
+      allowed: true
+      audience: typeof analyticsManagerLiveWebSocketAudience
+      contract: typeof analyticsManagerLiveWebSocketHandshakeContract
+      handshake: ActiveRoleWebSocketHandshake
+    }
+  | ({
+      contract: typeof analyticsManagerLiveWebSocketHandshakeContract
+    } & ActiveRoleWebSocketAccessFailure)
+
+export const buildAnalyticsManagerLiveWebSocketHandshake = (input: {
+  wsUrl: string
+  accessToken: string | null | undefined
+  activeRoleSessionRef: string | null | undefined
+  role: AuthRole | null | undefined
+  reconnect?: ActiveRoleWebSocketReconnectCursor | null
+}): AnalyticsManagerLiveWebSocketHandshakeResult => {
+  const accessResult = resolveActiveRoleWebSocketAccess({
+    audience: analyticsManagerLiveWebSocketAudience,
+    accessToken: input.accessToken,
+    activeRoleSessionRef: input.activeRoleSessionRef,
+    role: input.role,
+  })
+
+  if (!accessResult.allowed) {
+    return {
+      ...accessResult,
+      contract: analyticsManagerLiveWebSocketHandshakeContract,
+    }
+  }
+
+  const url = toReplaySafeWebSocketUrl(input.wsUrl)
+  url.pathname = analyticsManagerLiveWebSocketPath
+
+  return {
+    allowed: true,
+    audience: analyticsManagerLiveWebSocketAudience,
+    contract: analyticsManagerLiveWebSocketHandshakeContract,
+    handshake: buildActiveRoleWebSocketHandshake({
+      wsUrl: url.toString(),
+      accessToken: input.accessToken ?? null,
+      activeRoleSessionRef: input.activeRoleSessionRef ?? null,
+      reconnect: input.reconnect,
+    }),
+  }
 }
 
 export type NotificationRealtimeWebSocketHandshakeResult =
@@ -94,27 +185,25 @@ export type NotificationRealtimeWebSocketHandshakeResult =
     }
   | ({
       contract: typeof notificationRealtimeWebSocketHandshakeContract
-    } & ReturnType<typeof resolveActiveRoleWebSocketProofGate>)
+    } & ActiveRoleWebSocketAccessFailure)
 
 export const buildNotificationRealtimeWebSocketHandshake = (input: {
   wsUrl: string
-  proofLaneEnabled: boolean
   accessToken: string | null | undefined
   activeRoleSessionRef: string | null | undefined
   role: AuthRole | null | undefined
   reconnect?: ActiveRoleWebSocketReconnectCursor | null
 }): NotificationRealtimeWebSocketHandshakeResult => {
-  const proofGate = resolveActiveRoleWebSocketProofGate({
+  const accessResult = resolveActiveRoleWebSocketAccess({
     audience: notificationRealtimeWebSocketAudience,
-    proofLaneEnabled: input.proofLaneEnabled,
     accessToken: input.accessToken,
     activeRoleSessionRef: input.activeRoleSessionRef,
     role: input.role,
   })
 
-  if (!proofGate.allowed) {
+  if (!accessResult.allowed) {
     return {
-      ...proofGate,
+      ...accessResult,
       contract: notificationRealtimeWebSocketHandshakeContract,
     }
   }

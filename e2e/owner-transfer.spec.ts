@@ -28,11 +28,24 @@ const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const workspaceRoot = path.resolve(frontendRoot, '..')
 const composeEnvFilePath = path.join(workspaceRoot, 'envs', '.env.test')
 const approvedComposeUserServiceDatabaseName = readApprovedComposeUserServiceDatabaseName()
+const approvedApiBaseUrl = readApprovedApiBaseUrl()
 
 type TransferRecipientFixture = {
   email: string
   name: string
   password: string
+  forwardedIp: string
+}
+
+function buildSyntheticForwardedIp() {
+  const entropy = `${Date.now()}-${Math.random().toString(16).slice(2, 10)}`
+  let hash = 0
+
+  for (const character of entropy) {
+    hash = (hash * 33 + character.charCodeAt(0)) >>> 0
+  }
+
+  return `198.51.${(hash >>> 8) % 256}.${(hash % 254) + 1}`
 }
 
 function buildTransferRecipientFixture(): TransferRecipientFixture {
@@ -42,6 +55,7 @@ function buildTransferRecipientFixture(): TransferRecipientFixture {
     email: `owner-transfer-${uniqueSuffix}@cauppo.test`,
     name: `Owner Transfer Recipient ${uniqueSuffix}`,
     password: 'TestPass123!',
+    forwardedIp: buildSyntheticForwardedIp(),
   }
 }
 
@@ -125,6 +139,16 @@ function readApprovedComposeUserServiceDatabaseName() {
   }
 
   return databaseName
+}
+
+function readApprovedApiBaseUrl() {
+  const apiBaseUrl = process.env.FRONTEND_VITE_API_BASE_URL
+
+  if (!apiBaseUrl) {
+    throw new Error('Frontend E2E harness is missing FRONTEND_VITE_API_BASE_URL.')
+  }
+
+  return apiBaseUrl.replace(/\/$/, '')
 }
 
 function expectOwnerTransferMutationStatus(response: Response, status: number, label: string) {
@@ -236,11 +260,15 @@ async function expectVisibleTransferState(
 }
 
 async function ensureTransferRecipientAccount(page: Page, recipient: TransferRecipientFixture) {
-  const response = await page.request.post('/api/v1/auth/register', {
+  const response = await page.request.post(`${approvedApiBaseUrl}/v1/auth/register`, {
     data: {
       name: recipient.name,
       email: recipient.email,
       password: recipient.password,
+    },
+    headers: {
+      'x-forwarded-for': recipient.forwardedIp,
+      'x-real-ip': recipient.forwardedIp,
     },
   })
 

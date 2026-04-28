@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -7,18 +7,22 @@ import {
   focusField,
   getApiErrorMessage,
   getPasswordStrength,
+  hasFieldErrors,
   isApiError,
   joinFullName,
+  pruneFieldErrors,
   validateEmail,
   validatePassword,
   validateRequiredName,
+  createAccountCreatedLoginNotice,
 } from '@/components/auth/auth-helpers'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Progress } from '@/components/ui/progress'
 import {
   Select,
   SelectContent,
@@ -27,8 +31,18 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { AuthRegisterRequest, AuthSex } from '@/contracts/rest/auth.contract'
+import { clearAuthSession } from '@/lib/auth-storage'
 import { cn } from '@/lib/utils'
 import { useRegisterMutation } from '@/services/api/auth-api'
+import {
+  createAuthEntryApiErrorState,
+  createAuthEntryRuntimeFailureState,
+  createAuthEntrySubmittingState,
+  createAuthEntryValidationState,
+  useAuthEntryState,
+} from '@/services/auth/auth-entry-state'
+import { clearCredentials } from '@/store/auth-slice'
+import { useAppDispatch } from '@/store/store'
 
 type RegisterStep = 1 | 2
 
@@ -41,8 +55,10 @@ type RegisterFieldName =
   | 'terms'
 
 export function RegisterForm() {
+  const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const [registerUser, { isLoading }] = useRegisterMutation()
+  const { clearEntry, entry, setEntry } = useAuthEntryState('register')
   const [step, setStep] = useState<RegisterStep>(1)
   const [isStepContentVisible, setIsStepContentVisible] = useState(true)
   const [firstName, setFirstName] = useState('')
@@ -55,15 +71,19 @@ export function RegisterForm() {
   const [province, setProvince] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<RegisterFieldName, string>>>({})
-  const [submitError, setSubmitError] = useState<string | null>(null)
   const [confirmTouched, setConfirmTouched] = useState(false)
   const stepTransitionTimeoutRef = useRef<number | null>(null)
+  const fieldErrors = entry.fieldErrors as Partial<Record<RegisterFieldName, string>>
 
   const passwordStrength = useMemo(() => getPasswordStrength(password), [password])
+  const passwordStrengthValue = useMemo(
+    () => (password.length > 0 ? (passwordStrength.score / 4) * 100 : 0),
+    [password.length, passwordStrength.score],
+  )
   const passwordsMatch = confirmPassword.length > 0 && confirmPassword === password
   const isMismatch = confirmPassword.length > 0 && confirmPassword !== password
   const today = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const isFormDisabled = isLoading || entry.status === 'submitting' || entry.status === 'continuing'
 
   useEffect(() => {
     return () => {
@@ -101,12 +121,17 @@ export function RegisterForm() {
   }
 
   const setSingleFieldError = (fieldName: RegisterFieldName) => {
-    const nextError = validateField(fieldName)
+    const nextFieldErrors = pruneFieldErrors<RegisterFieldName>({
+      ...fieldErrors,
+      [fieldName]: validateField(fieldName) ?? undefined,
+    })
 
-    setFieldErrors((current) => ({
-      ...current,
-      [fieldName]: nextError ?? undefined,
-    }))
+    if (hasFieldErrors(nextFieldErrors)) {
+      setEntry(createAuthEntryValidationState('register', nextFieldErrors))
+      return
+    }
+
+    clearEntry()
   }
 
   const handleStepChange = (nextStep: RegisterStep, focusTargetId?: string) => {
@@ -134,17 +159,21 @@ export function RegisterForm() {
   }
 
   const validateStepOne = () => {
-    const nextErrors: Partial<Record<RegisterFieldName, string>> = {
+    const nextErrors = pruneFieldErrors<RegisterFieldName>({
       firstName: validateField('firstName') ?? undefined,
       lastName: validateField('lastName') ?? undefined,
       email: validateField('email') ?? undefined,
       password: validateField('password') ?? undefined,
       confirmPassword: validateField('confirmPassword') ?? undefined,
       terms: validateField('terms') ?? undefined,
+    })
+
+    if (hasFieldErrors(nextErrors)) {
+      setEntry(createAuthEntryValidationState('register', nextErrors))
+    } else if (entry.errorCode === 'VALIDATION_ERROR') {
+      clearEntry()
     }
 
-    setFieldErrors(nextErrors)
-    setSubmitError(null)
     setConfirmTouched(true)
 
     const firstInvalidField = (Object.entries(nextErrors).find(([, value]) => value)?.[0] ??
@@ -166,37 +195,49 @@ export function RegisterForm() {
     return firstInvalidField
   }
 
-  const buildRegisterBody = (skipOptionalFields = false): AuthRegisterRequest['body'] => ({
+  const buildRegisterBody = (): AuthRegisterRequest['body'] => ({
     name: joinFullName(firstName, lastName),
     email: email.trim(),
     password,
-    ...(skipOptionalFields ? {} : sex ? { sex } : {}),
-    ...(skipOptionalFields ? {} : birthDate ? { birthDate } : {}),
-    ...(skipOptionalFields ? {} : province.trim() ? { province: province.trim() } : {}),
+    ...(sex ? { sex } : {}),
+    ...(birthDate ? { birthDate } : {}),
+    ...(province.trim() ? { province: province.trim() } : {}),
   })
 
-  const submitRegistration = async (options?: { skipOptionalFields?: boolean }) => {
-    setSubmitError(null)
+  const submitRegistration = async () => {
+    setEntry(createAuthEntrySubmittingState('register'))
 
     try {
-      await registerUser(buildRegisterBody(options?.skipOptionalFields)).unwrap()
-
+      await registerUser(buildRegisterBody()).unwrap()
+      clearAuthSession()
+      dispatch(clearCredentials())
       navigate('/login', {
         replace: true,
-        state: { authNotice: 'Account created. Sign in to continue.' },
+        state: {
+          authRouteNotice: createAccountCreatedLoginNotice(),
+        },
       })
     } catch (error) {
-      if (isApiError(error) && error.code === 'EMAIL_EXISTS') {
-        setFieldErrors((current) => ({
-          ...current,
-          email: 'An account with this email already exists',
-        }))
-        handleStepChange(1, 'reg-email')
+      if (isApiError(error)) {
+        const nextEntryState = createAuthEntryApiErrorState('register', error)
+
+        setEntry(nextEntryState)
+
+        if (nextEntryState.errorCode === 'EMAIL_EXISTS') {
+          handleStepChange(1, 'reg-email')
+        }
+
         return
       }
 
-      setSubmitError(
-        getApiErrorMessage(error, 'Unable to create your account right now. Please try again.'),
+      setEntry(
+        createAuthEntryRuntimeFailureState(
+          'register',
+          getApiErrorMessage(error, 'Unable to create your account right now. Please try again.'),
+          {
+            tone: 'destructive',
+          },
+        ),
       )
     }
   }
@@ -220,45 +261,73 @@ export function RegisterForm() {
   }
 
   const handleBackToStepOne = () => {
-    setSubmitError(null)
+    if (entry.errorCode !== 'EMAIL_EXISTS') {
+      clearEntry()
+    }
     handleStepChange(1)
   }
 
   return (
-    <Card className='w-full rounded-lg border-border bg-surface shadow-sm'>
-      <CardHeader className='space-y-2 pb-4'>
+    <Card className='w-full rounded-3xl border border-border bg-surface/95 text-card-foreground shadow-lg'>
+      <CardHeader className='space-y-4 p-6 sm:p-8'>
         <div className='flex items-start justify-between gap-3'>
-          <div className='flex items-start gap-2'>
-            {step === 1 ? (
-              <Button
-                aria-label='Back to login'
-                className='h-8 w-8 p-0 text-neutral-500 hover:text-neutral-dark'
-                onClick={() => navigate('/login')}
-                size='icon'
-                type='button'
-                variant='ghost'
-              >
-                <ArrowLeft className='h-4 w-4' />
-              </Button>
-            ) : null}
-            <div className='space-y-1'>
-              <CardTitle className='text-xl font-semibold text-neutral-dark'>
-                {step === 1 ? 'Create Account' : 'About You'}
-              </CardTitle>
-              {step === 2 ? (
-                <p className='text-sm text-muted-foreground'>
-                  These details are optional and can be skipped.
-                </p>
-              ) : null}
-            </div>
+          <div className='space-y-1'>
+            <CardTitle>{step === 1 ? 'Create your account' : 'About you'}</CardTitle>
+            <CardDescription className='leading-relaxed'>
+              {step === 1
+                ? 'New self-service accounts start with default CUSTOMER access. After registration, you return to sign in on /login.'
+                : 'These profile details are optional and can be skipped for now.'}
+            </CardDescription>
           </div>
           <p aria-live='polite' className='pt-1 text-right text-xs text-muted-foreground'>
             Step <span className='text-primary'>{step}</span> of 2
           </p>
         </div>
+        <Progress className='h-2 bg-border' value={step === 1 ? 50 : 100} />
       </CardHeader>
-      <CardContent className='space-y-4 px-8 pb-8'>
-        <form className='space-y-4' onSubmit={handleSubmit} noValidate>
+      <CardContent className='space-y-4 px-6 pb-6 sm:px-8 sm:pb-8'>
+        {entry.message && entry.errorCode !== 'EMAIL_EXISTS' ? (
+          entry.message.tone === 'destructive' ? (
+            <Alert variant='destructive'>
+              <AlertTitle>{entry.message.title}</AlertTitle>
+              <AlertDescription>{entry.message.description}</AlertDescription>
+            </Alert>
+          ) : (
+            <Alert className='border-accent/30 bg-accent/10 text-accent-foreground'>
+              <AlertTitle>{entry.message.title}</AlertTitle>
+              <AlertDescription>{entry.message.description}</AlertDescription>
+            </Alert>
+          )
+        ) : null}
+
+        {step === 1 ? (
+          <Alert className='border-accent/30 bg-accent/10 text-accent-foreground'>
+            <AlertTitle>Default role</AlertTitle>
+            <AlertDescription>
+              Your first self-service account is created with CUSTOMER access by default. No role
+              choice happens here, and successful registration returns you to /login.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {entry.errorCode === 'EMAIL_EXISTS' ? (
+          <Alert className='border-accent/30 bg-accent/10 text-accent-foreground'>
+            <AlertTitle>Email already in use</AlertTitle>
+            <AlertDescription>
+              {entry.message?.description ??
+                'This email already has a Cauppo account. Use sign in or password recovery instead of creating a second account.'}{' '}
+              <Link className='font-medium underline underline-offset-2' to='/login'>
+                Sign in
+              </Link>{' '}
+              or{' '}
+              <Link className='font-medium underline underline-offset-2' to='/forgot-password'>
+                recover your password
+              </Link>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <form className='space-y-4' noValidate onSubmit={handleSubmit}>
           <div className='min-h-136'>
             <div
               className={cn(
@@ -282,7 +351,8 @@ export function RegisterForm() {
                         )}
                         aria-invalid={Boolean(fieldErrors.firstName)}
                         autoComplete='given-name'
-                        disabled={isLoading}
+                        className='h-10'
+                        disabled={isFormDisabled}
                         id='reg-first-name'
                         onBlur={() => setSingleFieldError('firstName')}
                         onChange={(event) => {
@@ -308,7 +378,8 @@ export function RegisterForm() {
                         )}
                         aria-invalid={Boolean(fieldErrors.lastName)}
                         autoComplete='family-name'
-                        disabled={isLoading}
+                        className='h-10'
+                        disabled={isFormDisabled}
                         id='reg-last-name'
                         onBlur={() => setSingleFieldError('lastName')}
                         onChange={(event) => {
@@ -331,7 +402,8 @@ export function RegisterForm() {
                       )}
                       aria-invalid={Boolean(fieldErrors.email)}
                       autoComplete='email'
-                      disabled={isLoading}
+                      className='h-10'
+                      disabled={isFormDisabled}
                       id='reg-email'
                       onBlur={() => setSingleFieldError('email')}
                       onChange={(event) => {
@@ -348,46 +420,32 @@ export function RegisterForm() {
 
                   <AuthFormField
                     description={
-                      <>
-                        <div aria-hidden='true' className='mt-2 flex gap-1'>
-                          {[1, 2, 3, 4].map((index) => (
-                            <div
-                              className={
-                                passwordStrength.score >= index && passwordStrength.score === 1
-                                  ? 'h-1 flex-1 rounded bg-red-400 transition-colors duration-200'
-                                  : passwordStrength.score >= index && passwordStrength.score === 2
-                                    ? 'h-1 flex-1 rounded bg-amber-400 transition-colors duration-200'
-                                    : passwordStrength.score >= index && passwordStrength.score >= 3
-                                      ? 'h-1 flex-1 rounded bg-primary transition-colors duration-200'
-                                      : 'h-1 flex-1 rounded bg-border transition-colors duration-200'
-                              }
-                              key={index}
-                            />
-                          ))}
-                        </div>
+                      <div className='space-y-2'>
+                        <Progress
+                          aria-hidden='true'
+                          className='mt-2 h-2 bg-border'
+                          value={passwordStrengthValue}
+                        />
                         <p
-                          className='mt-1 text-xs text-neutral-500'
+                          className='text-xs text-muted-foreground'
                           id='reg-password-strength'
                           aria-live='polite'
                         >
-                          {passwordStrength.label}
+                          {passwordStrength.label || 'Use a strong password to continue'}
                         </p>
-                        <ul className='mt-1 space-y-0.5 text-xs' aria-live='polite'>
+                        <ul className='space-y-1 text-xs text-muted-foreground' aria-live='polite'>
                           {[
                             [passwordStrength.hasMinLength, 'At least 8 characters'],
                             [passwordStrength.hasUpper, 'One uppercase letter'],
                             [passwordStrength.hasNumber, 'One number'],
                             [passwordStrength.hasSpecial, 'One special character'],
                           ].map(([met, label]) => (
-                            <li
-                              className={met ? 'text-primary' : 'text-neutral-500/70'}
-                              key={label as string}
-                            >
+                            <li className={met ? 'text-primary' : undefined} key={label as string}>
                               {met ? '✓' : '◯'} {label}
                             </li>
                           ))}
                         </ul>
-                      </>
+                      </div>
                     }
                     error={fieldErrors.password}
                     id='reg-password'
@@ -403,8 +461,8 @@ export function RegisterForm() {
                         )}
                         aria-invalid={Boolean(fieldErrors.password)}
                         autoComplete='new-password'
-                        className='pr-10'
-                        disabled={isLoading}
+                        className='h-10 pr-10'
+                        disabled={isFormDisabled}
                         id='reg-password'
                         onBlur={() => setSingleFieldError('password')}
                         onChange={(event) => {
@@ -422,7 +480,7 @@ export function RegisterForm() {
                       <Button
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                         className='absolute right-1 top-1 h-8 w-8 p-0 text-neutral-500 hover:text-neutral-dark'
-                        disabled={isLoading}
+                        disabled={isFormDisabled}
                         onClick={() => setShowPassword((current) => !current)}
                         size='icon'
                         type='button'
@@ -450,7 +508,8 @@ export function RegisterForm() {
                       )}
                       aria-invalid={Boolean(fieldErrors.confirmPassword)}
                       autoComplete='new-password'
-                      disabled={isLoading}
+                      className='h-10'
+                      disabled={isFormDisabled}
                       id='reg-confirm-password'
                       onBlur={() => {
                         setConfirmTouched(true)
@@ -476,7 +535,7 @@ export function RegisterForm() {
                       <Checkbox
                         checked={termsAccepted}
                         className='mt-0.5'
-                        disabled={isLoading}
+                        disabled={isFormDisabled}
                         id='reg-terms'
                         onCheckedChange={(checked) => {
                           setTermsAccepted(checked === true)
@@ -489,26 +548,13 @@ export function RegisterForm() {
                         className='cursor-pointer text-sm font-normal leading-snug text-neutral-500'
                         htmlFor='reg-terms'
                       >
-                        I agree to the{' '}
-                        <a
-                          className='text-primary underline underline-offset-2'
-                          href='/terms'
-                          rel='noopener noreferrer'
-                          target='_blank'
-                        >
-                          Terms of Service
-                        </a>{' '}
-                        and{' '}
-                        <a
-                          className='text-primary underline underline-offset-2'
-                          href='/privacy'
-                          rel='noopener noreferrer'
-                          target='_blank'
-                        >
-                          Privacy Policy
-                        </a>
+                        I agree to Cauppo&apos;s Terms of Service and Privacy Notice.
                       </Label>
                     </div>
+                    <p className='text-xs leading-relaxed text-muted-foreground'>
+                      Your first account keeps default CUSTOMER access. When registration succeeds,
+                      Cauppo returns you to /login to sign in.
+                    </p>
                     {fieldErrors.terms ? (
                       <p className='mt-1 text-xs text-red-600' id='reg-terms-error' role='alert'>
                         {fieldErrors.terms}
@@ -516,36 +562,31 @@ export function RegisterForm() {
                     ) : null}
                   </div>
 
-                  {submitError ? (
-                    <Alert className='transition-all duration-150 ease-out' variant='destructive'>
-                      <AlertDescription>{submitError}</AlertDescription>
-                    </Alert>
-                  ) : null}
-
                   <Button
                     aria-busy={isLoading}
-                    className='h-10 w-full gap-2 bg-primary text-primary-foreground hover:bg-primary/90'
-                    disabled={
-                      isLoading || !termsAccepted || isMismatch || passwordStrength.score < 2
-                    }
+                    className='h-11 w-full bg-primary text-primary-foreground hover:bg-primary/90'
+                    disabled={isFormDisabled}
                     type='submit'
                   >
-                    Continue →
+                    {isLoading ? (
+                      <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                    ) : null}
+                    <span>{isLoading ? 'Creating account...' : 'Next'}</span>
                   </Button>
                 </>
               ) : (
                 <>
                   <AuthFormField id='reg-sex' label='Sex'>
                     <Select
-                      disabled={isLoading}
+                      disabled={isFormDisabled}
                       onValueChange={(value) => setSex(value as AuthSex)}
                       value={sex}
                     >
                       <SelectTrigger
-                        className='data-placeholder:text-muted-foreground'
+                        className='h-10 w-full data-placeholder:text-muted-foreground'
                         id='reg-sex-trigger'
                       >
-                        <SelectValue placeholder='Select (optional)' />
+                        <SelectValue placeholder='Select sex' />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value='MALE'>Male</SelectItem>
@@ -557,7 +598,8 @@ export function RegisterForm() {
                   <AuthFormField id='reg-birth-date' label='Date of Birth'>
                     <Input
                       autoComplete='bday'
-                      disabled={isLoading}
+                      className='h-10'
+                      disabled={isFormDisabled}
                       id='reg-birth-date'
                       max={today}
                       onChange={(event) => setBirthDate(event.target.value)}
@@ -568,7 +610,8 @@ export function RegisterForm() {
 
                   <AuthFormField id='reg-province' label='Province'>
                     <Input
-                      disabled={isLoading}
+                      className='h-10'
+                      disabled={isFormDisabled}
                       id='reg-province'
                       maxLength={100}
                       onChange={(event) => setProvince(event.target.value.slice(0, 100))}
@@ -578,37 +621,34 @@ export function RegisterForm() {
                     />
                   </AuthFormField>
 
-                  {submitError ? (
-                    <Alert className='transition-all duration-150 ease-out' variant='destructive'>
-                      <AlertDescription>{submitError}</AlertDescription>
-                    </Alert>
-                  ) : null}
+                  <Alert className='border-primary/20 bg-primary/10 text-card-foreground'>
+                    <AlertTitle>What happens next</AlertTitle>
+                    <AlertDescription>
+                      After account creation, Cauppo sends you back to /login with a success notice
+                      so you can sign in. A new self-service account starts as CUSTOMER by default.
+                    </AlertDescription>
+                  </Alert>
 
-                  <div className='flex flex-wrap items-center gap-2 pt-2'>
-                    <Button onClick={handleBackToStepOne} type='button' variant='outline'>
+                  <div className='grid gap-3 pt-2 sm:grid-cols-2'>
+                    <Button
+                      className='h-11'
+                      disabled={isFormDisabled}
+                      onClick={handleBackToStepOne}
+                      type='button'
+                      variant='outline'
+                    >
                       Back
                     </Button>
                     <Button
-                      className='px-0 text-muted-foreground hover:text-primary'
-                      disabled={isLoading}
-                      onClick={() => {
-                        void submitRegistration({ skipOptionalFields: true })
-                      }}
-                      type='button'
-                      variant='link'
-                    >
-                      Skip →
-                    </Button>
-                    <Button
                       aria-busy={isLoading}
-                      className='ml-auto gap-2'
-                      disabled={isLoading}
+                      className='h-11 gap-2 bg-primary text-primary-foreground hover:bg-primary/90'
+                      disabled={isFormDisabled}
                       type='submit'
                     >
                       {isLoading ? (
                         <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
                       ) : (
-                        'Complete Registration'
+                        'Create account'
                       )}
                     </Button>
                   </div>
@@ -618,12 +658,12 @@ export function RegisterForm() {
           </div>
         </form>
 
-        <p className='pt-1 text-center text-sm text-neutral-500'>
+        <div className='rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground'>
           Already have an account?{' '}
-          <Link className='font-medium text-primary hover:underline' to='/login'>
-            Sign in
-          </Link>
-        </p>
+          <Button asChild className='h-auto px-0 text-sm font-medium' variant='link'>
+            <Link to='/login'>Sign in</Link>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   )

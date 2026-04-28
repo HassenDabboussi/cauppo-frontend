@@ -1,7 +1,7 @@
-const sprint18Phase4LegacyOnlyRuntimeAssertions = [
-  'The live runtime remains legacy-only after Sprint 18 compose-backed proof closes.',
-  'Proof success is implementation evidence only and does not authorize Phase 5 rollout activation.',
-  'Phase 6 legacy-auth retirement remains deferred even when lane evidence passes.',
+const sprint18Phase4CurrentRuntimeAssertions = [
+  'The live runtime uses app-owned login with user-service active-role authority.',
+  'Protected requests carry the Zitadel bearer token plus X-Cauppo-Active-Role.',
+  'Retired temp-token select-role and callback bootstrap paths must stay unused.',
 ]
 
 const sprint18Phase4ProofLanes = [
@@ -32,10 +32,10 @@ export const sprint18Phase4ProofMatrix = Object.freeze({
   proofLane: 'sprint-18-phase-4',
   executionMode: 'compose-backed',
   stackOrientation: 'real-stack',
-  liveRuntime: 'legacy-only',
-  rolloutActivation: 'deferred',
-  legacyRetirement: 'deferred',
-  assertions: sprint18Phase4LegacyOnlyRuntimeAssertions,
+  liveRuntime: 'app-owned-active-role',
+  rolloutActivation: 'active',
+  legacyRetirement: 'complete',
+  assertions: sprint18Phase4CurrentRuntimeAssertions,
   lanes: sprint18Phase4ProofLanes,
 })
 

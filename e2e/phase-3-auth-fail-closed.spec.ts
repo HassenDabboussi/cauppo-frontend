@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
 
 import {
   assertNoOwnerRuntimeFailures,
@@ -6,8 +6,7 @@ import {
   consumeExpectedActiveRoleRefreshSessionNotFoundConsoleError,
 } from './owner-auth'
 import {
-  beginPkceLogin,
-  completeZitadelOwnerLogin,
+  beginAppOwnedLogin,
   openActiveRoleSummaryMenu,
   overwriteStoredActiveRoleSessionRef,
   readStoredAuthSession,
@@ -17,10 +16,41 @@ import {
   waitForApiResponse,
   waitForSettledOwnerBootstrap,
 } from './phase-3-auth-proof'
+import { ownerSuiteIdentity } from './test-env.js'
 
-async function authenticateOwnerIntoProtectedRoute(page: Parameters<typeof test>[0]['page']) {
-  await beginPkceLogin(page)
-  await completeZitadelOwnerLogin(page)
+const restoreShellTextSeenStorageKey = 'cauppo.e2e.restoreShellTextSeen'
+
+async function recordVisibleRestoreShellTextDuringNextNavigation(page: Page) {
+  await page.addInitScript((storageKey) => {
+    window.sessionStorage.removeItem(storageKey)
+
+    const markIfRestoreShellTextIsVisible = () => {
+      if (document.body?.innerText.includes('Checking your access')) {
+        window.sessionStorage.setItem(storageKey, 'true')
+      }
+    }
+
+    new MutationObserver(markIfRestoreShellTextIsVisible).observe(document, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    })
+    markIfRestoreShellTextIsVisible()
+  }, restoreShellTextSeenStorageKey)
+}
+
+async function didVisibleRestoreShellTextAppear(page: Page) {
+  return page.evaluate(
+    (storageKey) => window.sessionStorage.getItem(storageKey) === 'true',
+    restoreShellTextSeenStorageKey,
+  )
+}
+
+async function authenticateOwnerIntoProtectedRoute(page: Page) {
+  await beginAppOwnedLogin(page, {
+    email: ownerSuiteIdentity.email,
+    password: ownerSuiteIdentity.password,
+  })
 
   const settledBootstrap = await waitForSettledOwnerBootstrap(page)
 
@@ -52,6 +82,7 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
     /\/v1\/auth\/active-role\/refresh$/,
   )
 
+  await recordVisibleRestoreShellTextDuringNextNavigation(page)
   await page.reload()
 
   const refreshRequest = await refreshRequestPromise
@@ -72,12 +103,11 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
   expect(refreshBody.authTime).toBe(initialSession.binding.authTime)
 
   const refreshResponse = await refreshResponsePromise
-  const refreshedActiveRole = (await refreshResponse.json()) as {
-    activeRoleSessionRef: string
-  }
+  const refreshedActiveRoleSessionRef = refreshResponse.headers()['x-cauppo-active-role']
 
   expect(refreshResponse.status()).toBe(200)
-  expect(refreshedActiveRole.activeRoleSessionRef).not.toBe(
+  expect(refreshedActiveRoleSessionRef).toMatch(/^ars_/)
+  expect(refreshedActiveRoleSessionRef).not.toBe(
     initialSession.activeRole.activeRoleSessionRef,
   )
 
@@ -85,11 +115,12 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
   await expect(page.getByRole('heading', { name: 'Portfolio Overview' })).toBeVisible({
     timeout: 120_000,
   })
+  expect(await didVisibleRestoreShellTextAppear(page)).toBe(false)
 
   const refreshedSession = await readStoredAuthSession(page)
 
   expect(refreshedSession.activeRole?.activeRoleSessionRef).toBe(
-    refreshedActiveRole.activeRoleSessionRef,
+    refreshedActiveRoleSessionRef,
   )
   expect(refreshedSession.activeRole?.activeRoleSessionRef).not.toBe(
     initialSession.activeRole.activeRoleSessionRef,
@@ -100,7 +131,7 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
     {
       headers: {
         authorization: `Bearer ${refreshedSession.tokenSet.accessToken}`,
-        'x-cauppo-active-role': refreshedActiveRole.activeRoleSessionRef,
+        'x-cauppo-active-role': refreshedActiveRoleSessionRef,
       },
       timeout: 60_000,
     },
@@ -125,10 +156,10 @@ test('Phase 3 fail-closed proof: explicit sign-out revokes the active-role sessi
 
   const revokeResponse = await revokeResponsePromise
 
-  expect(revokeResponse.status()).toBe(204)
+  expect(revokeResponse.status()).toBe(200)
 
   await expect(page).toHaveURL(/\/login(?:\/|$|\?)/, { timeout: 120_000 })
-  await expect(page.getByRole('heading', { name: 'Welcome to Cauppo' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
   expect(await readStoredAuthSessionRaw(page)).toBeNull()
   await expect(page.getByRole('heading', { name: 'Portfolio Overview' })).toHaveCount(0)
 
@@ -190,7 +221,7 @@ test('Phase 3 fail-closed proof: a tampered active-role reference is rejected an
 
   await page.getByRole('button', { name: 'Sign In Again' }).click()
   await expect(page).toHaveURL(/\/login(?:\/|$|\?)/, { timeout: 120_000 })
-  await expect(page.getByRole('heading', { name: 'Welcome to Cauppo' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
   expect(await readStoredAuthSessionRaw(page)).toBeNull()
 
   assertNoOwnerRuntimeFailures(collectors)

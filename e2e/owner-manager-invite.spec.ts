@@ -9,6 +9,7 @@ import {
   attachOwnerRuntimeCollectors,
   createOwnerStorageStateFixtures,
   delayNextResponseDelivery,
+  ensureOwnerRestaurantExists,
   observeMutationAsTimedOut,
   persistOwnerStorageState,
   reloadOwnerRoute,
@@ -211,7 +212,7 @@ async function reloadOwnerManagersWorkspace(page: Page, workerStorageState: stri
     timeout: 20_000,
   })
 
-  await reloadOwnerRoute(page, workerStorageState, {
+  await restoreOwnerRoute(page, workerStorageState, {
     destination: '/owner/managers',
     readyLocator: managersHeading,
   })
@@ -238,8 +239,13 @@ async function navigateToOwnerManagers(page: Page, workerStorageState: string) {
   const restaurantsResponse = await restaurantsResponsePromise
   expect(restaurantsResponse.status()).toBe(200)
 
-  const restaurantsBody = (await restaurantsResponse.json()) as OwnerRestaurantListResponse
-  expect(restaurantsBody.restaurants.length).toBeGreaterThan(0)
+  let restaurantsBody = (await restaurantsResponse.json()) as OwnerRestaurantListResponse
+
+  if (restaurantsBody.restaurants.length === 0) {
+    await ensureOwnerRestaurantExists(page, workerStorageState)
+    restaurantsBody = await reloadOwnerManagersWorkspace(page, workerStorageState)
+    expect(restaurantsBody.restaurants.length).toBeGreaterThan(0)
+  }
 
   await persistOwnerStorageState(page, workerStorageState)
 

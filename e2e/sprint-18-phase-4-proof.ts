@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import { type Page, type Request, expect } from '@playwright/test'
 
 import {
-  beginPkceLogin,
-  completeZitadelOwnerLogin,
+  beginAppOwnedLogin,
   selectOwnerRole,
   waitForSettledOwnerBootstrap,
 } from './phase-3-auth-proof'
+import { ownerSuiteIdentity } from './test-env.js'
 
 type Sprint18ComposeProofPolicy = {
   liveRuntime: string
@@ -26,8 +26,10 @@ type Sprint18ComposeProofFile = {
 }
 
 export async function authenticateOwnerIntoProtectedRoute(page: Page) {
-  await beginPkceLogin(page)
-  await completeZitadelOwnerLogin(page)
+  await beginAppOwnedLogin(page, {
+    email: ownerSuiteIdentity.email,
+    password: ownerSuiteIdentity.password,
+  })
 
   const settledBootstrap = await waitForSettledOwnerBootstrap(page)
 

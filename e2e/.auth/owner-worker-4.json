@@ -1,12 +1,52 @@
 {
-  "cookies": [],
+  "cookies": [
+    {
+      "name": "zitadel.useragent",
+      "value": "MTc3NzIwMTg5M3xiV1MxT1lnWWx4TDJKZExHdmZVUzVEWF9mcGJ6aWhNYlRTaXFRTk9laC15MV82c2RaRnFVYkIwb3Z3aUwxd0VSQ19BMi0wRHpnZVhlT0s1LWU5OFI0MEJ0M2JmSTFBPT18a0QsnM79vhzpJz9eXJ-s6nNrcPgllp-gqMv4Pa0FqLA=",
+      "domain": ".auth.cauppo.localhost",
+      "path": "/",
+      "expires": 1808737893.528946,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "fingerprintId",
+      "value": "43fb14dd-f231-482c-9f67-8c78ef15d985",
+      "domain": "auth.cauppo.localhost",
+      "path": "/",
+      "expires": 1808737902.922792,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "sessions",
+      "value": "%5B%7B%22id%22%3A%22370283060492501001%22%2C%22token%22%3A%2215e-MbBm51QXz9GjyqkM6BcfY-9qQUw-s67eQ6LnFbCCGK0uyPZ9dOi23yYNjjsDFHbPVesvSNIlEA%22%2C%22creationTs%22%3A%221777201902877%22%2C%22expirationTs%22%3A%221777288302877%22%2C%22changeTs%22%3A%221777201904995%22%2C%22loginName%22%3A%22test-owner%22%2C%22organization%22%3A%22368900763134525445%22%2C%22requestId%22%3A%22oidc_V2_370283044805869577%22%7D%5D",
+      "domain": "auth.cauppo.localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    }
+  ],
   "origins": [
     {
       "origin": "http://app.cauppo.localhost",
       "localStorage": [
         {
           "name": "cauppo_auth_v1",
-          "value": "{\"version\":2,\"refreshToken\":\"cauppo_refresh.eyJ2ZXJzaW9uIjoxLCJzdWJqZWN0IjoiMTMwNGRiNmUtNzc0OS00ZmJjLWE0NTYtOTI3YzY0Njg4NjdlIiwicmVmcmVzaFRva2VuIjoidUhTdUlWajAyNXBnTGFHcWZ5Qkx0aG9yY0xicEI4cFBCNlRINFZ0NEJwR1NzeHRkWHV1S19WbGtyY045M2JiQkQ1YTV0ZGNGX3JDbHpIRGw1dGNUR29iLW5xZTIwZ2JlTHFCcEZZMGkiLCJzZWxlY3RlZFJvbGUiOnsicm9sZUlkIjoiMjIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwicm9sZSI6Ik9XTkVSIiwiY29udGV4dElkIjoiMzMzMzMzMzMtMzMzMy00MzMzLTgzMzMtMzMzMzMzMzMzMzMzIiwiY29udGV4dFR5cGUiOiJPUkdBTklaQVRJT04iLCJjb250ZXh0TmFtZSI6IkNhdXBwbyBUZXN0IE93bmVyc2hpcCBHcm91cCJ9fQ\",\"roles\":[{\"roleId\":\"22222222-2222-4222-8222-222222222222\",\"role\":\"OWNER\",\"contextId\":\"33333333-3333-4333-8333-333333333333\",\"contextType\":\"ORGANIZATION\",\"contextName\":\"Cauppo Test Ownership Group\"},{\"roleId\":\"073a2f60-6de6-455f-bb90-1645bbd2fe45\",\"role\":\"CUSTOMER\",\"contextId\":null,\"contextType\":null,\"contextName\":null}],\"user\":{\"id\":\"1304db6e-7749-4fbc-a456-927c6468867e\",\"name\":\"Test Owner\",\"email\":\"test@cauppo.com\",\"username\":\"test-owner\"}}"
+          "value": "{\"version\":3,\"tokenSet\":{\"accessToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM2ODkwMDc2NDUyNjk2ODgzNyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzY5MzM5MjA5OTcxOTI1MDAxIiwiYXVkIjpbIjM2ODkwMjA5Mzc4NTg1ODA1MyIsIjM2ODkwMjE1NzQ4ODg4MTY2OSIsIjM2ODkwMjIwMTE5MzUyOTM0OSIsIjM2ODkwMjI0MDg3MTcxMDcyNSIsIjM2ODkwMjI4OTQ3NTMwNTQ3NyIsIjM2ODkwMjM0MDU2MTkyODE5NyIsIjM2ODkwMjM5NjA3NzczNTk0MSIsIjM2ODkwMTUwNTI3NDYwOTY2OSJdLCJleHAiOjE3NzcyNDU2MzksImlhdCI6MTc3NzIwMjQzOSwibmJmIjoxNzc3MjAyNDM5LCJjbGllbnRfaWQiOiIzNjg5MDIwOTM3ODU4NTgwNTMiLCJqdGkiOiJWMl8zNzAyODMwNjUwMDU3MDMxNzctYXRfMzcwMjgzOTYwMjIxMTcxNzIxIn0.Vp7_fvcwJCxOQPo8llzG0mVwtEI3w-ajkkeME6yVayFWUoDFZRDxvmNB22DwATKhU11lYXx_67pE3HLauoD_ZARIpQQvpmEEdcEguKMwuvGUmNZy1NShyyYhXKDpdSLDHL6I6b08v3K5S44fgjeeLOAmuxeiLkqMyuEWAhc-t_WtGCQsmcdxcqWJiP_aIfaEjDY6Wq5iPS6a6RuYlyxO6q0RUFgi3PgHeClnPRJNlOzyoX4WlmTppy5xJZjuHhPN6cPQujgfvP7KiAvUSP3zjMqhUYzbVvfT0WI4zlwtS096_L1Pn6C8FbTGzgv6jOV39ysmgy1Pj8RmQDvqY0OYmA\",\"refreshToken\":\"OA0Bm_gb9_Q4zNu2m_2YiDkqN-LDN8J2YZkYnb6XNdWMb-nAFfLDRZnC_TuInMDe_ANupZwyVma4tMZZLYLB1BOol0BL5YuvVOj70KkP\",\"idToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM2ODkwMDc2NDUyNjk2ODgzNyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzY5MzM5MjA5OTcxOTI1MDAxIiwiYXVkIjpbIjM2ODkwMjA5Mzc4NTg1ODA1MyIsIjM2ODkwMjE1NzQ4ODg4MTY2OSIsIjM2ODkwMjIwMTE5MzUyOTM0OSIsIjM2ODkwMjI0MDg3MTcxMDcyNSIsIjM2ODkwMjI4OTQ3NTMwNTQ3NyIsIjM2ODkwMjM0MDU2MTkyODE5NyIsIjM2ODkwMjM5NjA3NzczNTk0MSIsIjM2ODkwMTUwNTI3NDYwOTY2OSJdLCJleHAiOjE3NzcyNDU2MzksImlhdCI6MTc3NzIwMjQzOSwiYXV0aF90aW1lIjoxNzc3MjAxOTA0LCJub25jZSI6ImZxemZWX2JtSE91emY5LWZpUXZxaDh4cV84cEV0S2d6IiwiYW1yIjpbInB3ZCJdLCJhenAiOiIzNjg5MDIwOTM3ODU4NTgwNTMiLCJjbGllbnRfaWQiOiIzNjg5MDIwOTM3ODU4NTgwNTMiLCJhdF9oYXNoIjoiYktmak52XzdnSWJ4WXp2bkROR0ZlQSIsInNpZCI6IjM3MDI4MzA2MDQ5MjUwMTAwMSJ9.P4nPZIuy0nBU1PweV_QtcO7QXCJHypztGl46f1uL30mwCnfdIXTslDf-zJl0IG60mmHwkO5VQj2cQJTt52SyX-332Wzio4MdZcXS0Dau4YX3YqKccBWAAr9uX3337K-v4oN-5MURaRFCs4WFEBJfAxW8EkU16-3iVuYU6fCEGvLXroKT2TJrHmqpBycqiBX0E6f5Qfr_ZvZi-B6pYA_BJH2Se_uMJ5cuQSIOJvRst6mA33uHUHvOQ_4N3IqRY1r-aeuMRJnKUKjg5j7NvJ7QCabY4XfrHpSAz7Yv_hWjOFNOmDylAaYtGq3pVZAo1ZAdqFgR0O_HYdtc5bkfy5ZTNA\",\"tokenType\":\"Bearer\",\"scope\":\"openid profile email offline_access urn:zitadel:iam:org:project:id:368901505274609669:aud\",\"accessTokenExpiresAt\":\"2026-04-26T23:20:38.170Z\"},\"binding\":{\"issuer\":\"http://auth.cauppo.localhost\",\"subject\":\"369339209971925001\",\"sid\":\"370283060492501001\",\"clientId\":\"368902093785858053\",\"authTime\":\"2026-04-26T11:11:44.000Z\",\"sessionExpiresAt\":\"2026-05-03T11:11:44.000Z\",\"refreshExpiresAt\":\"2026-05-03T11:11:44.000Z\"},\"roles\":[{\"roleId\":\"e9a5129a-0a05-4972-9791-f1deb2db6031\",\"role\":\"CUSTOMER\",\"contextId\":null,\"contextType\":null,\"contextName\":null},{\"roleId\":\"22222222-2222-4222-8222-222222222222\",\"role\":\"OWNER\",\"contextId\":\"33333333-3333-4333-8333-333333333333\",\"contextType\":\"ORGANIZATION\",\"contextName\":\"Cauppo Test Ownership Group\"}],\"user\":{\"id\":\"369339209971925001\",\"name\":\"Test Owner\",\"email\":\"test@cauppo.com\",\"username\":\"test-owner\"},\"activeRole\":{\"activeRoleSessionRef\":\"ars_fcdcbf98-9a20-4fe1-8f7c-063ebb128d21\",\"sessionVersion\":18,\"selectedRole\":{\"roleId\":\"22222222-2222-4222-8222-222222222222\",\"role\":\"OWNER\",\"contextId\":\"33333333-3333-4333-8333-333333333333\",\"contextType\":\"ORGANIZATION\",\"contextName\":\"Cauppo Test Ownership Group\"},\"createdAt\":\"2026-04-26T11:11:46.221Z\",\"idleExpiresAt\":\"2026-04-26T19:20:39.177Z\",\"absoluteExpiresAt\":\"2026-05-03T11:11:44.000Z\"}}"
+        }
+      ]
+    },
+    {
+      "origin": "http://auth.cauppo.localhost",
+      "localStorage": [
+        {
+          "name": "cp-theme",
+          "value": "system"
         }
       ]
     }

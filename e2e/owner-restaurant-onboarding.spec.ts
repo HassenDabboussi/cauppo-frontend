@@ -278,6 +278,9 @@ test('Sprint 10 owner matrix: owner completes canonical restaurant create and se
       const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
         timeout: 20_000,
       })
+      const postCreateRestaurantsRefreshPromise = page.waitForResponse(isOwnerRestaurantsListResponse, {
+        timeout: 20_000,
+      })
 
       await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
 
@@ -299,11 +302,38 @@ test('Sprint 10 owner matrix: owner completes canonical restaurant create and se
 
       await expect(page.getByText('Restaurant created', { exact: true })).toBeVisible()
 
+      const postCreateRestaurantsRefresh = await postCreateRestaurantsRefreshPromise
+      expect(postCreateRestaurantsRefresh.status()).toBe(200)
+
+      const postCreateRestaurantsBody =
+        (await postCreateRestaurantsRefresh.json()) as OwnerRestaurantListReadResponse
+      expect(postCreateRestaurantsBody.restaurants).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            address: fixture.address,
+            id: createBody.id,
+            name: fixture.name,
+          }),
+        ]),
+      )
+
       return createBody
     })
 
   const updatedRestaurant =
     await test.step('apply post-create branding and operational edits through the sheet flow', async () => {
+      const restaurantsReloadResponsePromise = page.waitForResponse(isOwnerRestaurantsListResponse, {
+        timeout: 20_000,
+      })
+
+      await reloadOwnerRoute(page, workerStorageState, {
+        destination: '/owner/restaurants',
+        readyLocator: page.getByRole('heading', { name: 'Restaurants', exact: true }),
+      })
+
+      const restaurantsReloadResponse = await restaurantsReloadResponsePromise
+      expect(restaurantsReloadResponse.status()).toBe(200)
+
       const { sheet } = await openEditSheetFromTable(page, fixture.name, fixture.address)
 
       await expect(sheet.getByLabel('Logo Image URL')).toHaveValue(fixture.logoImageUrl)
@@ -320,24 +350,29 @@ test('Sprint 10 owner matrix: owner completes canonical restaurant create and se
       await sheet.getByRole('combobox', { name: 'Service Mode' }).click()
       await page.getByRole('option', { name: 'Waiter service' }).click()
 
+      const updateResponsePromise = page.waitForResponse(
+        (response) =>
+          isOwnerRestaurantUpdateResponse(response, createdRestaurant.id) &&
+          response.status() === 200,
+        { timeout: 20_000 },
+      )
+
       await sheet.getByRole('button', { name: 'Save Changes', exact: true }).click()
 
-      const successAlert = page.getByText('Restaurant updated', { exact: true })
-      const warningAlert = sheet.getByText('Media warning', { exact: true })
-      const updateOutcome = await Promise.race([
-        successAlert.waitFor({ timeout: 20_000 }).then(() => 'success' as const),
-        warningAlert.waitFor({ timeout: 20_000 }).then(() => 'warning' as const),
-      ])
+      const updateResponse = await updateResponsePromise
+      expect(updateResponse.status()).toBe(200)
 
-      if (updateOutcome === 'warning') {
+      const updateBody = (await updateResponse.json()) as OwnerRestaurantResponse
+      const hadPartialSaveWarning = (updateBody.warnings?.length ?? 0) > 0
+
+      if (hadPartialSaveWarning) {
+        await expect(sheet.getByText('Media warning', { exact: true })).toBeVisible()
         await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
-      } else {
-        await expect(successAlert).toBeVisible()
       }
 
       return {
         ...updatedFixture,
-        hadPartialSaveWarning: updateOutcome === 'warning',
+        hadPartialSaveWarning,
         originalLogoImageUrl: fixture.logoImageUrl,
         originalCoverImageUrl: fixture.coverImageUrl,
       } satisfies RestaurantUpdateExpectation

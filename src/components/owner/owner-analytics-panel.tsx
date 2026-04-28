@@ -16,6 +16,7 @@ import { PerformanceHighlights } from '@/components/owner/performance-highlights
 import { RestaurantComparisonTable } from '@/components/owner/restaurant-comparison-table'
 import { TopItemsTable } from '@/components/owner/top-items-table'
 import {
+  ContentActivationStoppedState,
   ContentEmptyState,
   ContentForbiddenState,
   SectionUnavailableCard,
@@ -42,6 +43,7 @@ import type {
   OwnerAnalyticsStatsResponse,
   OwnerAnalyticsStatsRestaurantContractResponse,
 } from '@/contracts/rest/owner-analytics.contract'
+import { resolveActiveRoleProtectedRestGateFailure } from '@/lib/active-role-protected-rest'
 import { cn } from '@/lib/utils'
 import { useGetOwnerOverviewQuery, useGetOwnerStatsQuery } from '@/services/api/analytics-api'
 
@@ -68,6 +70,7 @@ export type OwnerAnalyticsPanelState = {
   handleRestaurantChange: (restaurantId: string | undefined) => void
   handleRestaurantFocus: (restaurantId: string) => void
   isForbidden: boolean
+  isLiveActivationStopped: boolean
   isAnalyticsSwitching: boolean
   isOverviewLoading: boolean
   isRefreshing: boolean
@@ -377,8 +380,14 @@ export function useOwnerAnalyticsPanelState(): OwnerAnalyticsPanelState {
   const selectedRestaurant = restaurants.find(
     (restaurant) => restaurant.restaurantId === selectedRestaurantId,
   )
-  const isOverviewForbidden = isApiError(overviewQuery.error) && overviewQuery.error.status === 403
-  const isStatsForbidden = isApiError(statsQuery.error) && statsQuery.error.status === 403
+  const overviewLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(overviewQuery.error)
+  const statsLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(statsQuery.error)
+  const isOverviewForbidden =
+    !overviewLiveGateFailure &&
+    isApiError(overviewQuery.error) &&
+    overviewQuery.error.status === 403
+  const isStatsForbidden =
+    !statsLiveGateFailure && isApiError(statsQuery.error) && statsQuery.error.status === 403
   const hasOverviewData = Boolean(overview)
   const hasStatsData = Boolean(stats)
   const hasAnyData = hasOverviewData || hasStatsData
@@ -392,8 +401,11 @@ export function useOwnerAnalyticsPanelState(): OwnerAnalyticsPanelState {
   const statsErrorMessage = statsQuery.error
     ? getApiErrorMessage(statsQuery.error, 'Unable to load owner analytics right now.')
     : null
+  const isLiveActivationStopped =
+    !hasAnyData && Boolean(overviewLiveGateFailure || statsLiveGateFailure)
   const isForbidden = !hasAnyData && (isOverviewForbidden || isStatsForbidden)
-  const controlsDisabled = isForbidden || (!hasAnyData && statsQuery.isError && !stats)
+  const controlsDisabled =
+    isForbidden || isLiveActivationStopped || (!hasAnyData && statsQuery.isError && !stats)
   const currentFreshness = overview?.freshness ?? stats?.freshness
   const statsRestaurantName =
     stats && !isAggregateStats(stats)
@@ -441,6 +453,7 @@ export function useOwnerAnalyticsPanelState(): OwnerAnalyticsPanelState {
     handleRestaurantChange,
     handleRestaurantFocus,
     isForbidden,
+    isLiveActivationStopped,
     isAnalyticsSwitching,
     isOverviewLoading,
     isRefreshing,
@@ -490,6 +503,19 @@ export function OwnerAnalyticsPanel({
   const aggregateHighlights =
     state.stats && isAggregateStats(state.stats) ? state.stats.performanceHighlights : undefined
   const degradedFreshness = getDegradedFreshnessCopy(state.currentFreshness)
+
+  if (state.isLiveActivationStopped) {
+    return (
+      <section className='space-y-4' id={sectionId}>
+        <ContentActivationStoppedState
+          description='Owner analytics remains a REST-only lane B surface. This page stops explicitly until the live active-role REST gate is re-enabled after a disablement or rollback.'
+          redirectPath='/owner'
+          retryAction={{ label: 'Retry', onClick: state.handleRefresh }}
+          title='Owner analytics paused'
+        />
+      </section>
+    )
+  }
 
   if (state.isForbidden) {
     return (

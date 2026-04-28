@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  activeRoleWebSocketProofOnlyProtocol,
   activeRoleWebSocketProtocol,
   notificationRealtimeWebSocketAudience,
   notificationRealtimeWebSocketHandshakeContract,
@@ -11,19 +10,18 @@ import {
   activeRoleWebSocketAllowedRolesByAudience,
   buildActiveRoleWebSocketAuthFailureEnvelope,
   isActiveRoleWebSocketAuthFailureEnvelope,
-  resolveActiveRoleWebSocketProofGate,
+  resolveActiveRoleWebSocketAccess,
 } from '@/lib/active-role-websocket-proof'
 import {
   buildActiveRoleWebSocketHandshake,
   buildNotificationRealtimeWebSocketHandshake,
 } from '@/services/ws/active-role-handshake'
 
-describe('active role websocket proof-only gating', () => {
-  it('admits manager analytics proof lanes when bearer and active-role state are present', () => {
+describe('active role websocket access rules', () => {
+  it('admits manager analytics audiences when bearer and active-role state are present', () => {
     expect(
-      resolveActiveRoleWebSocketProofGate({
+      resolveActiveRoleWebSocketAccess({
         audience: 'analytics-manager-live',
-        proofLaneEnabled: true,
         accessToken: 'header.payload.signature',
         activeRoleSessionRef: 'active-role-session-ref-manager',
         role: 'MANAGER',
@@ -34,11 +32,10 @@ describe('active role websocket proof-only gating', () => {
     })
   })
 
-  it('keeps owner realtime excluded on all proof-only websocket audiences', () => {
+  it('keeps owner realtime excluded on all live websocket audiences', () => {
     expect(
-      resolveActiveRoleWebSocketProofGate({
+      resolveActiveRoleWebSocketAccess({
         audience: 'notification-realtime',
-        proofLaneEnabled: true,
         accessToken: 'header.payload.signature',
         activeRoleSessionRef: 'active-role-session-ref-owner',
         role: 'OWNER',
@@ -47,32 +44,32 @@ describe('active role websocket proof-only gating', () => {
       allowed: false,
       audience: 'notification-realtime',
       failureCode: 'WEBSOCKET_OWNER_REALTIME_FORBIDDEN',
-      reconnectPolicy: 'stop-until-proof-lane-enabled',
+      reconnectPolicy: 'reselect-role',
       retryable: false,
     })
   })
 
-  it('fails closed when a proof-only lane is disabled or when the role does not match the lane', () => {
+  it('fails closed when bearer or active-role state is missing', () => {
     expect(
-      resolveActiveRoleWebSocketProofGate({
+      resolveActiveRoleWebSocketAccess({
         audience: 'notification-realtime',
-        proofLaneEnabled: false,
-        accessToken: 'header.payload.signature',
+        accessToken: null,
         activeRoleSessionRef: 'active-role-session-ref-waiter',
         role: 'WAITER',
       }),
     ).toEqual({
       allowed: false,
       audience: 'notification-realtime',
-      failureCode: 'WEBSOCKET_PROOF_LANE_DISABLED',
-      reconnectPolicy: 'stop-until-proof-lane-enabled',
+      failureCode: 'WEBSOCKET_AUTH_MISSING',
+      reconnectPolicy: 'refresh-active-role',
       retryable: false,
     })
+  })
 
+  it('fails closed when the role does not match the requested audience', () => {
     expect(
-      resolveActiveRoleWebSocketProofGate({
+      resolveActiveRoleWebSocketAccess({
         audience: 'analytics-manager-live',
-        proofLaneEnabled: true,
         accessToken: 'header.payload.signature',
         activeRoleSessionRef: 'active-role-session-ref-customer',
         role: 'CUSTOMER',
@@ -91,7 +88,7 @@ describe('active role websocket proof-only gating', () => {
       code: 'WEBSOCKET_SESSION_REVOKED',
       message: 'The active-role session was revoked after connect.',
       path: '/v1/ws',
-      traceId: 'trace-proof-only-revoke',
+      traceId: 'trace-active-role-revoke',
     })
 
     expect(isActiveRoleWebSocketAuthFailureEnvelope(envelope)).toBe(true)
@@ -102,14 +99,13 @@ describe('active role websocket proof-only gating', () => {
       reconnectPolicy: 'reselect-role',
       retryable: false,
       path: '/v1/ws',
-      traceId: 'trace-proof-only-revoke',
+      traceId: 'trace-active-role-revoke',
     })
   })
 
-  it('keeps the proof-only audience role maps explicit for downstream websocket tasks', () => {
+  it('keeps the audience role maps explicit for downstream websocket tasks', () => {
     expect(activeRoleWebSocketAllowedRolesByAudience['analytics-manager-live']).toEqual(['MANAGER'])
     expect(activeRoleWebSocketAllowedRolesByAudience['notification-realtime']).toEqual([
-      'CUSTOMER',
       'WAITER',
       'CHEF',
       'CASHIER',
@@ -117,25 +113,42 @@ describe('active role websocket proof-only gating', () => {
     ])
   })
 
-  it.each(['CUSTOMER', 'WAITER', 'CHEF', 'CASHIER', 'MANAGER'] as const)(
-    'builds the /v1/ws proof-only active-role carrier for approved %s audiences',
+  it('keeps the /v1/ws path explicitly blocked for CUSTOMER audiences', () => {
+    expect(
+      buildNotificationRealtimeWebSocketHandshake({
+        wsUrl: 'wss://api.cauppo.app/v1/ws',
+        accessToken: 'header.payload.signature',
+        activeRoleSessionRef: 'active-role-session-ref-customer',
+        role: 'CUSTOMER',
+      }),
+    ).toEqual({
+      allowed: false,
+      audience: notificationRealtimeWebSocketAudience,
+      failureCode: 'WEBSOCKET_AUTH_MISMATCH',
+      reconnectPolicy: 'refresh-active-role',
+      retryable: false,
+      contract: notificationRealtimeWebSocketHandshakeContract,
+    })
+  })
+
+  it.each(['WAITER', 'CHEF', 'CASHIER', 'MANAGER'] as const)(
+    'builds the /v1/ws live active-role carrier for approved %s audiences',
     (role) => {
       const result = buildNotificationRealtimeWebSocketHandshake({
         wsUrl: 'wss://api.cauppo.app/legacy-notification?token=legacy&foo=bar',
-        proofLaneEnabled: true,
         accessToken: 'header.payload.signature',
         activeRoleSessionRef: `active-role-session-ref-${role.toLowerCase()}`,
         role,
         reconnect: {
           lastEventAt: '2026-04-24T10:00:00Z',
-          lastEventId: 'evt-proof-only-1',
+          lastEventId: 'evt-active-role-1',
         },
       })
 
       expect(result.allowed).toBe(true)
 
       if (!('handshake' in result)) {
-        throw new Error('Expected notification proof-only handshake to be allowed.')
+        throw new Error('Expected notification handshake to be allowed.')
       }
 
       const url = new URL(result.handshake.url)
@@ -145,14 +158,14 @@ describe('active role websocket proof-only gating', () => {
       expect(url.pathname).toBe(notificationRealtimeWebSocketPath)
       expect(Array.from(url.searchParams.entries())).toEqual([
         ['lastEventAt', '2026-04-24T10:00:00Z'],
-        ['lastEventId', 'evt-proof-only-1'],
+        ['lastEventId', 'evt-active-role-1'],
       ])
       expect(result.handshake.protocols[0]).toBe(activeRoleWebSocketProtocol)
       expect(result.handshake.protocols[1]).toMatch(/^cauppo\.bearer\.[A-Za-z0-9_-]+$/u)
       expect(result.handshake.protocols[2]).toBe(
         `cauppo.active-role.active-role-session-ref-${role.toLowerCase()}`,
       )
-      expect(result.handshake.protocols[3]).toBe(activeRoleWebSocketProofOnlyProtocol)
+      expect(result.handshake.protocols).toHaveLength(3)
     },
   )
 
@@ -175,11 +188,10 @@ describe('active role websocket proof-only gating', () => {
     ])
   })
 
-  it('preserves owner exclusion when /v1/ws proof-only handshakes are requested', () => {
+  it('preserves owner exclusion when /v1/ws active-role-only handshakes are requested', () => {
     expect(
       buildNotificationRealtimeWebSocketHandshake({
         wsUrl: 'wss://api.cauppo.app/v1/ws',
-        proofLaneEnabled: true,
         accessToken: 'header.payload.signature',
         activeRoleSessionRef: 'active-role-session-ref-owner',
         role: 'OWNER',
@@ -188,7 +200,7 @@ describe('active role websocket proof-only gating', () => {
       allowed: false,
       audience: notificationRealtimeWebSocketAudience,
       failureCode: 'WEBSOCKET_OWNER_REALTIME_FORBIDDEN',
-      reconnectPolicy: 'stop-until-proof-lane-enabled',
+      reconnectPolicy: 'reselect-role',
       retryable: false,
       contract: notificationRealtimeWebSocketHandshakeContract,
     })

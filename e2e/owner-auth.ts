@@ -19,11 +19,17 @@ import {
 } from '@playwright/test'
 
 import type {
-  AuthLoginSuccessResponse,
-  AuthSelectRoleSuccessResponse,
+  AuthActiveRoleSessionSuccessResponse,
+  AuthAppOwnedLoginSuccessResponse,
+  AuthMyRolesSuccessResponse,
   AuthUserSummary,
   RolePayload,
 } from '../contracts/rest/auth.contract'
+import {
+  beginAppOwnedLogin,
+  selectOwnerRole,
+  waitForSettledOwnerBootstrap,
+} from './phase-3-auth-proof'
 import { ownerSuiteIdentity, playwrightHarnessEnv } from './test-env.js'
 
 export const ownerEmail = ownerSuiteIdentity.email
@@ -33,15 +39,17 @@ const playwrightBaseUrl = playwrightHarnessEnv.baseURL
 const authStorageDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.auth')
 const ownerStorageStateLockPath = path.join(authStorageDirectory, 'owner-shared.lock')
 const AUTH_STORAGE_KEY = 'cauppo_auth_v1'
-const AUTH_STORAGE_VERSION = 2
+const AUTH_STORAGE_VERSION = 3
 const OWNER_STORAGE_FIXTURE_TIMEOUT_MS = 120_000
 const OWNER_STORAGE_LOCK_STALE_MS = 2 * 60_000
 const OWNER_STORAGE_WAIT_STEP_MS = 500
 
 type StoredAuthSession = {
   version: typeof AUTH_STORAGE_VERSION
-  refreshToken: string
+  tokenSet: AuthAppOwnedLoginSuccessResponse['session']['tokenSet']
+  binding: AuthAppOwnedLoginSuccessResponse['session']['binding']
   roles: RolePayload[]
+  activeRole: AuthActiveRoleSessionSuccessResponse | null
   user: AuthUserSummary | null
 }
 
@@ -70,7 +78,7 @@ type OwnerStorageStateWorkerFixtures = {
 }
 
 type OwnerStorageStateFixtures = Fixtures<
-  Record<string, never>,
+  { storageState: OwnerStorageStatePath },
   OwnerStorageStateWorkerFixtures,
   PlaywrightTestArgs & PlaywrightTestOptions,
   PlaywrightWorkerArgs & PlaywrightWorkerOptions
@@ -150,18 +158,24 @@ function delay(milliseconds: number) {
 }
 
 function buildStoredAuthSession({
-  refreshToken,
+  activeRole,
+  binding,
   roles,
+  tokenSet,
   user,
 }: {
-  refreshToken: string
+  activeRole: AuthActiveRoleSessionSuccessResponse | null
+  binding: AuthAppOwnedLoginSuccessResponse['session']['binding']
   roles: RolePayload[]
-  user: AuthUserSummary
+  tokenSet: AuthAppOwnedLoginSuccessResponse['session']['tokenSet']
+  user: AuthUserSummary | null
 }): StoredAuthSession {
   return {
     version: AUTH_STORAGE_VERSION,
-    refreshToken,
+    tokenSet,
+    binding,
     roles,
+    activeRole,
     user,
   }
 }
@@ -319,43 +333,6 @@ function isRolePickerPath(pathname: string) {
   return /\/role-picker(?:\/|$)/.test(pathname)
 }
 
-function isExpectedAuthCallbackConsoleNoise(message: string, locationUrl?: string) {
-  if (
-    message.includes("Access to fetch at 'http://app.cauppo.localhost/auth/callback?") &&
-    message.includes("from origin 'http://auth.cauppo.localhost'") &&
-    message.includes("No 'Access-Control-Allow-Origin' header")
-  ) {
-    return true
-  }
-
-  if (
-    message.includes(
-      'Failed to fetch RSC payload for http://app.cauppo.localhost/auth/callback?',
-    ) &&
-    message.includes('Falling back to browser navigation')
-  ) {
-    return true
-  }
-
-  if (
-    message === 'Failed to load resource: net::ERR_FAILED' &&
-    typeof locationUrl === 'string' &&
-    locationUrl.startsWith('http://app.cauppo.localhost/auth/callback?')
-  ) {
-    const callbackUrl = new URL(locationUrl)
-
-    if (callbackUrl.pathname === '/auth/callback' && callbackUrl.searchParams.has('_rsc')) {
-      return true
-    }
-  }
-
-  return (
-    message === 'Failed to load resource: net::ERR_FAILED' &&
-    typeof locationUrl === 'string' &&
-    locationUrl.startsWith('http://auth.cauppo.localhost/ui/v2/login/_next/static/')
-  )
-}
-
 function isExpectedAuthNavigationRequestFailure(request: PlaywrightRequest) {
   const failureText = request.failure()?.errorText
 
@@ -365,33 +342,12 @@ function isExpectedAuthNavigationRequestFailure(request: PlaywrightRequest) {
 
   const requestUrl = new URL(request.url())
 
-  if (
-    requestUrl.origin === 'http://auth.cauppo.localhost' &&
-    failureText === 'net::ERR_ABORTED' &&
-    requestUrl.pathname.startsWith('/ui/v2/login/')
-  ) {
-    return true
-  }
-
   return (
     requestUrl.origin === 'http://app.cauppo.localhost' &&
-    failureText === 'net::ERR_FAILED' &&
-    requestUrl.pathname === '/auth/callback' &&
-    requestUrl.searchParams.has('_rsc')
+    failureText === 'net::ERR_ABORTED' &&
+    request.method() === 'GET' &&
+    requestUrl.pathname.startsWith('/api/v1/owner/')
   )
-}
-
-function resolveSelectRoleRetryDelayMs(
-  retryAfterHeader: string | undefined,
-  attempt: number,
-): number {
-  const retryAfterSeconds = Number.parseInt(retryAfterHeader ?? '', 10)
-
-  if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
-    return retryAfterSeconds * 1000
-  }
-
-  return attempt * 10_000
 }
 
 export function isOwnerRestaurantsListResponse(response: Response) {
@@ -453,14 +409,14 @@ export async function fillCanonicalOwnerRestaurantFields(
 }
 
 async function waitForOwnerRouteOrLogin(page: Page, readyLocator: Locator) {
-  const loginHeading = page.getByRole('heading', { name: 'Welcome to Cauppo' })
+  const loginEmailField = page.getByLabel('Email').first()
 
   await expect(async () => {
     if (await readyLocator.isVisible()) {
       return
     }
 
-    if (await loginHeading.isVisible()) {
+    if (await loginEmailField.isVisible().catch(() => false)) {
       return
     }
 
@@ -469,7 +425,7 @@ async function waitForOwnerRouteOrLogin(page: Page, readyLocator: Locator) {
     )
   }).toPass({ timeout: 20_000 })
 
-  return loginHeading
+  return loginEmailField
 }
 
 export function attachOwnerRuntimeCollectors(
@@ -484,10 +440,6 @@ export function attachOwnerRuntimeCollectors(
 
   page.on('console', (message) => {
     if (message.type() !== 'error') {
-      return
-    }
-
-    if (isExpectedAuthCallbackConsoleNoise(message.text(), message.location().url)) {
       return
     }
 
@@ -621,46 +573,40 @@ export async function delayNextResponseDelivery(page: Page, options: DelayedResp
 }
 
 export async function loginAsOwner(page: Page, storageStatePath: string, destination = '/owner') {
-  await page.goto('/login')
-
-  await expect(page.getByRole('heading', { name: 'Welcome to Cauppo' })).toBeVisible()
-  await page.locator('#login-email').fill(ownerEmail)
-  await page.locator('#login-password').fill(ownerPassword)
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click()
-
-  const rolePickerHeading = page.getByRole('heading', { name: 'Choose Your Role' })
-  const loginError = page.getByText(/Invalid email or password\.|Unable to sign in right now\./)
-
-  await expect(async () => {
-    const currentUrl = page.url()
-    const isOwnerRoute = /\/owner(?:\/|$)/.test(currentUrl)
-    const isRolePicker = await rolePickerHeading.isVisible()
-    const hasLoginError = await loginError.isVisible()
-
-    if (!isOwnerRoute && !isRolePicker && !hasLoginError) {
-      throw new Error(
-        `Waiting for owner session, role picker, or login failure. Current URL: ${currentUrl}`,
-      )
-    }
-  }).toPass({ timeout: 20_000 })
-
-  if (await loginError.isVisible()) {
-    throw new Error(
-      `Owner login failed for ${ownerEmail}: ${(await loginError.textContent())?.trim() ?? 'Unknown login error'}`,
-    )
-  }
-
-  if (await rolePickerHeading.isVisible()) {
-    await page.getByRole('button', { name: /Select OWNER role/i }).click()
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await expect(page).toHaveURL(/\/owner(?:\/|$)/)
-  }
+  await bootstrapOwnerViaAppOwnedLogin(page, playwrightBaseUrl, 'Browser-driven owner login')
 
   if (!matchesDestinationPath(new URL(page.url()).pathname, destination)) {
     await page.goto(destination)
   }
 
+  await waitForOwnerAuthResolution(page)
   await persistOwnerStorageState(page, storageStatePath)
+}
+
+async function bootstrapOwnerViaAppOwnedLogin(page: Page, baseURL: string, context: string) {
+  await page.goto(buildLoginUrl(baseURL))
+  await beginAppOwnedLogin(page, {
+    email: ownerSuiteIdentity.email,
+    password: ownerSuiteIdentity.password,
+  })
+
+  let settledBootstrap = await waitForSettledOwnerBootstrap(page)
+
+  if (settledBootstrap.kind === 'role-picker') {
+    await selectOwnerRole(page)
+    settledBootstrap = await waitForSettledOwnerBootstrap(page)
+  }
+
+  expect(
+    settledBootstrap.kind,
+    `${context} expected the app-owned login bootstrap to resolve an owner workspace.`,
+  ).toBe('owner')
+
+  assertRecordedOwnerUser(settledBootstrap.session.user, context)
+  assertRecordedOwnerRole(
+    settledBootstrap.session.roles.find((role): role is RolePayload => role.role === 'OWNER'),
+    context,
+  )
 }
 
 export async function restoreOwnerRoute(
@@ -801,8 +747,9 @@ async function waitForOwnerAuthResolution(page: Page) {
   const ownerNavigation = page.getByRole('navigation', {
     name: 'Owner navigation',
   })
-  const rolePickerHeading = page.getByRole('heading', { name: 'Choose Your Role' })
-  const loginHeading = page.getByRole('heading', { name: 'Welcome to Cauppo' })
+  const rolePickerOption = page.getByRole('radio').first()
+  const rolePickerContinueButton = page.getByRole('button', { name: /^continue$/i }).first()
+  const loginEmailField = page.getByLabel('Email').first()
   const loginError = page.getByText(/Invalid email or password\.|Unable to sign in right now\./)
 
   await expect(async () => {
@@ -812,13 +759,17 @@ async function waitForOwnerAuthResolution(page: Page) {
       return
     }
 
-    if (isRolePickerPath(pathname) || (await rolePickerHeading.isVisible())) {
+    if (
+      isRolePickerPath(pathname) ||
+      ((await rolePickerOption.isVisible().catch(() => false)) &&
+        (await rolePickerContinueButton.isVisible().catch(() => false)))
+    ) {
       return
     }
 
     if (
       isLoginPath(pathname) ||
-      (await loginHeading.isVisible()) ||
+      (await loginEmailField.isVisible().catch(() => false)) ||
       (await loginError.isVisible())
     ) {
       return
@@ -828,77 +779,109 @@ async function waitForOwnerAuthResolution(page: Page) {
   }).toPass({ timeout: 20_000 })
 }
 
-async function selectOwnerRoleWithRetry(
+async function continueOwnerBootstrapFromRolePicker(page: Page, context: string) {
+  if (!isRolePickerPath(new URL(page.url()).pathname)) {
+    return
+  }
+
+  let settledBootstrap = await waitForSettledOwnerBootstrap(page)
+
+  if (settledBootstrap.kind === 'role-picker') {
+    await selectOwnerRole(page)
+    settledBootstrap = await waitForSettledOwnerBootstrap(page)
+  }
+
+  expect(
+    settledBootstrap.kind,
+    `${context} expected the owner bootstrap continuation to resolve an owner workspace.`,
+  ).toBe('owner')
+}
+
+async function createOwnerActiveRoleWithRetry(
   authContext: Awaited<ReturnType<typeof request.newContext>>,
-  tempToken: string,
+  loginBody: AuthAppOwnedLoginSuccessResponse,
   roleId: string,
-): Promise<AuthSelectRoleSuccessResponse> {
+): Promise<AuthActiveRoleSessionSuccessResponse> {
   let lastStatus = 0
   let lastBody = ''
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const selectRoleResponse = await authContext.post('/api/v1/auth/select-role', {
+    const activeRoleResponse = await authContext.post('/api/v1/auth/active-role', {
       data: {
         roleId,
+        sid: loginBody.session.binding.sid,
+        clientId: loginBody.session.binding.clientId,
+        authTime: loginBody.session.binding.authTime,
+        sessionExpiresAt: loginBody.session.binding.sessionExpiresAt,
+        refreshExpiresAt: loginBody.session.binding.refreshExpiresAt,
       },
       headers: {
-        Authorization: `Bearer ${tempToken}`,
+        Authorization: `Bearer ${loginBody.session.tokenSet.accessToken}`,
       },
     })
 
-    lastStatus = selectRoleResponse.status()
-    lastBody = await selectRoleResponse.text()
+    lastStatus = activeRoleResponse.status()
+    lastBody = await activeRoleResponse.text()
 
     if (lastStatus === 200) {
-      return JSON.parse(lastBody) as AuthSelectRoleSuccessResponse
+      return JSON.parse(lastBody) as AuthActiveRoleSessionSuccessResponse
     }
 
     if (lastStatus !== 429 || attempt === 3) {
       break
     }
 
-    await delay(resolveSelectRoleRetryDelayMs(selectRoleResponse.headers()['retry-after'], attempt))
+    const retryAfterSeconds = Number.parseInt(activeRoleResponse.headers()['retry-after'] ?? '', 10)
+    const retryDelayMs =
+      Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+        ? retryAfterSeconds * 1000
+        : attempt * 10_000
+
+    await delay(retryDelayMs)
   }
 
   throw new Error(
-    `Expected /api/v1/auth/select-role to return 200 during owner auth bootstrap. Last status: ${lastStatus}. Last body: ${lastBody}`,
+    `Expected /api/v1/auth/active-role to return 200 during owner auth bootstrap. Last status: ${lastStatus}. Last body: ${lastBody}`,
   )
 }
 
 async function finalizeOwnerSession(
   authContext: Awaited<ReturnType<typeof request.newContext>>,
-  loginBody: AuthLoginSuccessResponse,
+  loginBody: AuthAppOwnedLoginSuccessResponse,
 ): Promise<StoredAuthSession> {
-  if (!loginBody.requiresRoleSelection) {
-    assertRecordedOwnerUser(loginBody.user, 'Direct owner bootstrap login')
-    assertRecordedOwnerRole(loginBody.selectedRole, 'Direct owner bootstrap login')
+  assertRecordedOwnerUser(loginBody.session.user, 'Owner bootstrap login')
 
-    return buildStoredAuthSession({
-      refreshToken: loginBody.refreshToken,
-      roles: prioritizeSelectedRole(loginBody.selectedRole, loginBody.roles),
-      user: loginBody.user,
-    })
-  }
+  const rolesResponse = await authContext.get('/api/v1/auth/my-roles', {
+    headers: {
+      Authorization: `Bearer ${loginBody.session.tokenSet.accessToken}`,
+    },
+  })
 
-  const ownerRole = loginBody.roles.find((role) => role.role === 'OWNER')
+  expect(
+    rolesResponse.status(),
+    `Owner role hydration failed for ${ownerEmail}. Expected 200 from /api/v1/auth/my-roles.`,
+  ).toBe(200)
 
-  assertRecordedOwnerUser(loginBody.user, 'Owner bootstrap login')
+  const rolesBody = (await rolesResponse.json()) as AuthMyRolesSuccessResponse
+  const availableRoles = rolesBody.roles.filter((role) => role.isActive)
+  const ownerRole = availableRoles.find((role) => role.role === 'OWNER')
+
   expect(ownerRole, `Expected an OWNER role for ${ownerEmail} during auth bootstrap.`).toBeTruthy()
   if (!ownerRole) {
     throw new Error(`Expected an OWNER role for ${ownerEmail} during auth bootstrap.`)
   }
   assertRecordedOwnerRole(ownerRole, 'Owner bootstrap login role list')
-  const selectRoleBody = await selectOwnerRoleWithRetry(
-    authContext,
-    loginBody.tempToken,
-    ownerRole.roleId,
-  )
-  assertRecordedOwnerRole(selectRoleBody.selectedRole, 'Owner bootstrap select-role response')
+
+  const activeRole = await createOwnerActiveRoleWithRetry(authContext, loginBody, ownerRole.roleId)
+
+  assertRecordedOwnerRole(activeRole.selectedRole, 'Owner bootstrap active-role response')
 
   return buildStoredAuthSession({
-    refreshToken: selectRoleBody.refreshToken,
-    roles: prioritizeSelectedRole(selectRoleBody.selectedRole, loginBody.roles),
-    user: loginBody.user,
+    activeRole,
+    binding: loginBody.session.binding,
+    roles: prioritizeSelectedRole(activeRole.selectedRole, availableRoles),
+    tokenSet: loginBody.session.tokenSet,
+    user: loginBody.session.user,
   })
 }
 
@@ -925,6 +908,10 @@ async function canReusePersistedOwnerSession(
   try {
     await page.goto(buildAppUrl(baseURL, validationPath))
     await waitForOwnerAuthResolution(page)
+    await continueOwnerBootstrapFromRolePicker(
+      page,
+      `Persisted owner storage state ${storageStatePath}`,
+    )
 
     const pathname = new URL(page.url()).pathname
 
@@ -1003,7 +990,7 @@ async function bootstrapOwnerSession(
         `Owner login bootstrap failed for ${ownerEmail}. Expected 200 from /api/v1/auth/login.`,
       ).toBe(200)
 
-      const loginBody = (await loginResponse.json()) as AuthLoginSuccessResponse
+      const loginBody = (await loginResponse.json()) as AuthAppOwnedLoginSuccessResponse
       const ownerSession = await finalizeOwnerSession(authContext, loginBody)
       const origin = new URL(baseURL).origin
       const context = await browser.newContext({
@@ -1028,6 +1015,7 @@ async function bootstrapOwnerSession(
 
         await page.goto(buildAppUrl(baseURL, validationPath))
         await waitForOwnerAuthResolution(page)
+        await continueOwnerBootstrapFromRolePicker(page, 'Refreshed owner bootstrap session')
 
         expect(
           isOwnerPath(new URL(page.url()).pathname),
@@ -1049,45 +1037,31 @@ async function bootstrapOwnerSession(
         await context.close().catch(() => {})
       }
     } catch {
-      const fallbackContext = await browser.newContext()
+      const fallbackContext = await browser.newContext({ baseURL })
 
       try {
         const page = await fallbackContext.newPage()
 
-        await page.goto(buildLoginUrl(baseURL))
-        await expect(page.getByRole('heading', { name: 'Welcome to Cauppo' })).toBeVisible({
-          timeout: 20_000,
-        })
-
-        await page.locator('#login-email').fill(ownerEmail)
-        await page.locator('#login-password').fill(ownerPassword)
-        await page.getByRole('button', { name: 'Sign In', exact: true }).click()
-
-        await waitForOwnerAuthResolution(page)
-
-        const loginError = page.getByText(
-          /Invalid email or password\.|Unable to sign in right now\./,
+        await bootstrapOwnerViaAppOwnedLogin(
+          page,
+          baseURL,
+          'Browser-driven owner bootstrap session',
         )
-
-        if (await loginError.isVisible()) {
-          throw new Error(
-            `Owner login failed for ${ownerEmail}: ${(await loginError.textContent())?.trim() ?? 'Unknown login error'}`,
-          )
-        }
-
-        if (isRolePickerPath(new URL(page.url()).pathname)) {
-          await page.getByRole('button', { name: /Select OWNER role/i }).click()
-          await page.getByRole('button', { name: 'Continue' }).click()
-          await waitForOwnerAuthResolution(page)
-        }
 
         await page.goto(buildAppUrl(baseURL, validationPath))
         await waitForOwnerAuthResolution(page)
+        await continueOwnerBootstrapFromRolePicker(page, 'Browser-driven owner bootstrap session')
 
         const authSessionPayload = page.evaluate((storageKey) => {
           return window.localStorage.getItem(storageKey)
         }, AUTH_STORAGE_KEY)
-        const storedSession = JSON.parse(await authSessionPayload) as StoredAuthSession
+        const rawStoredSession = await authSessionPayload
+
+        if (!rawStoredSession) {
+          throw new Error('Browser-driven owner bootstrap session did not persist auth storage.')
+        }
+
+        const storedSession = JSON.parse(rawStoredSession) as StoredAuthSession
 
         assertRecordedOwnerUser(storedSession.user, 'Browser-driven owner bootstrap session')
         assertRecordedOwnerRole(

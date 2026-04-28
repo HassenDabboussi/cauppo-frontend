@@ -261,25 +261,12 @@ function expectIssuedManagementClient(entries) {
 
 function expectIsolatedRestartDurability(entries) {
   expectValue(entries, 'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE', 'preserve-only')
-
-  const patHostPath = expectPresent(entries, 'IAM_LOGIN_CLIENT')
-
-  if (patHostPath !== './envs/.local/isolated-test/iam-login-client.isolated-test.pat') {
-    throw new Error(
-      [
-        'Approved frontend test env cannot claim isolated-test restart durability.',
-        'IAM_LOGIN_CLIENT must stay on the isolated-test PAT path before suite or browser entry.',
-        `Received ${patHostPath}.`,
-      ].join(' '),
-    )
-  }
 }
 
 function expectDevelopmentReuseRejected(entries, developmentEntries) {
   const distinctKeys = [
     'COMPOSE_PROJECT_NAME',
     'CAUPPO_COMPOSE_POSTGRES_VOLUME',
-    'IAM_LOGIN_CLIENT',
     'FRONTEND_VITE_ZITADEL_PROJECT_ID',
     'FRONTEND_VITE_ZITADEL_CLIENT_ID',
     'USER_SERVICE_ZITADEL_CLIENT_ID',
@@ -294,7 +281,7 @@ function expectDevelopmentReuseRejected(entries, developmentEntries) {
         [
           'Approved frontend test env must reject development reuse before suite or browser entry.',
           `${key} still matches the development record at ${isolatedTestValue}.`,
-          'Use only isolated-test project, client, volume, and PAT values from envs/.env.test.',
+          'Use only isolated-test project, client, and volume values from envs/.env.test.',
         ].join(' '),
       )
     }

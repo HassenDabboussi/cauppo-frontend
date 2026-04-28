@@ -8,15 +8,15 @@ import {
   readSprint18ComposeProofPolicy,
 } from './sprint-18-phase-4-proof'
 
-test('Sprint 18 Phase 4 lane A TS proof: protected-route reload keeps the frontend bearer plus active-role carrier explicit while proof remains legacy-only', async ({
+test('Sprint 18 Phase 4 lane A TS proof: protected-route reload keeps the frontend bearer plus active-role carrier explicit', async ({
   page,
 }) => {
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
   const proofPolicy = readSprint18ComposeProofPolicy()
 
   expect(process.env.CAUPPO_PLAYWRIGHT_SPRINT18_PHASE4_PROOF).toBe('true')
-  expect(process.env.CAUPPO_PLAYWRIGHT_LIVE_RUNTIME).toBe('legacy-only')
-  expect(proofPolicy.liveRuntime).toBe('legacy-only')
+  expect(process.env.CAUPPO_PLAYWRIGHT_LIVE_RUNTIME).toBe('app-owned-active-role')
+  expect(proofPolicy.liveRuntime).toBe('app-owned-active-role')
   expect(proofPolicy.lanes.map((lane) => lane.id)).toEqual(
     expect.arrayContaining(['lane-a', 'lane-b']),
   )

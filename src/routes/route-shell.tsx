@@ -1,10 +1,24 @@
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import {
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+  type NavigateFunction,
+} from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
-import { getPrimaryRoleHomePath } from '@/components/auth/auth-helpers'
+import {
+  createAccessLostLoginNotice,
+  createSessionExpiredLoginNotice,
+  resolvePostAuthPath,
+  type PostAuthResolutionState,
+} from '@/components/auth/auth-helpers'
 import { AuthRecoveryDialog } from '@/components/auth/auth-recovery-dialog'
+import { PostAuthResolutionShell } from '@/components/auth/post-auth-resolution-shell'
+import { ActiveRoleLiveWebSocketController } from '@/features/auth/active-role-live-websocket-controller'
+import { useLogout } from '@/hooks/use-logout'
 import { ForbiddenShell } from '@/components/state/forbidden-shell'
 import { LoadingShell } from '@/components/state/loading-shell'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -14,6 +28,7 @@ import type { AuthRole } from '@/contracts/rest/auth.contract'
 import { cn } from '@/lib/utils'
 import { ManagerLayout } from '@/pages/manager/manager-layout'
 import { OwnerLayout } from '@/pages/owner/owner-layout'
+import type { AuthRouteNotice } from '@/types/auth'
 
 type PlaceholderProps = {
   eyebrow: string
@@ -30,6 +45,10 @@ type RoleBoundaryProps = {
 }
 
 type GuardRoleLabel = AuthRole | 'UNKNOWN'
+
+type RouteIntentState = {
+  returnToPath?: string | null
+}
 
 function buildForbiddenDescription(
   activeRole: GuardRoleLabel,
@@ -68,20 +87,35 @@ function useRouteGuard(requiredRole: AuthRole) {
 
 function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
   const location = useLocation()
-  const { forbiddenDescription, isAllowed, isAuthenticated, isInitialized, isRoleReady } =
-    useRouteGuard(requiredRole)
+  const {
+    forbiddenDescription,
+    isAllowed,
+    isAuthenticated,
+    isInitialized,
+    isRoleReady,
+  } = useRouteGuard(requiredRole)
+  const { postAuthResolution } = useAuthSession()
   const returnToPath = `${location.pathname}${location.search}${location.hash}`
 
   if (!isInitialized) {
     return <LoadingShell />
   }
 
-  if (!isAuthenticated) {
-    return <Navigate replace state={{ returnToPath }} to='/login' />
+  if (postAuthResolution.state === 'role-picker') {
+    return <Navigate replace state={{ returnToPath }} to='/role-picker' />
   }
 
-  if (!isRoleReady) {
-    return <Navigate replace state={{ returnToPath }} to='/role-picker' />
+  if (
+    postAuthResolution.state === 'loading' ||
+    postAuthResolution.state === 'role-set-change' ||
+    postAuthResolution.state === 'access-lost' ||
+    postAuthResolution.state === 'expired-session'
+  ) {
+    return <AuthRouteResolutionGate returnToPath={returnToPath} />
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate replace state={{ returnToPath }} to='/login' />
   }
 
   if (!isAllowed) {
@@ -95,6 +129,7 @@ export function AppShell() {
   return (
     <div className='app-atmosphere min-h-screen bg-background text-neutral-dark'>
       <AuthRecoveryDialog />
+      <ActiveRoleLiveWebSocketController />
       <Outlet />
     </div>
   )
@@ -102,26 +137,140 @@ export function AppShell() {
 
 export function AuthRouteShell() {
   const location = useLocation()
-  const { activeRole, isAuthenticated, isInitialized, isRoleReady, roles } = useAuthSession()
+  const { isInitialized, postAuthResolution } = useAuthSession()
+  const returnToPath = (location.state as RouteIntentState | null)?.returnToPath ?? null
 
   if (!isInitialized) {
     return <LoadingShell />
   }
 
-  if (isAuthenticated && !isRoleReady && location.pathname !== '/role-picker') {
-    return <Navigate replace to='/role-picker' />
+  if (postAuthResolution.state === 'signed-out') {
+    return <Outlet />
   }
 
-  if (isRoleReady) {
+  if (postAuthResolution.state === 'role-picker' && location.pathname === '/role-picker') {
+    return <Outlet />
+  }
+
+  if (postAuthResolution.state === 'role-picker') {
+    return <Navigate replace state={returnToPath ? { returnToPath } : undefined} to='/role-picker' />
+  }
+
+  return <AuthRouteResolutionGate returnToPath={returnToPath} />
+}
+
+function AuthRouteResolutionGate({ returnToPath }: RouteIntentState) {
+  const navigate = useNavigate()
+  const { logout, isLoggingOut } = useLogout()
+  const {
+    clearRecoveryNotice,
+    isAuthenticated,
+    isRoleReady,
+    postAuthResolution,
+  } = useAuthSession()
+
+  if (postAuthResolution.state === 'direct-land' && isRoleReady && postAuthResolution.destination) {
     return (
       <Navigate
         replace
-        to={getPrimaryRoleHomePath([activeRole?.selectedRole ?? roles[0], ...roles])}
+        to={resolvePostAuthPath({
+          returnToPath,
+          destination: postAuthResolution.destination,
+        })}
       />
     )
   }
 
-  return <Outlet />
+  return (
+    <PostAuthResolutionShell
+      primaryAction={getPrimaryResolutionAction({
+        clearRecoveryNotice,
+        isLoggingOut,
+        logout,
+        navigate,
+        state: postAuthResolution.state,
+      })}
+      secondaryAction={getSecondaryResolutionAction({
+        isAuthenticated,
+        isLoggingOut,
+        logout,
+        state: postAuthResolution.state,
+      })}
+      selectedRole={postAuthResolution.selectedRole}
+      state={normalizeResolutionState(postAuthResolution.state)}
+    />
+  )
+}
+
+function normalizeResolutionState(
+  state: PostAuthResolutionState,
+): Extract<
+  PostAuthResolutionState,
+  'loading' | 'role-set-change' | 'direct-land' | 'access-lost' | 'expired-session'
+> {
+  if (
+    state === 'loading' ||
+    state === 'role-set-change' ||
+    state === 'direct-land' ||
+    state === 'access-lost' ||
+    state === 'expired-session'
+  ) {
+    return state
+  }
+
+  return 'loading'
+}
+
+function getPrimaryResolutionAction(input: {
+  state: PostAuthResolutionState
+  isLoggingOut: boolean
+  logout: (options?: { notice?: AuthRouteNotice }) => Promise<void>
+  navigate: NavigateFunction
+  clearRecoveryNotice: () => void
+}) {
+  if (input.state === 'access-lost') {
+    return {
+      label: 'Sign in again',
+      onClick: () => input.logout({ notice: createAccessLostLoginNotice() }),
+      pending: input.isLoggingOut,
+    }
+  }
+
+  if (input.state === 'expired-session') {
+    return {
+      label: 'Go to login',
+      onClick: () => {
+        input.clearRecoveryNotice()
+        input.navigate('/login', {
+          replace: true,
+          state: { authRouteNotice: createSessionExpiredLoginNotice() },
+        })
+      },
+    }
+  }
+
+  return undefined
+}
+
+function getSecondaryResolutionAction(input: {
+  state: PostAuthResolutionState
+  isAuthenticated: boolean
+  isLoggingOut: boolean
+  logout: () => Promise<void>
+}) {
+  if (!input.isAuthenticated) {
+    return undefined
+  }
+
+  if (input.state === 'access-lost' || input.state === 'expired-session') {
+    return {
+      label: 'Log out',
+      onClick: () => input.logout(),
+      pending: input.isLoggingOut,
+    }
+  }
+
+  return undefined
 }
 
 export function CustomerRouteShell() {

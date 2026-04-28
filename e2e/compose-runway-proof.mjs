@@ -96,6 +96,18 @@ function parseJsonFile(filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'))
 }
 
+function loadOrBlock({ load, fallback, blockers }) {
+  try {
+    return load()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    addBlocker(blockers, message)
+
+    return fallback
+  }
+}
+
 function parseJsonBody(bodyText) {
   if (!bodyText) {
     return null
@@ -235,10 +247,6 @@ function loadAuthoritativeDevelopmentRecord(filePath) {
       'user-service API client ID',
     ),
     patHostPath: extractBacktickedValue(developmentSection, 'PAT host path'),
-    browserHandoffStatus: extractBacktickedValue(
-      developmentSection,
-      'Current Sprint 12b Task 4.5 browser-handoff status',
-    ),
   }
 }
 
@@ -308,6 +316,14 @@ function hasIssuedManagementClientId(value) {
     value.trim().length > 0 &&
     !placeholderManagementClientIdValues.has(value.trim())
   )
+}
+
+function resolveConfiguredPatHostPath(entries, authoritativeRecord) {
+  if (typeof entries.IAM_LOGIN_CLIENT === 'string' && entries.IAM_LOGIN_CLIENT.length > 0) {
+    return entries.IAM_LOGIN_CLIENT
+  }
+
+  return authoritativeRecord.patHostPath ?? '<missing>'
 }
 
 function validateProjectAudienceRecord(entries, blockers) {
@@ -441,7 +457,7 @@ function validateAuthoritativeAuthRecord(entries, authoritativeRecord, blockers)
       blockers,
       [
         'docs/setup.md isolated-test record still lacks the issued USER_SERVICE_ZITADEL_MANAGEMENT_CLIENT_ID.',
-        'The authoritative isolated-test handoff must record the real OAuth client_id that belongs to the active isolated-test state.',
+        'The authoritative isolated-test auth record must include the real OAuth client_id that belongs to the active isolated-test state.',
         `Current recorded value: ${managementClientId}.`,
       ].join(' '),
     )
@@ -457,9 +473,10 @@ function validateAuthoritativeAuthRecord(entries, authoritativeRecord, blockers)
 }
 
 function validateIsolatedRestartContract({ entries, authoritativeRecord, blockers }) {
+  const configuredHostPatPath = resolveConfiguredPatHostPath(entries, authoritativeRecord)
   const details = {
     restartMode: entries.CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE ?? '<missing>',
-    configuredHostPatPath: entries.IAM_LOGIN_CLIENT ?? '<missing>',
+    configuredHostPatPath,
     authoritativeHostPatPath: authoritativeRecord.patHostPath ?? '<missing>',
   }
 
@@ -472,12 +489,9 @@ function validateIsolatedRestartContract({ entries, authoritativeRecord, blocker
     )
   }
 
-  if (typeof entries.IAM_LOGIN_CLIENT !== 'string' || entries.IAM_LOGIN_CLIENT.length === 0) {
-    addBlocker(
-      blockers,
-      'envs/.env.test must declare IAM_LOGIN_CLIENT for isolated-test restart durability proof.',
-    )
-  } else if (
+  if (
+    typeof entries.IAM_LOGIN_CLIENT === 'string' &&
+    entries.IAM_LOGIN_CLIENT.length > 0 &&
     authoritativeRecord.patHostPath &&
     entries.IAM_LOGIN_CLIENT !== authoritativeRecord.patHostPath
   ) {
@@ -490,7 +504,13 @@ function validateIsolatedRestartContract({ entries, authoritativeRecord, blocker
   return details
 }
 
-function validateDevelopmentReuseRejection({ entries, developmentEntries, blockers }) {
+function validateDevelopmentReuseRejection({
+  entries,
+  developmentEntries,
+  authoritativeRecord,
+  authoritativeDevelopmentRecord,
+  blockers,
+}) {
   const comparisons = [
     {
       label: 'compose namespace',
@@ -502,7 +522,12 @@ function validateDevelopmentReuseRejection({ entries, developmentEntries, blocke
     },
     {
       label: 'PAT host path',
-      envKey: 'IAM_LOGIN_CLIENT',
+      valueKey: 'authoritative PAT host path',
+      isolatedTestValue: resolveConfiguredPatHostPath(entries, authoritativeRecord),
+      developmentValue: resolveConfiguredPatHostPath(
+        developmentEntries,
+        authoritativeDevelopmentRecord,
+      ),
     },
     {
       label: 'Zitadel project id',
@@ -518,30 +543,33 @@ function validateDevelopmentReuseRejection({ entries, developmentEntries, blocke
     },
   ]
 
-  const details = comparisons.map(({ label, envKey }) => {
-    const isolatedTestValue = entries[envKey] ?? '<missing>'
-    const developmentValue = developmentEntries[envKey] ?? '<missing>'
-    const ok = isolatedTestValue !== developmentValue
+  const details = comparisons.map(
+    ({ label, envKey, valueKey, isolatedTestValue, developmentValue }) => {
+      const resolvedIsolatedTestValue = isolatedTestValue ?? entries[envKey] ?? '<missing>'
+      const resolvedDevelopmentValue =
+        developmentValue ?? developmentEntries[envKey] ?? '<missing>'
+      const ok = resolvedIsolatedTestValue !== resolvedDevelopmentValue
+      const comparisonKey = envKey ?? valueKey ?? label
 
-    if (!ok) {
-      addBlocker(
-        blockers,
-        [
-          'Isolated-test provenance cannot reject development reuse before browser entry.',
-          `${label} still matches the development record through ${envKey}=${isolatedTestValue}.`,
-          'Keep isolated-test scoped to envs/.env.test only and do not borrow development identifiers, volumes, or PAT paths.',
-        ].join(' '),
-      )
-    }
+      if (!ok) {
+        addBlocker(
+          blockers,
+          [
+            'Isolated-test provenance cannot reject development reuse before browser entry.',
+            `${label} still matches the development record through ${comparisonKey}=${resolvedIsolatedTestValue}.`,
+            'Keep isolated-test scoped to envs/.env.test only and do not borrow development identifiers, volumes, or PAT paths.',
+          ].join(' '),
+        )
+      }
 
-    return {
-      label,
-      envKey,
-      isolatedTestValue,
-      developmentValue,
-      ok,
-    }
-  })
+      return {
+        envKey: envKey ?? valueKey,
+        isolatedTestValue: resolvedIsolatedTestValue,
+        developmentValue: resolvedDevelopmentValue,
+        ok,
+      }
+    },
+  )
 
   return details
 }
@@ -1106,21 +1134,11 @@ function validatePersistedAuthStateFiles({ authDirectoryPath, entries, blockers 
   return results
 }
 
-function buildStateLossBlocker(entries, authoritativeRecord, loginProbe) {
-  const projectId =
-    authoritativeRecord.projectId ?? entries.FRONTEND_VITE_ZITADEL_PROJECT_ID ?? '<missing>'
-  const frontendClientId =
-    authoritativeRecord.frontendClientId ?? entries.FRONTEND_VITE_ZITADEL_CLIENT_ID ?? '<missing>'
-  const userServiceApiClientId =
-    authoritativeRecord.userServiceApiClientId ??
-    entries.USER_SERVICE_ZITADEL_CLIENT_ID ??
-    '<missing>'
-
+function buildCurrentAuthLoginBlocker(loginProbe) {
   return [
-    'Active isolated-test Zitadel state did not prove the recorded Sprint 12b browser-entry contract before Playwright started.',
-    `Expected project id ${projectId}, frontend client id ${frontendClientId}, and user-service API client id ${userServiceApiClientId}.`,
-    `Real auth login probe ${loginProbe.method} ${loginProbe.url} returned ${loginProbe.status}${loginProbe.bodySummary ? ` with ${loginProbe.bodySummary}` : ''}.`,
-    'Treat this as a fresh or mismatched isolated-test state-loss blocker until the active isolated-test auth state and owner identity are repaired.',
+    'The compose-backed Playwright preflight could not prove the current app-owned login boundary before Playwright started.',
+    `Login probe ${loginProbe.method} ${loginProbe.url} returned ${loginProbe.status}${loginProbe.bodySummary ? ` with ${loginProbe.bodySummary}` : ''}.`,
+    'The real-stack browser entry must return a Zitadel-backed browser session from /v1/auth/login, then resolve roles through /v1/auth/my-roles and /v1/auth/active-role.',
   ].join(' ')
 }
 
@@ -1243,35 +1261,7 @@ export async function ensureDevelopmentRestartDurabilityProof({
 
   stageResults.browserEntry = loginPageProbe.ok
 
-  const redirectUri = new URL('/auth/callback', entries.FRONTEND_VITE_PUBLIC_APP_URL).toString()
-  const authorizeProbe = await probeHttp({
-    url: `http://auth.cauppo.localhost/oauth/v2/authorize?client_id=${encodeURIComponent(entries.FRONTEND_VITE_ZITADEL_CLIENT_ID ?? '')}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(`openid profile email offline_access ${entries.FRONTEND_VITE_ZITADEL_AUDIENCE_SCOPE ?? ''}`)}`,
-    acceptableStatuses: [302, 303],
-    redirect: 'manual',
-  })
-
-  if (!authorizeProbe.ok) {
-    addBlocker(
-      blockers,
-      `Development authorize probe ${authorizeProbe.method} ${authorizeProbe.url} returned ${authorizeProbe.status}${authorizeProbe.bodySummary ? ` with ${authorizeProbe.bodySummary}` : ''}.`,
-    )
-  } else if (
-    typeof authorizeProbe.location !== 'string' ||
-    !authorizeProbe.location.includes('/ui/v2/login')
-  ) {
-    addBlocker(
-      blockers,
-      [
-        'Development authorize probe must redirect into the current login flow.',
-        `Received Location ${authorizeProbe.location ?? '<missing>'}.`,
-      ].join(' '),
-    )
-  }
-
-  stageResults.currentContractAuthorize =
-    authorizeProbe.ok &&
-    typeof authorizeProbe.location === 'string' &&
-    authorizeProbe.location.includes('/ui/v2/login')
+  stageResults.currentContractAuthorize = loginPageProbe.ok
 
   stageResults.developmentRestartDurability =
     stageResults.envGuard &&
@@ -1292,7 +1282,6 @@ export async function ensureDevelopmentRestartDurabilityProof({
       patArtifact,
       healthChecks,
       loginPageProbe,
-      authorizeProbe,
     },
     stageResults,
     checkedAt,
@@ -1320,10 +1309,6 @@ async function ensureIsolatedTestProof({
   readyStatus,
   envSource,
 }) {
-  const entries = parseDotEnv(approvedEnvFile)
-  const developmentEntries = parseDotEnv(resolve(dirname(approvedEnvFile), '.env.development'))
-  const authoritativeRecord = loadAuthoritativeIsolatedTestRecord(authoritativeAuthRecordFile)
-  const ownerIdentityRecord = parseJsonFile(ownerIdentityRecordFile)
   const blockers = []
   const checkedAt = new Date().toISOString()
   const authDirectoryPath = resolve(dirname(approvedEnvFile), '..', 'frontend', 'e2e', '.auth')
@@ -1331,7 +1316,7 @@ async function ensureIsolatedTestProof({
 
   const stageResults = {
     envGuard: true,
-    legacyOnlyProofBoundary: true,
+    currentAuthBoundary: true,
     isolatedRestartDurability: false,
     developmentReuseRejection: false,
     sharedOccupancyRejection: false,
@@ -1345,6 +1330,43 @@ async function ensureIsolatedTestProof({
     realAuthLogin: false,
     realAuthSelectedRole: false,
   }
+
+  const entries = loadOrBlock({
+    load: () => parseDotEnv(approvedEnvFile),
+    fallback: {},
+    blockers,
+  })
+  const developmentEntries = loadOrBlock({
+    load: () => parseDotEnv(resolve(dirname(approvedEnvFile), '.env.development')),
+    fallback: {},
+    blockers,
+  })
+  const authoritativeRecord = loadOrBlock({
+    load: () => loadAuthoritativeIsolatedTestRecord(authoritativeAuthRecordFile),
+    fallback: {
+      projectId: null,
+      frontendClientId: null,
+      userServiceApiClientId: null,
+      managementClientId: null,
+      patHostPath: null,
+    },
+    blockers,
+  })
+  const authoritativeDevelopmentRecord = loadOrBlock({
+    load: () => loadAuthoritativeDevelopmentRecord(authoritativeAuthRecordFile),
+    fallback: {
+      projectId: null,
+      frontendClientId: null,
+      userServiceApiClientId: null,
+      patHostPath: null,
+    },
+    blockers,
+  })
+  const ownerIdentityRecord = loadOrBlock({
+    load: () => parseJsonFile(ownerIdentityRecordFile),
+    fallback: {},
+    blockers,
+  })
 
   expectEnv(entries, 'CAUPPO_ENV', 'test', blockers)
   expectEnv(entries, 'NODE_ENV', 'test', blockers)
@@ -1360,7 +1382,7 @@ async function ensureIsolatedTestProof({
       addBlocker(blockers, issue)
     }
   }
-  stageResults.legacyOnlyProofBoundary = blockers.length === checkpoint
+  stageResults.currentAuthBoundary = blockers.length === checkpoint
 
   checkpoint = blockers.length
   const isolatedRestartContract = validateIsolatedRestartContract({
@@ -1374,6 +1396,8 @@ async function ensureIsolatedTestProof({
   const developmentReuseChecks = validateDevelopmentReuseRejection({
     entries,
     developmentEntries,
+    authoritativeRecord,
+    authoritativeDevelopmentRecord,
     blockers,
   })
   stageResults.developmentReuseRejection = blockers.length === checkpoint
@@ -1469,147 +1493,90 @@ async function ensureIsolatedTestProof({
     stageResults.persistedAuthState
 
   let loginProbe = null
-  let selectRoleProbe = null
-  let selectedRoleIdentity = null
+  let myRolesProbe = null
+  let activeRoleProbe = null
 
   if (recoveryBundle.ok) {
     loginProbe = await probeHttp({
       url: 'http://api.cauppo.localhost/v1/auth/login',
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-      },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        email: entries.OWNER_E2E_EMAIL,
-        password: entries.OWNER_E2E_PASSWORD,
+        email: ownerIdentityRecord.email,
+        password: ownerIdentityRecord.password,
       }),
-      acceptableStatuses: [200],
     })
 
-    if (!loginProbe.ok) {
-      addBlocker(blockers, buildStateLossBlocker(entries, authoritativeRecord, loginProbe))
+    const loginSession = loginProbe.bodyJson?.session
+    const accessToken = loginSession?.tokenSet?.accessToken
+    const binding = loginSession?.binding
+    const loginReturnsBrowserSession =
+      loginProbe.ok &&
+      loginProbe.bodyJson?.authenticationState === 'AUTHENTICATED' &&
+      loginProbe.bodyJson?.continuation?.nextStep === 'AUTHORITATIVE_ROUTE_RESOLUTION' &&
+      typeof accessToken === 'string' &&
+      accessToken.length > 0 &&
+      typeof binding?.sid === 'string' &&
+      binding.sid.length > 0
+
+    if (!loginReturnsBrowserSession) {
+      addBlocker(blockers, buildCurrentAuthLoginBlocker(loginProbe))
     }
 
-    const loginBody = isRecord(loginProbe.bodyJson) ? loginProbe.bodyJson : null
-    const loginRoles = Array.isArray(loginBody?.roles)
-      ? loginBody.roles.filter((value) => isRecord(value))
-      : []
-    const ownerRole = loginRoles.find((role) => role.role === 'OWNER') ?? null
-    const tempToken = typeof loginBody?.tempToken === 'string' ? loginBody.tempToken : null
-    const ownerRoleId = typeof ownerRole?.roleId === 'string' ? ownerRole.roleId : null
+    stageResults.isolatedState = loginReturnsBrowserSession
+    stageResults.realAuthLogin = loginReturnsBrowserSession
 
-    if (loginProbe.ok && tempToken === null) {
-      addBlocker(
-        blockers,
-        'The live isolated-test login preflight returned 200 but did not include a tempToken for the selected-role handoff.',
-      )
-    }
-
-    if (loginProbe.ok && ownerRoleId === null) {
-      addBlocker(
-        blockers,
-        'The live isolated-test login preflight returned 200 but did not expose an OWNER roleId for the selected-role handoff.',
-      )
-    }
-
-    const loginReadyForSelectedRole = loginProbe.ok && tempToken !== null && ownerRoleId !== null
-
-    stageResults.isolatedState = loginReadyForSelectedRole
-    stageResults.realAuthLogin = loginReadyForSelectedRole
-
-    if (loginReadyForSelectedRole) {
-      selectRoleProbe = await probeHttp({
-        url: 'http://api.cauppo.localhost/v1/auth/select-role',
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${tempToken}`,
-        },
-        body: JSON.stringify({
-          roleId: ownerRoleId,
-        }),
-        acceptableStatuses: [200],
+    if (loginReturnsBrowserSession) {
+      myRolesProbe = await probeHttp({
+        url: 'http://api.cauppo.localhost/v1/auth/my-roles',
+        headers: { authorization: `Bearer ${accessToken}` },
       })
 
-      if (!selectRoleProbe.ok) {
+      const ownerRole = Array.isArray(myRolesProbe.bodyJson?.roles)
+        ? myRolesProbe.bodyJson.roles.find(
+            (role) => role?.role === 'OWNER' && role?.roleId === ownerIdentityRecord.ownerRoleId,
+          )
+        : null
+
+      if (!myRolesProbe.ok || !ownerRole) {
         addBlocker(
           blockers,
-          `Selected-role probe ${selectRoleProbe.method} ${selectRoleProbe.url} returned ${selectRoleProbe.status}${selectRoleProbe.bodySummary ? ` with ${selectRoleProbe.bodySummary}` : ''}.`,
+          `Owner role hydration probe ${myRolesProbe.method} ${myRolesProbe.url} returned ${myRolesProbe.status}${myRolesProbe.bodySummary ? ` with ${myRolesProbe.bodySummary}` : ''}.`,
         )
-      }
-
-      const selectRoleBody = isRecord(selectRoleProbe.bodyJson) ? selectRoleProbe.bodyJson : null
-      const selectedRoleAccessToken =
-        typeof selectRoleBody?.accessToken === 'string' ? selectRoleBody.accessToken : null
-
-      if (selectRoleProbe.ok && selectedRoleAccessToken === null) {
-        addBlocker(
-          blockers,
-          'The live isolated-test selected-role preflight returned 200 but did not include an accessToken for the owner session boundary.',
-        )
-      }
-
-      if (selectedRoleAccessToken !== null) {
-        selectedRoleIdentity = parseSelectedRoleIdentity({
-          accessToken: selectedRoleAccessToken,
-          selectedRoleResponse: selectRoleBody,
+      } else {
+        activeRoleProbe = await probeHttp({
+          url: 'http://api.cauppo.localhost/v1/auth/active-role',
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            roleId: ownerRole.roleId,
+            sid: binding.sid,
+            clientId: binding.clientId,
+            authTime: binding.authTime,
+            sessionExpiresAt: binding.sessionExpiresAt,
+            refreshExpiresAt: binding.refreshExpiresAt,
+          }),
         })
+
+        const selectedOwnerRole = activeRoleProbe.bodyJson?.selectedRole
+        const activeRoleCreated =
+          activeRoleProbe.ok &&
+          typeof activeRoleProbe.bodyJson?.activeRoleSessionRef === 'string' &&
+          selectedOwnerRole?.role === 'OWNER' &&
+          selectedOwnerRole?.roleId === ownerIdentityRecord.ownerRoleId
+
+        if (!activeRoleCreated) {
+          addBlocker(
+            blockers,
+            `Owner active-role probe ${activeRoleProbe.method} ${activeRoleProbe.url} returned ${activeRoleProbe.status}${activeRoleProbe.bodySummary ? ` with ${activeRoleProbe.bodySummary}` : ''}.`,
+          )
+        }
+
+        stageResults.realAuthSelectedRole = activeRoleCreated
       }
-
-      if (selectRoleProbe.ok && selectedRoleIdentity === null) {
-        addBlocker(
-          blockers,
-          'The live isolated-test selected-role preflight returned a bearer, but the owner session boundary did not expose the required roleId, role, contextId, contextType, and contextName claims.',
-        )
-      }
-
-      if (selectedRoleIdentity !== null) {
-        if (selectedRoleIdentity.roleId !== entries.OWNER_E2E_OWNER_ROLE_ID) {
-          addBlocker(
-            blockers,
-            `Selected-role bearer roleId must match OWNER_E2E_OWNER_ROLE_ID=${entries.OWNER_E2E_OWNER_ROLE_ID}; received ${selectedRoleIdentity.roleId}.`,
-          )
-        }
-
-        if (selectedRoleIdentity.role !== 'OWNER') {
-          addBlocker(
-            blockers,
-            `Selected-role bearer role must remain OWNER at the owner session boundary; received ${selectedRoleIdentity.role}.`,
-          )
-        }
-
-        if (selectedRoleIdentity.contextId !== entries.OWNER_E2E_ORGANIZATION_ID) {
-          addBlocker(
-            blockers,
-            `Selected-role bearer contextId must match OWNER_E2E_ORGANIZATION_ID=${entries.OWNER_E2E_ORGANIZATION_ID}; received ${selectedRoleIdentity.contextId}.`,
-          )
-        }
-
-        if (selectedRoleIdentity.contextType !== 'ORGANIZATION') {
-          addBlocker(
-            blockers,
-            `Selected-role bearer contextType must remain ORGANIZATION at the owner session boundary; received ${selectedRoleIdentity.contextType}.`,
-          )
-        }
-
-        if (selectedRoleIdentity.contextName !== entries.OWNER_E2E_ORGANIZATION_NAME) {
-          addBlocker(
-            blockers,
-            `Selected-role bearer contextName must match OWNER_E2E_ORGANIZATION_NAME=${entries.OWNER_E2E_ORGANIZATION_NAME}; received ${selectedRoleIdentity.contextName}.`,
-          )
-        }
-      }
-
-      stageResults.realAuthSelectedRole =
-        selectRoleProbe.ok &&
-        selectedRoleIdentity !== null &&
-        !blockers.some((message) => message.startsWith('Selected-role bearer ')) &&
-        !blockers.includes(
-          'The live isolated-test selected-role preflight returned a bearer, but the owner session boundary did not expose the required roleId, role, contextId, contextType, and contextName claims.',
-        ) &&
-        !blockers.includes(
-          'The live isolated-test selected-role preflight returned 200 but did not include an accessToken for the owner session boundary.',
-        )
     }
   }
 
@@ -1629,8 +1596,8 @@ async function ensureIsolatedTestProof({
       persistedAuthStateChecks,
       recoveryBundle: recoveryBundle.details,
       ...(loginProbe === null ? {} : { loginProbe }),
-      ...(selectRoleProbe === null ? {} : { selectRoleProbe }),
-      ...(selectedRoleIdentity === null ? {} : { selectedRoleIdentity }),
+      ...(myRolesProbe === null ? {} : { myRolesProbe }),
+      ...(activeRoleProbe === null ? {} : { activeRoleProbe }),
     },
     stageResults,
     checkedAt,

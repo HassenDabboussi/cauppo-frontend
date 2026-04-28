@@ -13,6 +13,7 @@ import {
 import { RestaurantComparisonTable } from '@/components/owner/restaurant-comparison-table'
 import { RestaurantSummaryGrid } from '@/components/owner/restaurant-summary-grid'
 import {
+  ContentActivationStoppedState,
   ContentEmptyState,
   ContentForbiddenState,
   SectionUnavailableCard,
@@ -35,6 +36,17 @@ export function OwnerOverviewPage() {
   const showOverviewFreshnessWarning =
     analyticsState.overview?.freshness.status === 'stale' ||
     (analyticsState.overview?.freshness.status === 'unavailable' && !showOverviewEmptyState)
+
+  if (analyticsState.isLiveActivationStopped) {
+    return (
+      <ContentActivationStoppedState
+        description='The owner overview depends on the approved lane B analytics reads. This route stops explicitly until the live active-role REST gate is restored after a disablement or rollback.'
+        redirectPath='/owner/restaurants'
+        retryAction={{ label: 'Retry', onClick: analyticsState.handleRefresh }}
+        title='Owner overview paused'
+      />
+    )
+  }
 
   if (analyticsState.isForbidden) {
     return (

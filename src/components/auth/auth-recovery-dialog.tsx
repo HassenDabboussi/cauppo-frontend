@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
+import { createLegacyAuthRouteNotice } from '@/components/auth/auth-helpers'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,7 +31,7 @@ export function AuthRecoveryDialog() {
     dispatch(clearCredentials())
     navigate('/login', {
       replace: true,
-      state: { authNotice: recovery.notice },
+      state: { authRouteNotice: createLegacyAuthRouteNotice(recovery.notice, recovery.title) },
     })
   }
 

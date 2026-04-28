@@ -1,21 +1,108 @@
+import type { FetchBaseQueryMeta } from '@reduxjs/toolkit/query'
+
+import type {
+  AuthFinalResetPasswordRequest,
+  AuthFinalResetPasswordSuccessResponse,
+  AuthFinalResetPasswordValidateSuccessResponse,
+} from '@/contracts/rest/auth.final-boundary.contract'
 import type {
   AuthActiveRoleCreateRequest,
+  AuthActiveRoleReadSuccessResponse,
   AuthActiveRoleRefreshRequest,
   AuthActiveRoleRefreshSuccessResponse,
   AuthActiveRoleSessionSuccessResponse,
+  AuthAppOwnedLoginRequest,
+  AuthAppOwnedLoginSuccessResponse,
+  AuthAppOwnedRegisterRequest,
+  AuthAppOwnedRegisterSuccessResponse,
   AuthForgotPasswordRequest,
   AuthForgotPasswordSuccessResponse,
   AuthMyRolesSuccessResponse,
-  AuthRegisterRequest,
-  AuthRegisterSuccessResponse,
-  AuthResetPasswordRequest,
-  AuthResetPasswordSuccessResponse,
-  AuthResetPasswordValidateSuccessResponse,
 } from '@/contracts/rest/auth.contract'
+import type { ActiveRoleSessionSummary } from '@/types/auth'
 import { baseApi } from '@/services/api/base-api'
+
+const ACTIVE_ROLE_REF_HEADER = 'x-cauppo-active-role'
+const ACTIVE_ROLE_SESSION_VERSION_HEADER = 'x-cauppo-active-role-session-version'
+const ACTIVE_ROLE_CREATED_AT_HEADER = 'x-cauppo-active-role-created-at'
+const ACTIVE_ROLE_IDLE_EXPIRES_AT_HEADER = 'x-cauppo-active-role-idle-expires-at'
+const ACTIVE_ROLE_ABSOLUTE_EXPIRES_AT_HEADER = 'x-cauppo-active-role-absolute-expires-at'
+
+export type ActiveRoleReadEnvelope = {
+  outcome: AuthActiveRoleReadSuccessResponse
+  session: Pick<
+    ActiveRoleSessionSummary,
+    'activeRoleSessionRef' | 'sessionVersion' | 'createdAt' | 'idleExpiresAt' | 'absoluteExpiresAt'
+  > | null
+}
+
+const readNumberHeader = (headers: Headers, headerName: string) => {
+  const rawValue = headers.get(headerName)
+
+  if (!rawValue) {
+    return null
+  }
+
+  const value = Number(rawValue)
+
+  return Number.isFinite(value) ? value : null
+}
+
+export const toActiveRoleReadEnvelope = (
+  outcome: AuthActiveRoleReadSuccessResponse,
+  headers?: Headers,
+): ActiveRoleReadEnvelope => {
+  if (!headers) {
+    return {
+      outcome,
+      session: null,
+    }
+  }
+
+  const activeRoleSessionRef = headers.get(ACTIVE_ROLE_REF_HEADER)
+  const sessionVersion = readNumberHeader(headers, ACTIVE_ROLE_SESSION_VERSION_HEADER)
+  const createdAt = headers.get(ACTIVE_ROLE_CREATED_AT_HEADER)
+  const idleExpiresAt = headers.get(ACTIVE_ROLE_IDLE_EXPIRES_AT_HEADER)
+  const absoluteExpiresAt = headers.get(ACTIVE_ROLE_ABSOLUTE_EXPIRES_AT_HEADER)
+
+  if (
+    !activeRoleSessionRef ||
+    sessionVersion === null ||
+    !createdAt ||
+    !idleExpiresAt ||
+    !absoluteExpiresAt
+  ) {
+    return {
+      outcome,
+      session: null,
+    }
+  }
+
+  return {
+    outcome,
+    session: {
+      activeRoleSessionRef,
+      sessionVersion,
+      createdAt,
+      idleExpiresAt,
+      absoluteExpiresAt,
+    },
+  }
+}
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    login: builder.mutation<
+      AuthAppOwnedLoginSuccessResponse,
+      AuthAppOwnedLoginRequest['body']
+    >({
+      query: (body) => ({
+        url: '/v1/auth/login',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
     forgotPassword: builder.mutation<
       AuthForgotPasswordSuccessResponse,
       AuthForgotPasswordRequest['body']
@@ -26,7 +113,10 @@ export const authApi = baseApi.injectEndpoints({
         body,
       }),
     }),
-    register: builder.mutation<AuthRegisterSuccessResponse, AuthRegisterRequest['body']>({
+    register: builder.mutation<
+      AuthAppOwnedRegisterSuccessResponse,
+      AuthAppOwnedRegisterRequest['body']
+    >({
       query: (body) => ({
         url: '/v1/auth/register',
         method: 'POST',
@@ -49,8 +139,12 @@ export const authApi = baseApi.injectEndpoints({
       query: () => '/v1/auth/my-roles',
       providesTags: ['Auth'],
     }),
-    activeRoleRead: builder.query<AuthActiveRoleSessionSuccessResponse, void>({
+    activeRoleRead: builder.query<ActiveRoleReadEnvelope, void>({
       query: () => '/v1/auth/active-role',
+      transformResponse: (
+        response: AuthActiveRoleReadSuccessResponse,
+        meta: FetchBaseQueryMeta | undefined,
+      ) => toActiveRoleReadEnvelope(response, meta?.response?.headers),
       providesTags: ['Auth'],
     }),
     activeRoleRefresh: builder.mutation<
@@ -72,15 +166,15 @@ export const authApi = baseApi.injectEndpoints({
       invalidatesTags: ['Auth'],
     }),
     resetPasswordValidate: builder.query<
-      AuthResetPasswordValidateSuccessResponse,
-      { userID: string; code: string }
+      AuthFinalResetPasswordValidateSuccessResponse,
+      { token: string }
     >({
-      query: ({ userID, code }) =>
-        `/v1/auth/reset-password/validate?${new URLSearchParams({ userID, code }).toString()}`,
+      query: ({ token }) =>
+        `/v1/auth/reset-password/validate?${new URLSearchParams({ token }).toString()}`,
     }),
     resetPassword: builder.mutation<
-      AuthResetPasswordSuccessResponse,
-      AuthResetPasswordRequest['body']
+      AuthFinalResetPasswordSuccessResponse,
+      AuthFinalResetPasswordRequest['body']
     >({
       query: (body) => ({
         url: '/v1/auth/reset-password',
@@ -98,6 +192,7 @@ export const {
   useActiveRoleRevokeMutation,
   useLazyActiveRoleReadQuery,
   useForgotPasswordMutation,
+  useLoginMutation,
   useLazyMyRolesQuery,
   useMyRolesQuery,
   useRegisterMutation,

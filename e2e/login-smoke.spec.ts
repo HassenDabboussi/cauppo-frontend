@@ -16,7 +16,9 @@ test('login route renders without a bootstrap crash', async ({ page }) => {
 
   await page.goto('/login')
 
-  await expect(page.getByText('Welcome to Cauppo')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await expect(page.getByLabel('Email')).toBeVisible()
+  await expect(page.locator('#login-password')).toBeVisible()
   await expect(page.locator('#login-form')).toBeVisible()
 
   expect(pageErrors).toEqual([])

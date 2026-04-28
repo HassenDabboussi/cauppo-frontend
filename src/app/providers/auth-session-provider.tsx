@@ -1,28 +1,50 @@
-import { Loader2 } from 'lucide-react'
 import {
   type PropsWithChildren,
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
 
 import type { AuthRole } from '@/contracts/rest/auth.contract'
+import {
+  createAccessLostHydrationOutcome,
+  createPostLoginRefreshReevaluationOutcome,
+  createPostLoginRefreshSignInRequiredOutcome,
+  deriveEligibleRoles,
+  isApiError,
+  resolveAuthoritativePostLoginHydrationOutcome,
+  resolvePostAuthResolution,
+  type PostAuthResolution,
+} from '@/components/auth/auth-helpers'
 import { activeRoleRecoveryState } from '@/lib/auth-recovery'
 import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/lib/auth-storage'
-import { useActiveRoleRefreshMutation } from '@/services/api/auth-api'
+import {
+  useLazyActiveRoleReadQuery,
+  type ActiveRoleReadEnvelope,
+  useActiveRoleCreateMutation,
+  useActiveRoleRefreshMutation,
+  useLazyMyRolesQuery,
+} from '@/services/api/auth-api'
 import { refreshPkceTokenSet } from '@/services/auth/zitadel-auth'
 import {
+  clearPostLoginRoutingState,
   type RolePayload,
+  clearRecoveryState,
   clearCredentials,
   markAuthInitialized,
   setActiveRole,
   setAuthenticatedSession,
+  setAvailableRoles,
+  clearActiveRole,
+  setPostLoginHydrationOutcome,
+  setPostLoginRefreshOutcome,
   setRecoveryState,
 } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
-import type { StoredAuthSession } from '@/types/auth'
+import type { AuthEntryState, StoredAuthSession } from '@/types/auth'
 
 type MyRolesHydrationGuardInput = {
   isRestoring: boolean
@@ -43,6 +65,15 @@ type MyRolesErrorGuardInput = {
   token: string | null
 }
 
+type FreshSessionRoleHydrationResetInput = {
+  currentStatus: RoleHydrationStatus
+  hasRecovery: boolean
+  hasSelectedRole: boolean
+  previousSessionKey: string | null
+  rolesLength: number
+  sessionKey: string | null
+}
+
 export const shouldHydrateMyRolesQuery = ({
   isRestoring,
   rolesLength,
@@ -59,21 +90,110 @@ export const shouldClearSessionFromMyRolesError = ({
     isError && shouldHydrateRoles && token && (error?.status === 401 || error?.code === 'HTTP_401'),
   )
 
+export const buildRoleHydrationSessionKey = (input: {
+  accessToken: string | null
+  binding: StoredAuthSession['binding'] | null
+}) => {
+  if (!input.accessToken || !input.binding) {
+    return null
+  }
+
+  return [
+    input.binding.issuer,
+    input.binding.subject,
+    input.binding.sid,
+    input.binding.clientId,
+    input.accessToken,
+  ].join('|')
+}
+
+export const shouldResetRoleHydrationForFreshSession = ({
+  currentStatus,
+  hasRecovery,
+  hasSelectedRole,
+  previousSessionKey,
+  rolesLength,
+  sessionKey,
+}: FreshSessionRoleHydrationResetInput) =>
+  Boolean(
+    sessionKey &&
+      sessionKey !== previousSessionKey &&
+      currentStatus !== 'idle' &&
+      !hasSelectedRole &&
+      !hasRecovery &&
+      rolesLength === 0,
+  )
+
+const toHydrationOutcomeRoles = (
+  outcome: PostAuthResolution['roles'] extends infer _ ? ActiveRoleReadEnvelope['outcome'] : never,
+) => outcome.activeRoles.map((role) => ({
+  roleId: role.roleId,
+  role: role.role,
+  contextId: role.contextId,
+  contextType: role.contextType,
+  contextName: role.contextName,
+}))
+
+export const resolveActiveRoleSummaryFromRead = (input: {
+  previous: StoredAuthSession['activeRole'] | null
+  response: ActiveRoleReadEnvelope
+}) => {
+  if (!input.response.session) {
+    return null
+  }
+
+  const selectedRole =
+    input.response.outcome.outcome === 'DIRECT_LANDING'
+      ? input.response.outcome.selectedRole
+      : input.previous &&
+          input.response.outcome.activeRoles.some(
+            (role) => role.roleId === input.previous?.selectedRole.roleId,
+          )
+        ? input.previous.selectedRole
+        : null
+
+  if (!selectedRole) {
+    return null
+  }
+
+  return {
+    activeRoleSessionRef: input.response.session.activeRoleSessionRef,
+    sessionVersion:
+      input.response.session.sessionVersion ?? input.previous?.sessionVersion ?? 1,
+    selectedRole,
+    createdAt: input.response.session.createdAt ?? input.previous?.createdAt ?? new Date().toISOString(),
+    idleExpiresAt:
+      input.response.session.idleExpiresAt ??
+      input.previous?.idleExpiresAt ??
+      new Date().toISOString(),
+    absoluteExpiresAt:
+      input.response.session.absoluteExpiresAt ??
+      input.previous?.absoluteExpiresAt ??
+      new Date().toISOString(),
+  }
+}
+
 type AuthSessionContextValue = {
   tokenSet: StoredAuthSession['tokenSet'] | null
   binding: StoredAuthSession['binding'] | null
   roles: RolePayload[]
   activeRole: StoredAuthSession['activeRole'] | null
+  authEntry: AuthEntryState
   recovery: ReturnType<typeof activeRoleRecoveryState> | null
   accessToken: string | null
   idToken: string | null
   userName: string | null
+  isAuthEntryPending: boolean
   isInitialized: boolean
   isAuthenticated: boolean
   isRoleReady: boolean
   primaryRoleLabel: string
+  postAuthResolution: PostAuthResolution
+  clearRecoveryNotice: () => void
   hasRole: (role: AuthRole) => boolean
 }
+
+type RoleHydrationStatus = 'idle' | 'loading' | 'resolved'
 
 const AuthSessionContext = createContext<AuthSessionContextValue | null>(null)
 
@@ -84,11 +204,20 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   const roles = useAppSelector((state) => state.auth.roles)
   const activeRole = useAppSelector((state) => state.auth.activeRole)
   const user = useAppSelector((state) => state.auth.user)
+  const authEntry = useAppSelector((state) => state.auth.entry)
   const recovery = useAppSelector((state) => state.auth.recovery)
+  const routing = useAppSelector((state) => state.auth.routing)
   const isInitialized = useAppSelector((state) => state.auth.isInitialized)
+  const [loadRoles] = useLazyMyRolesQuery()
+  const [loadActiveRole] = useLazyActiveRoleReadQuery()
+  const [createActiveRole] = useActiveRoleCreateMutation()
   const [refreshActiveRole] = useActiveRoleRefreshMutation()
   const [isRestoring, setIsRestoring] = useState(false)
+  const [roleHydrationStatus, setRoleHydrationStatus] = useState<RoleHydrationStatus>('idle')
+  const [roleResolutionFailure, setRoleResolutionFailure] = useState<'access-lost' | null>(null)
   const hasMountedRef = useRef(false)
+  const autoEstablishedRoleIdRef = useRef<string | null>(null)
+  const lastRoleHydrationSessionKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (hasMountedRef.current) {
@@ -124,13 +253,20 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
             activeRole: storedSession.activeRole,
           }),
         )
+        dispatch(
+          setPostLoginRefreshOutcome({
+            outcome: createPostLoginRefreshReevaluationOutcome(),
+          }),
+        )
 
         if (!storedSession.activeRole) {
           return
         }
 
         try {
-          const refreshResult = await refreshActiveRole({
+          setRoleHydrationStatus('loading')
+
+          const refreshOutcome = await refreshActiveRole({
             sid: result.binding.sid,
             clientId: result.binding.clientId,
             authTime: result.binding.authTime,
@@ -138,31 +274,65 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
             refreshExpiresAt: result.binding.refreshExpiresAt,
           }).unwrap()
 
-          const refreshedActiveRole = {
-            ...storedSession.activeRole,
-            activeRoleSessionRef: refreshResult.activeRoleSessionRef,
-          }
-
           dispatch(
-            setActiveRole({
-              activeRole: refreshedActiveRole,
+            setPostLoginRefreshOutcome({
+              outcome: refreshOutcome,
             }),
           )
+
+          if (refreshOutcome.outcome === 'SIGN_IN_REQUIRED') {
+            clearAuthSession()
+            dispatch(clearCredentials())
+            dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
+            setRoleHydrationStatus('resolved')
+            return
+          }
+
+          const refreshedActiveRole = await loadActiveRole(undefined, false).unwrap()
+
+          if (!isActive) {
+            return
+          }
+
+          dispatch(setAvailableRoles({ roles: toHydrationOutcomeRoles(refreshedActiveRole.outcome) }))
+          dispatch(
+            setPostLoginHydrationOutcome({
+              outcome: refreshedActiveRole.outcome,
+            }),
+          )
+
+          const restoredActiveRole = resolveActiveRoleSummaryFromRead({
+            previous: storedSession.activeRole,
+            response: refreshedActiveRole,
+          })
+
+          if (restoredActiveRole) {
+            dispatch(
+              setActiveRole({
+                activeRole: restoredActiveRole,
+              }),
+            )
+          } else {
+            dispatch(clearActiveRole())
+          }
+          setRoleHydrationStatus('resolved')
+          setRoleResolutionFailure(null)
         } catch {
           if (!isActive) {
             return
           }
 
+          clearAuthSession()
+          dispatch(clearCredentials())
           dispatch(
-            setAuthenticatedSession({
-              tokenSet: result.tokenSet,
-              binding: result.binding,
-              roles: storedSession.roles,
-              user: storedSession.user,
-              activeRole: null,
+            setPostLoginRefreshOutcome({
+              outcome: createPostLoginRefreshSignInRequiredOutcome(
+                'ACTIVE_ROLE_REFRESH_REJECTED',
+              ),
             }),
           )
           dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
+          setRoleHydrationStatus('resolved')
         }
       })
       .catch(() => {
@@ -172,6 +342,12 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
         clearAuthSession()
         dispatch(clearCredentials())
+        dispatch(
+          setPostLoginRefreshOutcome({
+            outcome: createPostLoginRefreshSignInRequiredOutcome('SESSION_EXPIRED'),
+          }),
+        )
+        dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
       })
       .finally(() => {
         if (isActive) {
@@ -182,7 +358,199 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
     return () => {
       isActive = false
     }
-  }, [dispatch, refreshActiveRole])
+  }, [dispatch, loadActiveRole, refreshActiveRole])
+
+  useEffect(() => {
+    if (!tokenSet || !binding) {
+      lastRoleHydrationSessionKeyRef.current = null
+      autoEstablishedRoleIdRef.current = null
+      setRoleHydrationStatus('idle')
+      setRoleResolutionFailure(null)
+      dispatch(clearPostLoginRoutingState())
+      return
+    }
+
+    const sessionKey = buildRoleHydrationSessionKey({
+      accessToken: tokenSet.accessToken,
+      binding,
+    })
+
+    if (
+      shouldResetRoleHydrationForFreshSession({
+        currentStatus: roleHydrationStatus,
+        hasRecovery: Boolean(recovery),
+        hasSelectedRole: Boolean(activeRole),
+        previousSessionKey: lastRoleHydrationSessionKeyRef.current,
+        rolesLength: roles.length,
+        sessionKey,
+      })
+    ) {
+      setRoleHydrationStatus('idle')
+      setRoleResolutionFailure(null)
+    }
+
+    lastRoleHydrationSessionKeyRef.current = sessionKey
+
+    if (activeRole) {
+      autoEstablishedRoleIdRef.current = activeRole.selectedRole.roleId
+      setRoleHydrationStatus('resolved')
+      setRoleResolutionFailure(null)
+      return
+    }
+
+    if (roles.length > 0 || recovery) {
+      setRoleHydrationStatus('resolved')
+    }
+  }, [activeRole, binding, dispatch, recovery, roleHydrationStatus, roles.length, tokenSet])
+
+  useEffect(() => {
+    const shouldHydrateRoles =
+      shouldHydrateMyRolesQuery({
+        isRestoring,
+        rolesLength: roles.length,
+        token: tokenSet?.accessToken ?? null,
+      }) &&
+      !activeRole &&
+      !recovery &&
+      !roleResolutionFailure &&
+      roleHydrationStatus === 'idle'
+
+    if (!shouldHydrateRoles) {
+      return
+    }
+
+    let isActive = true
+
+    setRoleHydrationStatus('loading')
+
+    void loadRoles(undefined, false)
+      .unwrap()
+      .then((response) => {
+        if (!isActive) {
+          return
+        }
+
+        dispatch(setAvailableRoles({ roles: deriveEligibleRoles(response) }))
+        dispatch(
+          setPostLoginHydrationOutcome({
+            outcome: resolveAuthoritativePostLoginHydrationOutcome(response),
+          }),
+        )
+        setRoleHydrationStatus('resolved')
+        setRoleResolutionFailure(null)
+      })
+      .catch((error) => {
+        if (!isActive) {
+          return
+        }
+
+        setRoleHydrationStatus('resolved')
+
+        if (
+          shouldClearSessionFromMyRolesError({
+            error: isApiError(error)
+              ? { code: error.code, message: error.message, status: Number(error.status) }
+              : null,
+            isError: true,
+            shouldHydrateRoles,
+            token: tokenSet?.accessToken ?? null,
+          })
+        ) {
+          clearAuthSession()
+          dispatch(clearCredentials())
+          dispatch(
+            setPostLoginRefreshOutcome({
+              outcome: createPostLoginRefreshSignInRequiredOutcome('SESSION_EXPIRED'),
+            }),
+          )
+          dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
+          return
+        }
+
+        setRoleResolutionFailure('access-lost')
+        dispatch(setAvailableRoles({ roles: [] }))
+        dispatch(
+          setPostLoginHydrationOutcome({
+            outcome: createAccessLostHydrationOutcome('ROLE_ASSIGNMENTS_CHANGED'),
+          }),
+        )
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [
+    activeRole,
+    dispatch,
+    isRestoring,
+    loadRoles,
+    recovery,
+    roleResolutionFailure,
+    roles.length,
+    tokenSet?.accessToken,
+  ])
+
+  useEffect(() => {
+    if (!binding || !tokenSet?.accessToken || activeRole || roles.length !== 1 || recovery) {
+      return
+    }
+
+    const [singleRole] = roles
+
+    if (!singleRole || autoEstablishedRoleIdRef.current === singleRole.roleId) {
+      return
+    }
+
+    let isActive = true
+
+    autoEstablishedRoleIdRef.current = singleRole.roleId
+
+    void createActiveRole({
+      roleId: singleRole.roleId,
+      sid: binding.sid,
+      clientId: binding.clientId,
+      authTime: binding.authTime,
+      sessionExpiresAt: binding.sessionExpiresAt,
+      refreshExpiresAt: binding.refreshExpiresAt,
+    })
+      .unwrap()
+      .then((response) => {
+        if (!isActive) {
+          return
+        }
+
+        dispatch(setActiveRole({ activeRole: response }))
+        setRoleResolutionFailure(null)
+      })
+      .catch((error) => {
+        if (!isActive) {
+          return
+        }
+
+        if (isApiError(error) && Number(error.status) === 401) {
+          clearAuthSession()
+          dispatch(clearCredentials())
+          dispatch(
+            setPostLoginRefreshOutcome({
+              outcome: createPostLoginRefreshSignInRequiredOutcome('SESSION_EXPIRED'),
+            }),
+          )
+          dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
+          return
+        }
+
+        setRoleResolutionFailure('access-lost')
+        dispatch(
+          setPostLoginHydrationOutcome({
+            outcome: createAccessLostHydrationOutcome('ROLE_ASSIGNMENTS_CHANGED'),
+          }),
+        )
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [activeRole, binding, createActiveRole, dispatch, recovery, roles, tokenSet?.accessToken])
 
   useEffect(() => {
     if (!tokenSet || !binding) {
@@ -203,18 +571,35 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
     activeRole?.selectedRole.role.toUpperCase() === role.toUpperCase()
   const primaryRoleLabel =
     activeRole?.selectedRole.contextName ?? activeRole?.selectedRole.role ?? 'Guest Session'
+  const isAuthenticated = Boolean(tokenSet && binding)
+  const postAuthResolution = useMemo(
+    () =>
+      resolvePostAuthResolution({
+        isAuthenticated,
+        isRestoring,
+        isHydratingRoles: roleHydrationStatus === 'loading',
+        activeRole: activeRole?.selectedRole ?? null,
+        roles,
+        recovery,
+        accessLost: roleResolutionFailure === 'access-lost',
+        hydrationOutcome: routing.hydration,
+        refreshOutcome: routing.refresh,
+      }),
+    [
+      activeRole,
+      isAuthenticated,
+      isRestoring,
+      recovery,
+      roleHydrationStatus,
+      roleResolutionFailure,
+      roles,
+      routing.hydration,
+      routing.refresh,
+    ],
+  )
 
   if (isRestoring) {
-    return (
-      <output
-        aria-label='Restoring your session, please wait.'
-        aria-live='polite'
-        className='flex min-h-screen flex-col items-center justify-center gap-4 bg-background'
-      >
-        <span className='text-2xl font-bold text-primary'>Cauppo</span>
-        <Loader2 className='h-8 w-8 animate-spin text-primary' />
-      </output>
-    )
+    return <div aria-hidden='true' className='min-h-screen bg-background' />
   }
 
   return (
@@ -224,14 +609,22 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
         binding,
         roles,
         activeRole,
+        authEntry,
         recovery,
         accessToken: tokenSet?.accessToken ?? null,
         idToken: tokenSet?.idToken ?? null,
         userName: user?.name ?? null,
-        isAuthenticated: Boolean(tokenSet && binding),
+        isAuthEntryPending:
+          authEntry.status === 'submitting' || authEntry.status === 'continuing',
+        isAuthenticated,
         isInitialized,
         isRoleReady: Boolean(tokenSet && binding && activeRole),
         primaryRoleLabel,
+        postAuthResolution,
+        clearRecoveryNotice: () => {
+          dispatch(clearRecoveryState())
+          dispatch(clearPostLoginRoutingState())
+        },
         hasRole,
       }}
     >

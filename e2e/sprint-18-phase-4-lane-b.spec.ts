@@ -65,20 +65,20 @@ test('Sprint 18 Phase 4 lane B TS proof: owner feedback reads carry the frontend
   assertNoOwnerRuntimeFailures(collectors, { trackUnauthorizedResponses: true })
 })
 
-test('Sprint 18 Phase 4 lane B TS proof: compose-backed proof results keep the legacy-only coexistence boundary and non-authorizing policy explicit', async () => {
+test('Sprint 18 Phase 4 lane B TS proof: compose-backed proof results keep the current active-role boundary explicit', async () => {
   const proofPolicy = readSprint18ComposeProofPolicy()
 
-  expect(process.env.CAUPPO_PLAYWRIGHT_LIVE_RUNTIME).toBe('legacy-only')
+  expect(process.env.CAUPPO_PLAYWRIGHT_LIVE_RUNTIME).toBe('app-owned-active-role')
   expect(proofPolicy).toMatchObject({
-    liveRuntime: 'legacy-only',
-    rolloutActivation: 'deferred',
-    legacyRetirement: 'deferred',
+    liveRuntime: 'app-owned-active-role',
+    rolloutActivation: 'active',
+    legacyRetirement: 'complete',
   })
   expect(proofPolicy.assertions).toEqual(
     expect.arrayContaining([
-      'The live runtime remains legacy-only after Sprint 18 compose-backed proof closes.',
-      'Proof success is implementation evidence only and does not authorize Phase 5 rollout activation.',
-      'Phase 6 legacy-auth retirement remains deferred even when lane evidence passes.',
+      'The live runtime uses app-owned login with user-service active-role authority.',
+      'Protected requests carry the Zitadel bearer token plus X-Cauppo-Active-Role.',
+      'Retired temp-token select-role and callback bootstrap paths must stay unused.',
     ]),
   )
 })

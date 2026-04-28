@@ -13,8 +13,10 @@ const currentDir = dirname(currentFile)
 const frontendRoot = resolve(currentDir, '..', '..')
 const repoRoot = resolve(frontendRoot, '..')
 const runPlaywrightScript = resolve(frontendRoot, 'e2e', 'run-playwright.mjs')
+const approvedEnvFile = resolve(repoRoot, 'envs', '.env.test')
 const composeProofPath = resolve(repoRoot, 'tmp-compose-e2e-sequencing-proof.json')
 const commandTimeoutMs = 30_000
+const restartDurabilityMismatch = 'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=legacy-only'
 
 function readComposeProof() {
   if (!existsSync(composeProofPath)) {
@@ -30,6 +32,10 @@ function readComposeProof() {
 
 function writeRunnerProbe(stubDir: string, captureFile: string) {
   const probePath = resolve(stubDir, 'run-playwright-probe.mjs')
+  const patchedEnvText = readFileSync(approvedEnvFile, 'utf8').replace(
+    'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=preserve-only',
+    restartDurabilityMismatch,
+  )
 
   writeFileSync(
     probePath,
@@ -41,9 +47,38 @@ function writeRunnerProbe(stubDir: string, captureFile: string) {
       '',
       'const captureFile = process.env.CAUPPO_E2E_CAPTURE_FILE',
       'const runnerPath = process.env.CAUPPO_RUN_PLAYWRIGHT_SCRIPT',
+      'const approvedEnvFile = process.env.CAUPPO_APPROVED_ENV_FILE',
+      'const patchedEnvText = process.env.CAUPPO_PATCHED_ENV_TEXT',
       '',
       'if (!captureFile || !runnerPath) {',
       "  throw new Error('Probe missing required capture or runner env variables.')",
+      '}',
+      '',
+      'const originalExistsSync = fs.existsSync.bind(fs)',
+      'const originalReadFileSync = fs.readFileSync.bind(fs)',
+      '',
+      'if (approvedEnvFile && patchedEnvText) {',
+      '  fs.existsSync = (filePath) => {',
+      '    if (typeof filePath === "string" && filePath === approvedEnvFile) {',
+      '      return true',
+      '    }',
+      '',
+      '    return originalExistsSync(filePath)',
+      '  }',
+      '',
+      '  fs.readFileSync = (filePath, options) => {',
+      '    if (typeof filePath === "string" && filePath === approvedEnvFile) {',
+      '      const encoding = typeof options === "string" ? options : options?.encoding',
+      '',
+      '      if (encoding === "utf8" || encoding === "utf-8") {',
+      '        return patchedEnvText',
+      '      }',
+      '',
+      '      return Buffer.from(patchedEnvText)',
+      '    }',
+      '',
+      '    return originalReadFileSync(filePath, options)',
+      '  }',
       '}',
       '',
       'childProcess.spawnSync = (command, args, options = {}) => {',
@@ -64,7 +99,7 @@ function writeRunnerProbe(stubDir: string, captureFile: string) {
     ].join('\n'),
   )
 
-  return probePath
+  return { patchedEnvText, probePath }
 }
 
 function formatFailure(result: ReturnType<typeof spawnSync>, captureFile: string) {
@@ -93,20 +128,22 @@ function formatFailure(result: ReturnType<typeof spawnSync>, captureFile: string
 
 describe('compose-backed Playwright sequencing', () => {
   it(
-    'fails closed before the Playwright handoff when the isolated-test auth record is incomplete',
+    'fails closed before the Playwright handoff when the isolated-test restart durability contract is incomplete',
     () => {
       const stubDir = mkdtempSync(resolve(tmpdir(), 'cauppo-compose-e2e-sequencing-'))
       const captureFile = resolve(stubDir, 'playwright-handoff.txt')
 
       try {
-        const probePath = writeRunnerProbe(stubDir, captureFile)
+        const { patchedEnvText, probePath } = writeRunnerProbe(stubDir, captureFile)
 
         const result = spawnSync(process.execPath, [probePath], {
           cwd: frontendRoot,
           encoding: 'utf8',
           env: {
             ...process.env,
+            CAUPPO_APPROVED_ENV_FILE: approvedEnvFile,
             CAUPPO_E2E_CAPTURE_FILE: captureFile,
+            CAUPPO_PATCHED_ENV_TEXT: patchedEnvText,
             CAUPPO_RUN_PLAYWRIGHT_SCRIPT: runPlaywrightScript,
           },
           timeout: commandTimeoutMs,
@@ -130,7 +167,7 @@ describe('compose-backed Playwright sequencing', () => {
         expect(
           result.status,
           [
-            'Compose-backed browser verification must stop before the Playwright handoff while the isolated-test auth record is still incomplete.',
+            'Compose-backed browser verification must stop before the Playwright handoff while the isolated-test restart durability contract is still incomplete.',
             formatFailure(result, captureFile),
           ].join('\n\n'),
         ).toBe(1)
@@ -143,10 +180,10 @@ describe('compose-backed Playwright sequencing', () => {
         ).toBe(false)
         expect(handoff).toBeNull()
         expect(composeProof?.status).toBe('blocked')
-        expect(composeProof?.stages?.authRecord).toBe(false)
-        expect(composeProof?.stages?.realAuthLogin).toBe(false)
+        expect(composeProof?.stages?.isolatedRestartDurability).toBe(false)
+        expect(composeProof?.stages?.authRecord).toBe(true)
         expect(formatFailure(result, captureFile)).toContain(
-          'Approved isolated-test auth record is incomplete.',
+          'envs/.env.test must declare CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=preserve-only; received legacy-only.',
         )
       } finally {
         rmSync(stubDir, { force: true, recursive: true })

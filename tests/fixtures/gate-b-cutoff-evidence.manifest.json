@@ -1,0 +1,16 @@
+{
+  "kind": "cauppo-gate-b-evidence-slice",
+  "serviceKey": "frontend",
+  "surfaceKeys": [
+    "GET /v1/auth/active-role",
+    "POST /v1/auth/active-role/refresh",
+    "DELETE /v1/auth/active-role",
+    "POST /v1/feedback",
+    "PATCH /v1/manager/feedback/{feedbackId}/read",
+    "GET /v1/owner/feedback"
+  ],
+  "notes": [
+    "Frontend evidence covers the active-role REST carriers that remain in scope for Gate B packaging.",
+    "This slice does not grant cutover authority; it only declares the carrier inventory that must be backed by explicit point-in-time zero-mismatch / zero-legacy evidence plus tests."
+  ]
+}

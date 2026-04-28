@@ -1,25 +1,25 @@
 import {
   CONTRACT_NOTES,
   activeRoleWebSocketFailurePolicies,
-  activeRoleWebSocketProofOnlyProtocol,
+  activeRoleWebSocketHeartbeatRevalidationContract,
   activeRoleWebSocketProtocol,
   activeRoleWebSocketReconnectQueryKeys,
   analyticsManagerLiveWebSocketAudience,
+  analyticsManagerLiveWebSocketHandshakeContract,
   analyticsManagerLiveWebSocketPath,
   notificationRealtimeWebSocketApprovedRoles,
   notificationRealtimeWebSocketAudience,
   notificationRealtimeWebSocketHandshakeContract,
   notificationRealtimeWebSocketPath,
 } from '@/contracts/ws/active-role-handshake.contract'
-import { resolveActiveRoleWebSocketProofGate } from '@/lib/active-role-websocket-proof'
 import {
   buildActiveRoleWebSocketHandshake,
   buildNotificationRealtimeWebSocketHandshake,
 } from '@/services/ws/active-role-handshake'
 import { describe, expect, it } from 'vitest'
 
-describe('CDC Consumer Contract - Frontend manager live websocket active-role carrier', () => {
-  it('builds the manager-live handshake on the canonical analytics path and keeps auth values out of the URL', () => {
+describe('CDC Consumer Contract - Frontend active-role-only websocket handshake carrier', () => {
+  it('defines the analytics manager live handshake as active-role-only with only the shared carrier protocols', () => {
     const handshake = buildActiveRoleWebSocketHandshake({
       wsUrl: `wss://api.cauppo.app${analyticsManagerLiveWebSocketPath}`,
       accessToken: 'header.payload.signature',
@@ -28,17 +28,27 @@ describe('CDC Consumer Contract - Frontend manager live websocket active-role ca
 
     const url = new URL(handshake.url)
 
+    expect(analyticsManagerLiveWebSocketHandshakeContract).toMatchObject({
+      path: analyticsManagerLiveWebSocketPath,
+      audience: analyticsManagerLiveWebSocketAudience,
+      runtime: 'active-role-only',
+      approvedRoles: ['MANAGER'],
+      ownerExcluded: true,
+      queryBearerAllowed: false,
+      queryActiveRoleAllowed: false,
+      heartbeatRevalidation: activeRoleWebSocketHeartbeatRevalidationContract,
+    })
     expect(url.pathname).toBe(analyticsManagerLiveWebSocketPath)
     expect(handshake.protocols[0]).toBe(activeRoleWebSocketProtocol)
-    expect(handshake.protocols[3]).toBe(activeRoleWebSocketProofOnlyProtocol)
     expect(handshake.protocols[1]).toMatch(/^cauppo\.bearer\.[A-Za-z0-9_-]+$/)
     expect(handshake.protocols[2]).toBe('cauppo.active-role.active-role-session-ref-123')
+    expect(handshake.protocols).toHaveLength(3)
     expect(url.searchParams.has('token')).toBe(false)
     expect(url.searchParams.has('accessToken')).toBe(false)
     expect(url.searchParams.has('activeRoleSessionRef')).toBe(false)
   })
 
-  it('uses query params only for manager-live reconnect cursors and preserves the analytics route', () => {
+  it('uses query params only for reconnect cursors and preserves the analytics route', () => {
     const handshake = buildActiveRoleWebSocketHandshake({
       wsUrl: `wss://api.cauppo.app${analyticsManagerLiveWebSocketPath}`,
       accessToken: 'header.payload.signature',
@@ -64,7 +74,7 @@ describe('CDC Consumer Contract - Frontend manager live websocket active-role ca
     ])
   })
 
-  it('requires both bearer and active-role state before a proof-only handshake can be attempted', () => {
+  it('requires both bearer and active-role state before a handshake can be attempted', () => {
     expect(() =>
       buildActiveRoleWebSocketHandshake({
         wsUrl: `wss://api.cauppo.app${analyticsManagerLiveWebSocketPath}`,
@@ -82,75 +92,70 @@ describe('CDC Consumer Contract - Frontend manager live websocket active-role ca
     ).toThrow(/both bearer and active role state/i)
   })
 
-  it('keeps manager-live proof gating explicit for MANAGER-only admission and preserved OWNER exclusion', () => {
+  it('fails closed when manager analytics live would otherwise normalize a whitespace-polluted bearer carrier token', () => {
     expect(
-      resolveActiveRoleWebSocketProofGate({
-        audience: analyticsManagerLiveWebSocketAudience,
-        proofLaneEnabled: true,
-        accessToken: 'header.payload.signature',
-        activeRoleSessionRef: 'active-role-session-ref-manager',
-        role: 'MANAGER',
+      buildActiveRoleWebSocketHandshake({
+        wsUrl: `wss://api.cauppo.app${analyticsManagerLiveWebSocketPath}`,
+        accessToken: ' header.payload.signature ',
+        activeRoleSessionRef: 'active-role-session-ref-123',
       }),
-    ).toEqual({
-      allowed: true,
-      audience: analyticsManagerLiveWebSocketAudience,
-    })
-
-    expect(
-      resolveActiveRoleWebSocketProofGate({
-        audience: analyticsManagerLiveWebSocketAudience,
-        proofLaneEnabled: true,
-        accessToken: 'header.payload.signature',
-        activeRoleSessionRef: 'active-role-session-ref-owner',
-        role: 'OWNER',
-      }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: false,
       audience: analyticsManagerLiveWebSocketAudience,
-      failureCode: 'WEBSOCKET_OWNER_REALTIME_FORBIDDEN',
-      reconnectPolicy: 'stop-until-proof-lane-enabled',
+      failureCode: 'WEBSOCKET_AUTH_MISMATCH',
+      reconnectPolicy: 'refresh-active-role',
       retryable: false,
+      contract: analyticsManagerLiveWebSocketHandshakeContract,
     })
   })
 
-  it('keeps mismatch and no-live-activation reconnect policy explicit for manager live', () => {
+  it('keeps the live analytics handshake scoped to manager-only admission and preserves owner exclusion', () => {
+    expect(analyticsManagerLiveWebSocketHandshakeContract.approvedRoles).toEqual(['MANAGER'])
+    expect(analyticsManagerLiveWebSocketHandshakeContract.ownerExcluded).toBe(true)
+  })
+
+  it('keeps mismatch and heartbeat-revalidation outcomes explicit for active-role-only handshakes', () => {
     expect(activeRoleWebSocketFailurePolicies.WEBSOCKET_AUTH_MISMATCH).toEqual({
       reconnectPolicy: 'refresh-active-role',
       retryable: false,
     })
-    expect(activeRoleWebSocketFailurePolicies.WEBSOCKET_PROOF_LANE_DISABLED).toEqual({
-      reconnectPolicy: 'stop-until-proof-lane-enabled',
+    expect(activeRoleWebSocketFailurePolicies.WEBSOCKET_SESSION_REVOKED).toEqual({
+      reconnectPolicy: 'reselect-role',
       retryable: false,
     })
-    expect(CONTRACT_NOTES).toMatch(/legacy-only/i)
+    expect(activeRoleWebSocketFailurePolicies.WEBSOCKET_OWNER_REALTIME_FORBIDDEN).toEqual({
+      reconnectPolicy: 'reselect-role',
+      retryable: false,
+    })
+    expect(activeRoleWebSocketHeartbeatRevalidationContract).toEqual({
+      required: true,
+      trigger: 'heartbeat',
+      failureCode: 'WEBSOCKET_SESSION_REVOKED',
+      reconnectPolicy: 'reselect-role',
+    })
+    expect(CONTRACT_NOTES).toMatch(/active-role-only/i)
     expect(CONTRACT_NOTES).toMatch(/manager live analytics consumes that shared carrier/i)
-    expect(CONTRACT_NOTES).toMatch(/OWNER analytics remains REST-only/i)
+    expect(CONTRACT_NOTES).toMatch(/owner realtime expansion remains out of scope/i)
+    expect(CONTRACT_NOTES).toMatch(/heartbeat-time revalidation remains mandatory/i)
     expect(CONTRACT_NOTES).toMatch(/query-param JWT carryover/i)
   })
 
-  it('builds notification proof-lane handshakes on the canonical /v1/ws carrier without widening audiences or leaking auth into query params', () => {
+  it('defines notification /v1/ws as a manager or staff-only active-role-only handshake without widening audiences or leaking auth into query params', () => {
     expect(notificationRealtimeWebSocketHandshakeContract).toMatchObject({
       path: notificationRealtimeWebSocketPath,
       audience: notificationRealtimeWebSocketAudience,
-      runtime: 'legacy-only',
-      lane: 'proof-only',
+      runtime: 'active-role-only',
       ownerExcluded: true,
       queryBearerAllowed: false,
       queryActiveRoleAllowed: false,
-      approvedRoles: ['CUSTOMER', 'WAITER', 'CHEF', 'CASHIER', 'MANAGER'],
+      approvedRoles: ['WAITER', 'CHEF', 'CASHIER', 'MANAGER'],
+      heartbeatRevalidation: activeRoleWebSocketHeartbeatRevalidationContract,
     })
 
-    expect(notificationRealtimeWebSocketApprovedRoles).toEqual([
-      'CUSTOMER',
-      'WAITER',
-      'CHEF',
-      'CASHIER',
-      'MANAGER',
-    ])
+    expect(notificationRealtimeWebSocketApprovedRoles).toEqual(['WAITER', 'CHEF', 'CASHIER', 'MANAGER'])
 
     const handshakeResult = buildNotificationRealtimeWebSocketHandshake({
       wsUrl: 'wss://api.cauppo.app/not-the-live-path?token=legacy&activeRoleSessionRef=legacy',
-      proofLaneEnabled: true,
       accessToken: 'header.payload.signature',
       activeRoleSessionRef: 'active-role-session-ref-notification',
       role: 'WAITER',
@@ -163,7 +168,7 @@ describe('CDC Consumer Contract - Frontend manager live websocket active-role ca
     expect(handshakeResult.allowed).toBe(true)
 
     if (!handshakeResult.allowed) {
-      throw new Error('Expected notification proof-lane handshake to be allowed.')
+      throw new Error('Expected notification handshake to be allowed.')
     }
 
     const url = new URL(handshakeResult.handshake.url)
@@ -172,7 +177,7 @@ describe('CDC Consumer Contract - Frontend manager live websocket active-role ca
     expect(handshakeResult.audience).toBe(notificationRealtimeWebSocketAudience)
     expect(handshakeResult.contract).toBe(notificationRealtimeWebSocketHandshakeContract)
     expect(handshakeResult.handshake.protocols[0]).toBe(activeRoleWebSocketProtocol)
-    expect(handshakeResult.handshake.protocols[3]).toBe(activeRoleWebSocketProofOnlyProtocol)
+    expect(handshakeResult.handshake.protocols).toHaveLength(3)
     expect(url.searchParams.get(activeRoleWebSocketReconnectQueryKeys.lastEventAt)).toBe(
       '2026-04-22T12:00:00Z',
     )
@@ -184,36 +189,40 @@ describe('CDC Consumer Contract - Frontend manager live websocket active-role ca
     expect(url.searchParams.has('activeRoleSessionRef')).toBe(false)
   })
 
-  it('keeps notification proof gating restricted to the approved realtime audiences and excludes OWNER', () => {
-    for (const role of notificationRealtimeWebSocketApprovedRoles) {
-      expect(
-        resolveActiveRoleWebSocketProofGate({
-          audience: notificationRealtimeWebSocketAudience,
-          proofLaneEnabled: true,
-          accessToken: 'header.payload.signature',
-          activeRoleSessionRef: `active-role-session-ref-${role.toLowerCase()}`,
-          role,
-        }),
-      ).toEqual({
-        allowed: true,
-        audience: notificationRealtimeWebSocketAudience,
-      })
-    }
+  it('keeps notification active-role-only scope restricted to approved manager and staff audiences only', () => {
+    expect(notificationRealtimeWebSocketApprovedRoles).not.toContain('CUSTOMER')
+    expect(notificationRealtimeWebSocketApprovedRoles).not.toContain('OWNER')
 
     expect(
-      resolveActiveRoleWebSocketProofGate({
-        audience: notificationRealtimeWebSocketAudience,
-        proofLaneEnabled: true,
+      buildNotificationRealtimeWebSocketHandshake({
+        wsUrl: 'wss://api.cauppo.app/v1/ws',
         accessToken: 'header.payload.signature',
-        activeRoleSessionRef: 'active-role-session-ref-owner',
-        role: 'OWNER',
+        activeRoleSessionRef: 'active-role-session-ref-customer',
+        role: 'CUSTOMER',
       }),
-    ).toEqual({
+    ).toMatchObject({
       allowed: false,
       audience: notificationRealtimeWebSocketAudience,
-      failureCode: 'WEBSOCKET_OWNER_REALTIME_FORBIDDEN',
-      reconnectPolicy: 'stop-until-proof-lane-enabled',
+      failureCode: 'WEBSOCKET_AUTH_MISMATCH',
+      contract: notificationRealtimeWebSocketHandshakeContract,
+    })
+  })
+
+  it('fails closed when notification /v1/ws would otherwise emit a malformed active-role carrier token for an approved staff audience', () => {
+    expect(
+      buildNotificationRealtimeWebSocketHandshake({
+        wsUrl: 'wss://api.cauppo.app/v1/ws',
+        accessToken: 'header.payload.signature',
+        activeRoleSessionRef: 'active-role-session-ref waiter',
+        role: 'WAITER',
+      }),
+    ).toMatchObject({
+      allowed: false,
+      audience: notificationRealtimeWebSocketAudience,
+      failureCode: 'WEBSOCKET_AUTH_MISMATCH',
+      reconnectPolicy: 'refresh-active-role',
       retryable: false,
+      contract: notificationRealtimeWebSocketHandshakeContract,
     })
   })
 })

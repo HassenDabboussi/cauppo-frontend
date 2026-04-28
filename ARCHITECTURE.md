@@ -1,20 +1,29 @@
 # Frontend ARCHITECTURE.md
-Version: 0.1.6
-Date: 2026-04-18
+Version: 0.1.11
+Date: 2026-04-26
 Language: TypeScript
 Framework: React 19.2.4 + Vite
 
 ## 1. Service Responsibility
 frontend owns the installable Cauppo PWA for customers, staff, managers, and owners, including routing, client-side state, API integration, and realtime subscriptions. It does not own backend data or authentication issuance, and it must consume the contracts exposed by the backend services without introducing a new authority layer. Its main job is presenting role-specific experiences with resilient mobile-first behavior.
 
-### Runtime Status (2026-04-04)
+### Runtime Status (2026-04-25)
 - The live application ships the routed shell with auth pages, customer table flow, manager overview, and the accepted Sprint 10 owner workspace route family registered in `src/routes/app-router.tsx`: `/owner`, `/owner/analytics`, `/owner/restaurants`, `/owner/managers`, `/owner/feedback`, and `/owner/profile`.
 - Owner UI is no longer limited to the overview shell. The repo includes the owner layout, sidebar, route pages, and supporting owner components for analytics, restaurants, manager roster and pending invitations, feedback review, and organization profile maintenance. Restaurant detail sub-routes under `/owner/restaurants/:id/*` remain intentionally out of Sprint 10 scope and are not wired.
 - RTK Query base wiring is live for auth, table, analytics, owner, and owner-feedback adapters. Owner-side user-service-backed organization, restaurant, manager, and invitation flows plus owner feedback reads are wired in the frontend.
-- The owner auth readiness path is no longer blocked on Task 7: the OWNER bearer returned after `select-role` and `refresh` is accepted by the owner-dashboard path in Playwright through Traefik, and the frontend type-check is clean.
-- Plan C Phase 2 is architecture-only: the approved target contract moves selected business role out of the bearer and into a user-service-owned active-role session, but PKCE-first rollout and downstream migration remain blocked until that contract is explicitly approved and sprint-planned.
+- The owner auth readiness path is no longer blocked: owner routes accept the final PKCE bearer plus active-role session model through Traefik, and the frontend type-check remains clean.
+- Sprint 22 finalizes the normal email/password auth model: the Cauppo `/login` page calls `user-service`, `user-service` completes Zitadel Session API plus OIDC auth-request finalization behind the scenes, and the frontend hydrates from the returned Zitadel token set and binding. Selected business role still lives in a user-service-owned active-role session, migrated REST routes are `active-role-only`, and legacy selected-role bearer authority plus proof-only websocket lanes are retired from normal human runtime.
 - Sprint 12b Task 1.6 recorded repo-root parity for the frontend entry surface: `development` and `isolated-test` now share the same full compose proof inventory, but frontend auth readiness still starts only after the selected environment's manual auth record is complete.
 - Remaining owner-side gaps are limited to the Sprint 10 Task 6 subscription and transfer surfaces and reopened backend contract gates such as durable resend or expiry visibility for pending invitations.
+
+### Sprint 22 Final Auth Boundary
+- Cauppo-owned `/login`, `/register`, `/forgot-password`, `/reset-password`, and `/role-picker` are the final browser-entry and browser-state routes for auth. Hosted Zitadel pages may appear only as delegated continuation surfaces and must not be the first-step credential UX for core email/password flows.
+- The frontend remains a consumer only: Zitadel is still the identity authority, and `user-service` remains the active-role authority. The frontend must not infer or synthesize role authority locally.
+- Successful self-registration ends with a redirect to `/login` after the Cauppo projection guarantees an active default `CUSTOMER` role. The frontend must not auto-land a newly registered user in `/scanner`.
+- Successful email/password login hydrates the frontend from the `/v1/auth/login` `session` payload and must not call `beginPkceLogin` or redirect to a hosted Zitadel password screen.
+- Successful login still resolves routing from the authoritative active-role set: one active role skips `/role-picker`, a single-role `CUSTOMER` lands on `/scanner`, and only users with two or more active roles see `/role-picker`.
+- Forgot-password initiation, `GET /v1/auth/reset-password/validate`, and reset completion remain Zitadel-backed and are proven in local environments through Mailpit interception only.
+- Sprint 22 frontend cleanup must remove all remaining hosted-login-first assumptions, complement-token dependencies, temp-token expectations, selected-role-in-bearer assumptions, and proof-only websocket auth carriers.
 
 ## 2. Technology Stack
 | Component | Library/Version | Purpose |
@@ -114,32 +123,34 @@ No service-owned relational tables are defined for frontend in docs/data-diction
 ### Auth Environment Scope
 - Official Zitadel documentation is the governing authority for protocol behavior, token semantics, issuer rules, and password-recovery expectations. `docs/setup.md` and `docs/zitadel-auth-integration.md` are Cauppo implementation notes that describe the approved manual per-environment console setup and the current environment-local reset workflow.
 - Repo-root Compose proves stack health for `development` or `isolated-test`, but frontend auth is not ready until the operator has completed the manual Zitadel console setup for that same environment.
-- Sprint 12a Task 4.5 confirmed the current stripped-model isolated-test runtime is fail-closed when the expected environment-local Zitadel user is missing: the frontend can reach the healthy login surface, but `/v1/auth/login` returns the upstream `INTERNAL_ERROR` and the UI has no supported session bootstrap path around it.
-- Frontend runtime auth traffic must follow the Cauppo service boundary: `/v1/auth/login`, `/v1/auth/select-role`, `/v1/auth/refresh`, and `/v1/auth/logout` are consumed from user-service, while `VITE_AUTH_BASE_URL` points at the Zitadel-managed browser-facing OIDC/OAuth2 surface. The canonical post-login role-selection page route is `/role-picker`; `/select-role` is legacy doc wording only.
+- Sprint 12a Task 4.5 confirmed the current stripped-model isolated-test runtime is fail-closed when the expected environment-local Zitadel user is missing: the frontend can reach the healthy login entry surface, but `user-service` cannot mint the Zitadel-backed session and the UI has no supported session bootstrap path around it.
+- Frontend runtime auth traffic must follow the final split boundary: normal email/password browser identity is returned by `user-service` after Zitadel custom-login finalization, delegated provider continuations may use the Zitadel-managed OIDC/OAuth2 surface at `VITE_AUTH_BASE_URL`, and Cauppo role/session traffic uses user-service active-role create/read/refresh/revoke plus supporting role/session discovery surfaces. The canonical post-login role-selection page route is `/role-picker`; `/select-role` is legacy doc wording only.
 - Repo-root direct-compose parity does not allow cross-environment auth reuse. When Task 2 switches from `development` to `isolated-test`, the frontend must consume the isolated-test auth record on the same shared graph instead of carrying forward development values.
 - The frontend consumes environment-scoped auth values only: the public auth base URL, issuer host, project ID, OIDC client ID, and concrete audience scope or value for the active environment. These values are recorded from manual console setup for that environment's current state and are not shared constants across `development`, `test`, `staging`, and `production`.
 - Backend-only runtime inputs such as `IAM_LOGIN_CLIENT`, client secrets, PAT file paths, or complement-token wiring artifacts do not participate in frontend startup authority.
-- Selected-role runtime ownership lives upstream: the legacy complement-token path remains migration-only, and the approved target contract moves role authority to a user-service-owned active-role session. The frontend is only the holder of a Zitadel token set plus an opaque active-role reference; it is never the authority for role context.
+- Role runtime ownership lives upstream: the frontend is only the holder of a Zitadel token set plus an opaque active-role reference; it is never the authority for role context. Legacy selected-role bearer authority and complement-token browser wiring are retired from normal human runtime.
 - Compose-backed browser entry must also fail closed on persisted frontend auth drift. Treat the isolated-test owner handoff as one fail-closed record across `envs/.env.test` `OWNER_E2E_*`, `user-service/tests/fixtures/test-owner-bootstrap.json`, and the live isolated-test Zitadel plus projection state. Any owner storage state under `frontend/e2e/.auth/` is reusable cache only when it still matches that same record exactly; stale persisted owner email, owner subject metadata, or OWNER role-context data are explicit blockers and must not be auto-repaired or silently reused.
-- If login fails before legacy `tempToken` issuance, or if the approved active-role session cannot be established, the frontend must remain signed out or return to explicit role selection. It may surface the upstream failure state, but it must not synthesize a role-picker session, local selected-role claims, local active-role state, or an alternate bearer.
+- If `/v1/auth/login`, delegated PKCE continuation, token refresh, or active-role session establishment fails, the frontend must remain signed out or return to explicit role selection. It may surface the upstream failure state, but it must not synthesize a role-picker session, local selected-role claims, local active-role state, or an alternate bearer.
 - If an environment is rebuilt or restored, the frontend must wait for that environment's auth values to be re-recorded before auth flows are considered valid. Backup is not a frontend-owned startup path.
-- The current development caveat remains upstream and `PARTIAL` rather than management-auth fail-closed. Development management-auth is validated, but frontend auth-dependent sign-off still stops before post-login role-picker verification until development-only browser identities and any required complement-token wiring are ready. Do not use isolated-test identities, PATs, project IDs, audience values, or recovery artifacts as a workaround.
-- This isolation rule does not change the approved split. The live legacy path may still expose selected-role claims in the bearer as migration-baseline data, but the approved target keeps selected business-role authority in `user-service`-owned active-role state above Zitadel identity.
+- The current development caveat remains upstream and `PARTIAL` rather than management-auth fail-closed. Development management-auth is validated, but frontend auth-dependent sign-off still stops before post-login role-picker verification until development-only browser identities are ready. Do not use isolated-test identities, PATs, project IDs, audience values, or recovery artifacts as a workaround.
+- This isolation rule does not change the live contract. Any surviving selected-role claims in older fixtures or docs are migration-baseline artifacts only and must not be treated as runtime authority; selected business-role authority lives in `user-service`-owned active-role state above Zitadel identity.
 
-### Phase 2 Auth Contract Assumptions
+### Final Active-Role Runtime Contract
 
-Planning note: `docs/api-contracts.md`, `docs/SRS.md`, `docs/shared-ui-canvas.md`, and `docs/zitadel-auth-integration.md` now treat legacy temp-token plus selected-role bearer behavior as migration-baseline only. `project_management/SYSTEM_ARCHITECTURE.md` Section 2.3.1 remains authoritative for the approved frontend boundary.
+`project_management/SYSTEM_ARCHITECTURE.md` Section 2.3.1 is authoritative for the live frontend boundary after Sprint 19 Task 8.
 
-1. PKCE-first rollout is blocked until the active-role contract is approved and Phase 3 planning opens. This file records the target browser behavior only.
-2. After cutover, the frontend authenticates with Zitadel via Authorization Code + PKCE and treats the Zitadel access token as identity proof only.
+1. The live runtime is `active-role-only`. Zitadel browser identity is live, and legacy temp-token plus selected-role bearer behavior is migration history only.
+2. The frontend obtains normal email/password identity from the `user-service` custom-login response and treats the Zitadel access token as identity proof only. Frontend-started Authorization Code + PKCE is reserved for delegated/provider continuations and compatible refresh behavior, not for a second password prompt after Cauppo login succeeds.
 3. After role selection, the frontend stores an opaque `activeRoleSessionRef` separately from the Zitadel token set. The reference may be persisted only as opaque data; the frontend must not decode, derive, or locally enrich role authority from it.
-4. Every protected REST call and WebSocket handshake on migrated routes must send both `Authorization: Bearer <zitadel-access-token>` and `X-Cauppo-Active-Role: <activeRoleSessionRef>`.
-5. Public browser requests must not emit `X-Cauppo-Zitadel-Sid` or `X-Cauppo-Client-Id`. `sid` and `clientId` stay in the active-role create or refresh request body only when user-service is creating or rotating the bound session.
-6. The frontend may cache a display-only active-role summary returned by user-service, but route guards and API authorization must depend on user-service-owned session validity, not on locally cached role labels.
-7. On successful PKCE token refresh, the frontend must call the active-role refresh surface before continuing protected navigation. If token refresh or active-role refresh fails, the frontend must clear both artifacts and return to sign-in or role selection.
-8. On logout or explicit role switch, the frontend must call the active-role revoke surface, clear the local `activeRoleSessionRef`, and then clear the Zitadel token set. Silent retention of role context across logout is forbidden.
-9. During dual-mode migration, the frontend treats a valid `activeRoleSessionRef` as authoritative. Legacy selected-role bearer claims remain migration-only compatibility data and must not be re-promoted to the final frontend authority model.
-10. No frontend code path may synthesize local fallback role claims when `X-Cauppo-Active-Role` is missing or stale. The only supported fallback is explicit sign-out or re-entry into user-service role selection.
+4. Every protected REST call on migrated routes must send both `Authorization: Bearer <zitadel-access-token>` and `X-Cauppo-Active-Role: <activeRoleSessionRef>`.
+5. Every migrated WebSocket handshake must use the shared browser-compatible carrier: the bearer token and the opaque `activeRoleSessionRef` travel through `Sec-WebSocket-Protocol`, not query parameters, proof-only subprotocols, or custom browser headers.
+6. Public browser requests must not emit `X-Cauppo-Zitadel-Sid`, `X-Cauppo-Client-Id`, or any `X-Cauppo-Actor-*` headers. `sid` and `clientId` stay inside user-service-owned create or refresh binding flows only.
+7. The frontend may cache a display-only active-role summary returned by user-service, but route guards and API authorization must depend on user-service-owned session validity, not on locally cached role labels.
+8. On successful Zitadel token refresh, the frontend must call the active-role refresh surface before continuing protected navigation. If token refresh or active-role refresh fails, the frontend must clear both artifacts and return to sign-in or role selection.
+9. On logout or explicit role switch, the frontend must call the active-role revoke surface, clear the local `activeRoleSessionRef`, and then clear the Zitadel token set. Silent retention of role context across logout is forbidden.
+10. OWNER remains excluded from realtime admission. Analytics live WebSocket is `MANAGER`-only, and notification `/v1/ws` admits `WAITER`, `CHEF`, `CASHIER`, and `MANAGER` only.
+11. No frontend code path may synthesize local fallback role claims when the active-role carrier is missing or stale. The only supported fallback is explicit sign-out or re-entry into user-service role selection.
+12. Registration success is a browser redirect to `/login`, not an automatic protected-route landing. Post-login landing remains authoritative and separate from registration completion.
 
 ## 9. Coding Standards
 - Components and types use PascalCase; hooks, helpers, and variables use camelCase; route or utility files use kebab-case where practical.
@@ -170,6 +181,8 @@ Frontend verification rules:
 | Business rule (e.g., role guards, offline queue ordering) | BDD-TDD | Client-side behavior has precise pass/fail outcomes |
 | Cross-service API change | CONTRACT-CDC | Backend contracts directly impact frontend adapters and tests |
 | UI page or component | IMPLEMENT-FIRST | Visual verification is primary for frontend changes |
+
+Sprint 22 auth-closure rule: the package uses `IMPLEMENT-FIRST` for auth pages, `BDD-TDD` for registration or login or recovery behavior, `NO-TEST` for pure DevOps image or compose work, and `CONTRACT-CDC` for the final frontend <-> user-service auth contract plus the retirement of legacy auth carriers.
 
 ## 11. Infrastructure
 | Requirement | Value |

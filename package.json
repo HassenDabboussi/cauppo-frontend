@@ -16,6 +16,8 @@
     "test:e2e:phase-3-auth": "node ./e2e/run-phase-3-auth.mjs host-run",
     "test:e2e:phase-3-auth:host-run": "node ./e2e/run-phase-3-auth.mjs host-run",
     "test:e2e:phase-3-auth:compose-backed": "node ./e2e/run-phase-3-auth.mjs compose-backed",
+    "test:e2e:final-auth": "node ./e2e/run-final-auth-certification.mjs host-run",
+    "test:e2e:final-auth:compose-backed": "node ./e2e/run-final-auth-certification.mjs compose-backed",
     "lint": "bunx @biomejs/biome lint .",
     "format": "bunx @biomejs/biome format --write .",
     "type-check": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"

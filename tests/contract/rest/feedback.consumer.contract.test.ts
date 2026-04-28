@@ -15,7 +15,7 @@ import {
 } from '@/contracts/rest/feedback.contract'
 import { baseApi } from '@/services/api/base-api'
 import { feedbackApi } from '@/services/api/feedback-api'
-import { type AuthState, authReducer } from '@/store/auth-slice'
+import { createInitialAuthEntryState, type AuthState, authReducer } from '@/store/auth-slice'
 
 const selectedRole = {
   roleId: 'role-owner',
@@ -58,6 +58,7 @@ const baseAuthState: AuthState = {
     email: 'owner@cauppo.test',
     username: 'owner_user',
   },
+  entry: createInitialAuthEntryState(),
   recovery: null,
   isInitialized: true,
 }
@@ -279,7 +280,7 @@ describe('CDC Consumer Contract - Feedback REST', () => {
       timestamp: expect.any(String),
       path: '/v1/manager/feedback',
     })
-    expect(CONTRACT_NOTES).toMatch(/legacy-only/i)
+    expect(CONTRACT_NOTES).toMatch(/active-role-only/i)
     expect(CONTRACT_NOTES).toMatch(/projection-based/i)
     expect(CONTRACT_NOTES).toMatch(/manager moderation remains the sole mutation surface/i)
     expect(CONTRACT_NOTES).toMatch(/owner feedback access remains read-only and aggregate-first/i)

@@ -167,6 +167,7 @@ export function OwnerRestaurantsPage() {
   const hasDeleteConfirmationMismatch =
     deleteConfirmationName.trim().length > 0 && !isDeleteConfirmationMatched
   const isDeleteSubmitting = deleteRestaurantState.isLoading || isDeleteResolvingFinalState
+  const showEmptyState = !restaurantsQuery.isLoading && restaurants.length === 0
 
   const clearSheetState = () => {
     setSheetLoadErrorMessage(null)
@@ -414,10 +415,34 @@ export function OwnerRestaurantsPage() {
     }
 
     try {
-      const response = await updateRestaurant({
-        restaurantId: selectedRestaurantSummary.id,
-        body: values,
-      }).unwrap()
+      let activeRestaurantId = selectedRestaurantDetail?.id ?? selectedRestaurantSummary.id
+      let response: OwnerRestaurantUpdateResponse
+
+      try {
+        response = await updateRestaurant({
+          restaurantId: activeRestaurantId,
+          body: values,
+        }).unwrap()
+      } catch (error) {
+        if (!(isApiError(error) && error.status === 404)) {
+          throw error
+        }
+
+        const refetchedDetail = await fetchRestaurantDetail(activeRestaurantId, false).unwrap()
+
+        activeRestaurantId = refetchedDetail.id
+        setSelectedRestaurantSummary((current) =>
+          current?.id === selectedRestaurantSummary.id
+            ? mapOwnerRestaurantDetailToSummary(refetchedDetail, current)
+            : current,
+        )
+        setSelectedRestaurantDetail(refetchedDetail)
+
+        response = await updateRestaurant({
+          restaurantId: activeRestaurantId,
+          body: values,
+        }).unwrap()
+      }
 
       let detail = selectedRestaurantDetail
       const responseWarning = isDetailedRestaurantResponse(response)
@@ -427,7 +452,7 @@ export function OwnerRestaurantsPage() {
       if (isDetailedRestaurantResponse(response)) {
         detail = response
       } else {
-        detail = await fetchRestaurantDetail(selectedRestaurantSummary.id, false).unwrap()
+        detail = await fetchRestaurantDetail(activeRestaurantId, false).unwrap()
       }
 
       setSelectedRestaurantDetail(detail)
@@ -570,10 +595,12 @@ export function OwnerRestaurantsPage() {
           </p>
         </div>
 
-        <Button disabled={isRestricted} onClick={openCreateSheet} type='button'>
-          <Plus className='h-4 w-4' />
-          Create Restaurant
-        </Button>
+        {showEmptyState ? null : (
+          <Button disabled={isRestricted} onClick={openCreateSheet} type='button'>
+            <Plus className='h-4 w-4' />
+            Create Restaurant
+          </Button>
+        )}
       </div>
 
       {notice ? (
@@ -629,7 +656,7 @@ export function OwnerRestaurantsPage() {
           </div>
         </CardHeader>
         <CardContent className='space-y-5'>
-          {!restaurantsQuery.isLoading && restaurants.length === 0 ? (
+          {showEmptyState ? (
             <ContentEmptyState
               action={
                 isRestricted ? undefined : { label: 'Create Restaurant', onClick: openCreateSheet }

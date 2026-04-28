@@ -10,7 +10,11 @@ const currentFile = fileURLToPath(import.meta.url)
 const currentDir = dirname(currentFile)
 const frontendRoot = resolve(currentDir, '..', '..')
 const repoRoot = resolve(frontendRoot, '..')
+const approvedEnvFilePath = resolve(repoRoot, 'envs', '.env.test')
+const approvedEnvText = fs.readFileSync(approvedEnvFilePath, 'utf8')
 const harnessModuleUrl = pathToFileURL(resolve(frontendRoot, 'e2e', 'test-env.js')).href
+const restartDurabilityError =
+  'Approved frontend test env must declare CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=preserve-only, received legacy-only'
 const trackedEnvKeys = [
   'CAUPPO_ENV',
   'NODE_ENV',
@@ -59,7 +63,7 @@ function parseDotEnv(envFilePath: string) {
 }
 
 function loadApprovedEntries() {
-  return parseDotEnv(resolve(repoRoot, 'envs', '.env.test'))
+  return parseDotEnv(approvedEnvFilePath)
 }
 
 const isolatedTestEntries = loadApprovedEntries()
@@ -90,6 +94,34 @@ function seedHarnessProcessEnv(entries: Record<string, string>) {
   process.env.PLAYWRIGHT_BASE_URL = entries.FRONTEND_VITE_PUBLIC_APP_URL
 }
 
+async function withPatchedApprovedEnv(
+  transform: (envText: string) => string,
+  callback: () => Promise<void>,
+) {
+  const originalReadFileSync = fs.readFileSync
+  const patchedEnvText = transform(approvedEnvText)
+
+  fs.readFileSync = ((filePath, options) => {
+    if (typeof filePath === 'string' && resolve(filePath) === approvedEnvFilePath) {
+      const encoding = typeof options === 'string' ? options : options?.encoding
+
+      if (encoding === 'utf8' || encoding === 'utf-8') {
+        return patchedEnvText
+      }
+
+      return Buffer.from(patchedEnvText)
+    }
+
+    return originalReadFileSync(filePath as never, options as never)
+  }) as unknown as typeof fs.readFileSync
+
+  try {
+    await callback()
+  } finally {
+    fs.readFileSync = originalReadFileSync
+  }
+}
+
 async function importHarness(cacheKey: string) {
   return import(`${harnessModuleUrl}?case=${cacheKey}`)
 }
@@ -99,15 +131,24 @@ afterEach(() => {
 })
 
 describe('playwright harness env isolation', () => {
-  it('fails closed when envs/.env.test still carries an incomplete isolated-test auth record', async () => {
+  it('fails closed when envs/.env.test breaks the isolated-test restart durability contract', async () => {
     seedHarnessProcessEnv(isolatedTestEntries)
 
-    await expect(importHarness('isolated-test-incomplete-auth-record')).rejects.toThrow(
-      'Approved isolated-test auth record is incomplete.',
+    await withPatchedApprovedEnv(
+      (envText) =>
+        envText.replace(
+          'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=preserve-only',
+          'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=legacy-only',
+        ),
+      async () => {
+        await expect(importHarness('isolated-test-incomplete-auth-record')).rejects.toThrow(
+          restartDurabilityError,
+        )
+      },
     )
   })
 
-  it('keeps the incomplete isolated-test auth record blocker visible before stale inherited auth ids are evaluated', async () => {
+  it('keeps the isolated-test restart durability blocker visible before stale inherited auth ids are evaluated', async () => {
     seedHarnessProcessEnv(isolatedTestEntries)
     process.env.FRONTEND_VITE_ZITADEL_CLIENT_ID = '367994085170020360'
     process.env.FRONTEND_VITE_ZITADEL_PROJECT_ID = '367994085170020361'
@@ -115,17 +156,35 @@ describe('playwright harness env isolation', () => {
     process.env.FRONTEND_VITE_ZITADEL_AUDIENCE_SCOPE =
       'urn:zitadel:iam:org:project:id:367994085170020361:aud'
 
-    await expect(importHarness('isolated-test-rejects-stale-auth-ids')).rejects.toThrow(
-      'Approved isolated-test auth record is incomplete.',
+    await withPatchedApprovedEnv(
+      (envText) =>
+        envText.replace(
+          'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=preserve-only',
+          'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=legacy-only',
+        ),
+      async () => {
+        await expect(importHarness('isolated-test-rejects-stale-auth-ids')).rejects.toThrow(
+          restartDurabilityError,
+        )
+      },
     )
   })
 
-  it('keeps the incomplete isolated-test auth record blocker visible before unsafe provenance is evaluated', async () => {
+  it('keeps the isolated-test restart durability blocker visible before unsafe provenance is evaluated', async () => {
     seedHarnessProcessEnv(isolatedTestEntries)
     process.env.CAUPPO_ENV_PROVENANCE = 'unsafe-host'
 
-    await expect(importHarness('isolated-test-rejects-unsafe')).rejects.toThrow(
-      'Approved isolated-test auth record is incomplete.',
+    await withPatchedApprovedEnv(
+      (envText) =>
+        envText.replace(
+          'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=preserve-only',
+          'CAUPPO_ISOLATED_TEST_ZITADEL_STATE_MODE=legacy-only',
+        ),
+      async () => {
+        await expect(importHarness('isolated-test-rejects-unsafe')).rejects.toThrow(
+          restartDurabilityError,
+        )
+      },
     )
   })
 })

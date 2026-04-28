@@ -1,13 +1,13 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { createSignedOutLoginNotice } from '@/components/auth/auth-helpers'
 import { clearAuthSession } from '@/lib/auth-storage'
 import { useActiveRoleRevokeMutation } from '@/services/api/auth-api'
-import { beginPkceLogout } from '@/services/auth/zitadel-auth'
+import { baseApi } from '@/services/api/base-api'
 import { clearCredentials } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
-
-const SIGNED_OUT_NOTICE = 'You have been signed out safely.'
+import type { AuthRouteNotice } from '@/types/auth'
 
 export function useLogout() {
   const dispatch = useAppDispatch()
@@ -15,10 +15,11 @@ export function useLogout() {
   const activeRoleSessionRef = useAppSelector(
     (state) => state.auth.activeRole?.activeRoleSessionRef,
   )
-  const idToken = useAppSelector((state) => state.auth.tokenSet?.idToken ?? null)
   const [revokeActiveRole, { isLoading }] = useActiveRoleRevokeMutation()
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (options?: { notice?: AuthRouteNotice }) => {
+    const loginNotice = options?.notice ?? createSignedOutLoginNotice()
+
     try {
       if (activeRoleSessionRef) {
         await revokeActiveRole().unwrap()
@@ -26,26 +27,16 @@ export function useLogout() {
     } catch {
       // Best-effort remote revocation should never block local sign-out.
     } finally {
+      dispatch(baseApi.util.resetApiState())
       dispatch(clearCredentials())
       clearAuthSession()
 
-      try {
-        const startedPkceLogout = await beginPkceLogout({ idToken })
-
-        if (!startedPkceLogout) {
-          navigate('/login', {
-            replace: true,
-            state: { authNotice: SIGNED_OUT_NOTICE },
-          })
-        }
-      } catch {
-        navigate('/login', {
-          replace: true,
-          state: { authNotice: SIGNED_OUT_NOTICE },
-        })
-      }
+      navigate('/login', {
+        replace: true,
+        state: { authRouteNotice: loginNotice },
+      })
     }
-  }, [activeRoleSessionRef, dispatch, idToken, navigate, revokeActiveRole])
+  }, [activeRoleSessionRef, dispatch, navigate, revokeActiveRole])
 
   return {
     isLoggingOut: isLoading,

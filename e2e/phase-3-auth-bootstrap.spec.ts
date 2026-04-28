@@ -2,9 +2,8 @@ import { expect, test } from '@playwright/test'
 
 import { assertNoOwnerRuntimeFailures, attachOwnerRuntimeCollectors } from './owner-auth'
 import {
-  beginPkceLogin,
   collectMainFramePathnames,
-  completeZitadelOwnerLogin,
+  beginAppOwnedLogin,
   decodeJwtPayload,
   readStoredAuthSession,
   selectOwnerRole,
@@ -14,14 +13,22 @@ import {
 } from './phase-3-auth-proof'
 import { ownerSuiteIdentity } from './test-env.js'
 
-test('Phase 3 real-stack proof: PKCE callback, id_token-only sid capture, active-role bootstrap, and protected-route entry succeed through Traefik', async ({
+test('Phase 3 real-stack proof: app-owned login, id_token-only sid capture, active-role bootstrap, and protected-route entry succeed through Traefik', async ({
   page,
 }) => {
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
   const visitedPathnames = collectMainFramePathnames(page)
+  const loginRequestPromise = waitForApiRequest(page, 'POST', /\/v1\/auth\/login$/)
 
-  await beginPkceLogin(page)
-  await completeZitadelOwnerLogin(page)
+  await beginAppOwnedLogin(page, {
+    email: ownerSuiteIdentity.email,
+    password: ownerSuiteIdentity.password,
+  })
+
+  const loginRequest = await loginRequestPromise
+  const loginRequestBody = loginRequest.postDataJSON() as { email: string; password: string }
+
+  expect(loginRequestBody.email).toBe(ownerSuiteIdentity.email)
 
   const settledBootstrap = await waitForSettledOwnerBootstrap(page)
   const preSelectionSession = settledBootstrap.session
@@ -31,7 +38,7 @@ test('Phase 3 real-stack proof: PKCE callback, id_token-only sid capture, active
   expect(preSelectionSession.binding.sid).toBeTruthy()
   expect(idTokenClaims.sid).toBe(preSelectionSession.binding.sid)
   expect(accessTokenClaims.sid).toBeUndefined()
-  expect(visitedPathnames.has('/auth/callback')).toBe(true)
+  expect(visitedPathnames.has('/auth/callback')).toBe(false)
 
   let expectedActiveRoleSessionRef: string
 

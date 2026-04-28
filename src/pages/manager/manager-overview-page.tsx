@@ -7,6 +7,9 @@ import { OrdersByHourChart } from '@/components/manager/charts/orders-by-hour-ch
 import { RevenueByCategoryChart } from '@/components/manager/charts/revenue-by-category-chart'
 import { RevenueTrendChart } from '@/components/manager/charts/revenue-trend-chart'
 import {
+  ContentActivationStoppedState,
+} from '@/components/state/read-state'
+import {
   formatCurrency,
   formatDashboardDate,
   getFreshnessBadgeClass,
@@ -27,6 +30,7 @@ import type {
   AnalyticsFreshness,
   AnalyticsPeriod,
 } from '@/contracts/rest/manager-analytics.contract'
+import { resolveActiveRoleProtectedRestGateFailure } from '@/lib/active-role-protected-rest'
 import { useGetManagerOverviewQuery, useGetManagerStatsQuery } from '@/services/api/analytics-api'
 
 type DashboardPeriod = Exclude<AnalyticsPeriod, 'year'>
@@ -140,6 +144,8 @@ export function ManagerOverviewPage() {
 
   const overview = overviewQuery.data
   const stats = statsQuery.data
+  const overviewLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(overviewQuery.error)
+  const statsLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(statsQuery.error)
   const isOverviewLoading = overviewQuery.isLoading && !overview
   const isStatsLoading = statsQuery.isLoading && !stats
   const isRefreshing = overviewQuery.isFetching || statsQuery.isFetching
@@ -149,6 +155,8 @@ export function ManagerOverviewPage() {
   const statsErrorMessage = statsQuery.error
     ? getApiErrorMessage(statsQuery.error, 'Unable to load analytics right now.')
     : null
+  const isLiveActivationStopped =
+    !overview && !stats && Boolean(overviewLiveGateFailure || statsLiveGateFailure)
 
   useEffect(() => {
     if (location.hash !== '#analytics') {
@@ -174,6 +182,17 @@ export function ManagerOverviewPage() {
     startTransition(() => {
       setPeriod(nextPeriod)
     })
+  }
+
+  if (isLiveActivationStopped) {
+    return (
+      <ContentActivationStoppedState
+        description='Manager analytics stays on the approved lane B REST path. This route stops explicitly until the live active-role REST gate is re-enabled after a disablement or rollback.'
+        redirectPath='/manager/overview'
+        retryAction={{ label: 'Retry', onClick: handleRefresh }}
+        title='Manager analytics paused'
+      />
+    )
   }
 
   return (

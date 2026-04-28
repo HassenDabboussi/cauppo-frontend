@@ -9,6 +9,10 @@ import {
 import type { CanonicalErrorResponse } from '@/contracts/rest/error.contract'
 import { activeRoleRecoveryState, loginRecoveryState } from '@/lib/auth-recovery'
 import {
+  hasValidActiveRoleProtectedRestCarrier,
+  resolveActiveRoleProtectedRestGateFailure,
+} from '@/lib/active-role-protected-rest'
+import {
   type AuthState,
   clearActiveRole,
   clearCredentials,
@@ -17,6 +21,13 @@ import {
 
 type BaseApiState = {
   auth: AuthState
+}
+
+type AuthRequestSnapshot = {
+  accessToken: string | null
+  bindingSid: string | null
+  bindingClientId: string | null
+  activeRoleSessionRef: string | null
 }
 
 export type ApiError = {
@@ -31,6 +42,7 @@ export type ApiError = {
 
 const unauthenticatedEndpoints = new Set([
   'forgotPassword',
+  'login',
   'register',
   'resetPassword',
   'resetPasswordValidate',
@@ -46,8 +58,9 @@ const activeRoleRecoveryEndpoints = new Set([
 
 const endpointRequiresBearer = (endpoint: string) => !unauthenticatedEndpoints.has(endpoint)
 
-const endpointRequiresActiveRole = (endpoint: string) =>
-  endpointRequiresBearer(endpoint) && !bearerOnlyEndpoints.has(endpoint)
+const requestRequiresActiveRoleCarrier = (endpoint: string) =>
+  activeRoleRecoveryEndpoints.has(endpoint) ||
+  (endpointRequiresBearer(endpoint) && !bearerOnlyEndpoints.has(endpoint))
 
 const resolveAuthorizationToken = (endpoint: string, state: BaseApiState) => {
   if (!endpointRequiresBearer(endpoint)) {
@@ -140,6 +153,114 @@ const createRequestId = () => {
   return `req-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
+const toHeaders = (input: FetchArgs['headers'] | undefined) => {
+  if (!input) {
+    return new Headers()
+  }
+
+  if (input instanceof Headers) {
+    return new Headers(input)
+  }
+
+  if (Array.isArray(input)) {
+    const headers = new Headers()
+
+    for (const [key, value] of input) {
+      headers.set(key, value)
+    }
+
+    return headers
+  }
+
+  const headers = new Headers()
+
+  for (const [key, value] of Object.entries(input)) {
+    if (value !== undefined) {
+      headers.set(key, value)
+    }
+  }
+
+  return headers
+}
+
+const stripBrowserSuppliedInternalActorHeaders = (headers: Headers) => {
+  for (const headerName of Array.from(headers.keys())) {
+    if (headerName.toLowerCase().startsWith('x-cauppo-actor-')) {
+      headers.delete(headerName)
+    }
+  }
+}
+
+const resolveActiveRoleCarrier = (state: BaseApiState) => {
+  const activeRoleSessionRef = state.auth.activeRole?.activeRoleSessionRef
+
+  return hasValidActiveRoleProtectedRestCarrier(activeRoleSessionRef)
+    ? activeRoleSessionRef
+    : null
+}
+
+const createAuthRequestSnapshot = (state: BaseApiState): AuthRequestSnapshot => ({
+  accessToken: state.auth.tokenSet?.accessToken ?? null,
+  bindingSid: state.auth.binding?.sid ?? null,
+  bindingClientId: state.auth.binding?.clientId ?? null,
+  activeRoleSessionRef: state.auth.activeRole?.activeRoleSessionRef ?? null,
+})
+
+const isAuthRequestStillCurrent = (
+  api: Parameters<BaseQueryFn>[1],
+  snapshot: AuthRequestSnapshot,
+) => {
+  const currentState = api.getState() as BaseApiState
+  const currentSnapshot = createAuthRequestSnapshot(currentState)
+
+  return (
+    currentSnapshot.accessToken === snapshot.accessToken &&
+    currentSnapshot.bindingSid === snapshot.bindingSid &&
+    currentSnapshot.bindingClientId === snapshot.bindingClientId &&
+    currentSnapshot.activeRoleSessionRef === snapshot.activeRoleSessionRef
+  )
+}
+
+const canRecoverMissingBearerRequest = (snapshot: AuthRequestSnapshot) =>
+  Boolean(snapshot.accessToken && snapshot.bindingSid && snapshot.bindingClientId)
+
+const canRecoverMissingActiveRoleRequest = (snapshot: AuthRequestSnapshot) =>
+  Boolean(
+    snapshot.accessToken &&
+      snapshot.bindingSid &&
+      snapshot.bindingClientId &&
+      snapshot.activeRoleSessionRef,
+  )
+
+const withCarrierHeaders = (
+  args: string | FetchArgs,
+  state: BaseApiState,
+  endpoint: string,
+): FetchArgs => {
+  const headers = toHeaders(typeof args === 'string' ? undefined : args.headers)
+  const activeRoleCarrier = resolveActiveRoleCarrier(state)
+
+  stripBrowserSuppliedInternalActorHeaders(headers)
+
+  if (requestRequiresActiveRoleCarrier(endpoint) && activeRoleCarrier) {
+    headers.set('X-Cauppo-Active-Role', activeRoleCarrier)
+  } else {
+    headers.delete('X-Cauppo-Active-Role')
+  }
+
+  if (typeof args === 'string') {
+    return {
+      url: args,
+      headers,
+    }
+  }
+
+  return {
+    ...args,
+    headers,
+  }
+}
+
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: '/api',
   prepareHeaders: (headers, { endpoint, getState }) => {
@@ -152,10 +273,6 @@ const rawBaseQuery = fetchBaseQuery({
 
     if (token && !headers.has('Authorization')) {
       headers.set('Authorization', `Bearer ${token}`)
-    }
-
-    if (endpointRequiresActiveRole(endpoint) && state.auth.activeRole?.activeRoleSessionRef) {
-      headers.set('X-Cauppo-Active-Role', state.auth.activeRole.activeRoleSessionRef)
     }
 
     headers.set('X-Trace-ID', createRequestId())
@@ -192,10 +309,18 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
 ) => {
   try {
     const state = api.getState() as BaseApiState
+    const authRequestSnapshot = createAuthRequestSnapshot(state)
     const endpoint = api.endpoint
+    const requiresActiveRoleCarrier = requestRequiresActiveRoleCarrier(endpoint)
+    const activeRoleCarrier = resolveActiveRoleCarrier(state)
 
     if (endpointRequiresBearer(endpoint) && !state.auth.tokenSet?.accessToken) {
-      applyLoginRecovery(api)
+      if (
+        canRecoverMissingBearerRequest(authRequestSnapshot) &&
+        isAuthRequestStillCurrent(api, authRequestSnapshot)
+      ) {
+        applyLoginRecovery(api)
+      }
       return {
         error: createAuthError(
           401,
@@ -205,11 +330,13 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
       }
     }
 
-    if (
-      endpointRequiresActiveRole(endpoint) &&
-      (!state.auth.activeRole?.activeRoleSessionRef || !state.auth.binding)
-    ) {
-      applyActiveRoleRecovery(api)
+    if (requiresActiveRoleCarrier && (!activeRoleCarrier || !state.auth.binding)) {
+      if (
+        canRecoverMissingActiveRoleRequest(authRequestSnapshot) &&
+        isAuthRequestStillCurrent(api, authRequestSnapshot)
+      ) {
+        applyActiveRoleRecovery(api)
+      }
       return {
         error: createAuthError(
           403,
@@ -219,19 +346,27 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
       }
     }
 
-    const result = await rawBaseQuery(args, api, extraOptions)
+    const result = await rawBaseQuery(
+      withCarrierHeaders(args, state, endpoint),
+      api,
+      extraOptions,
+    )
 
     if (result.error) {
       const normalizedError = normalizeApiError(result.error)
+      const liveGateFailure = resolveActiveRoleProtectedRestGateFailure(normalizedError)
 
-      if (endpointRequiresActiveRole(endpoint) && normalizedError.status === 401) {
-        applyLoginRecovery(api)
-      } else if (
-        endpointRequiresActiveRole(endpoint) &&
-        (normalizedError.status === 403 ||
-          isMissingActiveRoleContinuation(endpoint, normalizedError))
-      ) {
-        applyActiveRoleRecovery(api)
+      if (isAuthRequestStillCurrent(api, authRequestSnapshot)) {
+        if (requiresActiveRoleCarrier && normalizedError.status === 401) {
+          applyLoginRecovery(api)
+        } else if (
+          requiresActiveRoleCarrier &&
+          !liveGateFailure &&
+          (normalizedError.status === 403 ||
+            isMissingActiveRoleContinuation(endpoint, normalizedError))
+        ) {
+          applyActiveRoleRecovery(api)
+        }
       }
 
       return { error: normalizedError }
