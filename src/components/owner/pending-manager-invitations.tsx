@@ -1,7 +1,7 @@
 import { Loader2, Mail } from 'lucide-react'
 
+import { OwnerManagerStatusBadge } from '@/components/owner/owner-manager-status-badge'
 import { ContentEmptyState } from '@/components/state/read-state'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -16,17 +16,20 @@ import {
 import type { OwnerManagerInvitation } from '@/contracts/rest/owner.contract'
 
 type InvitationStatusMeta = {
-  badgeClassName?: string
-  expiresCopy: string
+  lifecycleCopy: string
   isExpired: boolean
-  status: 'EXPIRED' | 'PENDING'
+  canCancel: boolean
+  canResend: boolean
+  status: 'CANCELLED' | 'EXPIRED' | 'PENDING'
 }
 
 type PendingManagerInvitationsProps = {
+  cancelingInvitationId?: string | null
   confirmedInvitationId?: string | null
   invitations: ReadonlyArray<OwnerManagerInvitation>
   isLoading?: boolean
   isWriteRestricted?: boolean
+  onCancel?: (invitation: OwnerManagerInvitation) => void
   onResend?: (invitation: OwnerManagerInvitation) => void
   resendingInvitationId?: string | null
   title: string
@@ -34,9 +37,6 @@ type PendingManagerInvitationsProps = {
 
 const dateFormatter = new Intl.DateTimeFormat('en-TN', { dateStyle: 'medium' })
 const dayInMilliseconds = 24 * 60 * 60 * 1000
-const expiredBadgeClassName = 'border-destructive/20 bg-destructive/10 text-destructive'
-const pendingBadgeClassName = 'border-amber-200 bg-amber-50 text-amber-800'
-
 const formatDate = (value: string) => {
   const parsed = Date.parse(value)
 
@@ -53,10 +53,24 @@ const getInvitationStatusMeta = (
 ): InvitationStatusMeta => {
   const parsedExpiresAt = Date.parse(invitation.expiresAt)
 
+  if (invitation.status === 'CANCELLED') {
+    return {
+      lifecycleCopy: invitation.cancelledAt
+        ? `Cancelled ${formatDate(invitation.cancelledAt)}`
+        : 'Cancelled invitation',
+      isExpired: false,
+      canCancel: false,
+      canResend: true,
+      status: 'CANCELLED',
+    }
+  }
+
   if (Number.isNaN(parsedExpiresAt)) {
     return {
-      expiresCopy: 'Expiry unavailable',
+      lifecycleCopy: 'Expiry unavailable',
       isExpired: invitation.status === 'EXPIRED',
+      canCancel: invitation.status === 'PENDING',
+      canResend: true,
       status: invitation.status === 'EXPIRED' ? 'EXPIRED' : 'PENDING',
     }
   }
@@ -66,9 +80,10 @@ const getInvitationStatusMeta = (
 
   if (isExpired) {
     return {
-      badgeClassName: expiredBadgeClassName,
-      expiresCopy: `Expired ${formattedDate}`,
+      lifecycleCopy: `Expired ${formattedDate}`,
       isExpired: true,
+      canCancel: false,
+      canResend: true,
       status: 'EXPIRED',
     }
   }
@@ -76,18 +91,21 @@ const getInvitationStatusMeta = (
   const daysRemaining = Math.max(1, Math.ceil((parsedExpiresAt - now) / dayInMilliseconds))
 
   return {
-    badgeClassName: pendingBadgeClassName,
-    expiresCopy: `In ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} (${formattedDate})`,
+    lifecycleCopy: `In ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} (${formattedDate})`,
     isExpired: false,
+    canCancel: true,
+    canResend: true,
     status: 'PENDING',
   }
 }
 
 export function PendingManagerInvitations({
+  cancelingInvitationId = null,
   confirmedInvitationId = null,
   invitations,
   isLoading = false,
   isWriteRestricted = false,
+  onCancel,
   onResend,
   resendingInvitationId = null,
   title,
@@ -113,7 +131,7 @@ export function PendingManagerInvitations({
             <TableRow>
               <TableHead>Email</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Expires</TableHead>
+              <TableHead>Lifecycle</TableHead>
               <TableHead className='text-right'>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -143,6 +161,7 @@ export function PendingManagerInvitations({
                   const statusMeta = getInvitationStatusMeta(invitation, now)
                   const isConfirmedInvitation =
                     confirmedInvitationId === invitation.invitationId && !statusMeta.isExpired
+                  const isCanceling = cancelingInvitationId === invitation.invitationId
                   const isResending = resendingInvitationId === invitation.invitationId
 
                   return (
@@ -165,9 +184,7 @@ export function PendingManagerInvitations({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge className={statusMeta.badgeClassName} variant='outline'>
-                          {statusMeta.status}
-                        </Badge>
+                        <OwnerManagerStatusBadge status={statusMeta.status} />
                       </TableCell>
                       <TableCell
                         className={
@@ -177,7 +194,7 @@ export function PendingManagerInvitations({
                         }
                       >
                         <div className='space-y-1'>
-                          <p>{statusMeta.expiresCopy}</p>
+                          <p>{statusMeta.lifecycleCopy}</p>
                           {isConfirmedInvitation ? (
                             <p className='text-xs font-medium text-emerald-700'>
                               Fresh validity window confirmed from the latest invitation read.
@@ -186,22 +203,52 @@ export function PendingManagerInvitations({
                         </div>
                       </TableCell>
                       <TableCell className='text-right'>
-                        <Button
-                          disabled={isWriteRestricted || Boolean(resendingInvitationId)}
-                          onClick={() => onResend?.(invitation)}
-                          size='sm'
-                          type='button'
-                          variant='outline'
-                        >
-                          {isResending ? (
-                            <>
-                              <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
-                              Resending...
-                            </>
-                          ) : (
-                            'Resend Invite'
-                          )}
-                        </Button>
+                        <div className='flex flex-col justify-end gap-2 sm:flex-row'>
+                          {statusMeta.canCancel ? (
+                            <Button
+                              disabled={
+                                isWriteRestricted ||
+                                Boolean(resendingInvitationId) ||
+                                Boolean(cancelingInvitationId)
+                              }
+                              onClick={() => onCancel?.(invitation)}
+                              size='sm'
+                              type='button'
+                              variant='destructive'
+                            >
+                              {isCanceling ? (
+                                <>
+                                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                                  Cancelling...
+                                </>
+                              ) : (
+                                'Cancel Invite'
+                              )}
+                            </Button>
+                          ) : null}
+                          {statusMeta.canResend ? (
+                            <Button
+                              disabled={
+                                isWriteRestricted ||
+                                Boolean(resendingInvitationId) ||
+                                Boolean(cancelingInvitationId)
+                              }
+                              onClick={() => onResend?.(invitation)}
+                              size='sm'
+                              type='button'
+                              variant='outline'
+                            >
+                              {isResending ? (
+                                <>
+                                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                                  Resending...
+                                </>
+                              ) : (
+                                'Resend Invite'
+                              )}
+                            </Button>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   )

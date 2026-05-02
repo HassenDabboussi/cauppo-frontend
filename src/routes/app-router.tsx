@@ -9,7 +9,15 @@ import { ResetPasswordPage } from '@/pages/auth/reset-password-page'
 import { RolePickerPage } from '@/pages/auth/role-picker-page'
 import { TablePage } from '@/pages/customer/table-page'
 import { HomePage } from '@/pages/home-page'
+import { InvitationLandingPage } from '@/pages/invitations/invitation-landing-page'
+import { ManagerAnalyticsPage } from '@/pages/manager/manager-analytics-page'
+import { ManagerFeedbackPage } from '@/pages/manager/manager-feedback-page'
+import { ManagerMenuPage } from '@/pages/manager/manager-menu-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
+import { ManagerPromotionsPage } from '@/pages/manager/manager-promotions-page'
+import { ManagerSettingsPage } from '@/pages/manager/manager-settings-page'
+import { ManagerStaffPage } from '@/pages/manager/manager-staff-page'
+import { ManagerTablesPage } from '@/pages/manager/manager-tables-page'
 import { OwnerAnalyticsPage } from '@/pages/owner/owner-analytics-page'
 import { OwnerFeedbackPage } from '@/pages/owner/owner-feedback-page'
 import { OwnerManagersPage } from '@/pages/owner/owner-managers-page'
@@ -56,6 +64,11 @@ export const appRouter = createBrowserRouter(
           errorElement: routeErrorElement,
         },
         {
+          path: 'invitation/:token',
+          element: <InvitationLandingPage />,
+          errorElement: routeErrorElement,
+        },
+        {
           element: <AuthRouteShell />,
           errorElement: routeErrorElement,
           children: [
@@ -93,8 +106,48 @@ export const appRouter = createBrowserRouter(
           errorElement: routeErrorElement,
           children: [
             {
+              index: true,
+              element: <Navigate replace to='/manager/overview' />,
+              errorElement: routeErrorElement,
+            },
+            {
               path: 'overview',
               element: <ManagerOverviewPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'analytics',
+              element: <ManagerAnalyticsPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'menu',
+              element: <ManagerMenuPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'staff',
+              element: <ManagerStaffPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'tables',
+              element: <ManagerTablesPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'promotions',
+              element: <ManagerPromotionsPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'feedback',
+              element: <ManagerFeedbackPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'settings',
+              element: <ManagerSettingsPage />,
               errorElement: routeErrorElement,
             },
           ],

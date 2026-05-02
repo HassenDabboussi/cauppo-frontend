@@ -1,6 +1,6 @@
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthFormField, getFieldDescribedBy } from '@/components/auth/auth-form-field'
 import {
@@ -15,6 +15,7 @@ import {
   validatePassword,
   validateRequiredName,
   createAccountCreatedLoginNotice,
+  createLegacyAuthRouteNotice,
 } from '@/components/auth/auth-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -33,16 +34,18 @@ import {
 import type { AuthRegisterRequest, AuthSex } from '@/contracts/rest/auth.contract'
 import { clearAuthSession } from '@/lib/auth-storage'
 import { cn } from '@/lib/utils'
-import { useRegisterMutation } from '@/services/api/auth-api'
 import {
   createAuthEntryApiErrorState,
+  createScopedAuthEntryState,
   createAuthEntryRuntimeFailureState,
   createAuthEntrySubmittingState,
   createAuthEntryValidationState,
   useAuthEntryState,
 } from '@/services/auth/auth-entry-state'
-import { clearCredentials } from '@/store/auth-slice'
+import { useLoginMutation, useRegisterMutation } from '@/services/api/auth-api'
+import { clearCredentials, setAuthenticatedSession } from '@/store/auth-slice'
 import { useAppDispatch } from '@/store/store'
+import type { AuthRouteLocationState } from '@/types/auth'
 
 type RegisterStep = 1 | 2
 
@@ -54,10 +57,20 @@ type RegisterFieldName =
   | 'confirmPassword'
   | 'terms'
 
+const invitationAutoSignInRetryDelaysMs = [250, 500, 1_000, 2_000, 4_000] as const
+
+const waitForInvitationAutoSignInRetry = (delayMs: number) =>
+  new Promise((resolve) => window.setTimeout(resolve, delayMs))
+
+const shouldRetryInvitationAutoSignIn = (error: unknown) =>
+  isApiError(error) && (error.code === 'INVALID_CREDENTIALS' || error.code === 'AUTH_PROVIDER_UNAVAILABLE')
+
 export function RegisterForm() {
   const dispatch = useAppDispatch()
+  const location = useLocation()
   const navigate = useNavigate()
   const [registerUser, { isLoading }] = useRegisterMutation()
+  const [loginUser] = useLoginMutation()
   const { clearEntry, entry, setEntry } = useAuthEntryState('register')
   const [step, setStep] = useState<RegisterStep>(1)
   const [isStepContentVisible, setIsStepContentVisible] = useState(true)
@@ -74,6 +87,9 @@ export function RegisterForm() {
   const [confirmTouched, setConfirmTouched] = useState(false)
   const stepTransitionTimeoutRef = useRef<number | null>(null)
   const fieldErrors = entry.fieldErrors as Partial<Record<RegisterFieldName, string>>
+  const routeState = location.state as AuthRouteLocationState | null
+  const returnToPath = routeState?.returnToPath ?? null
+  const isInvitationContinuation = Boolean(returnToPath?.startsWith('/invitation/'))
 
   const passwordStrength = useMemo(() => getPasswordStrength(password), [password])
   const passwordStrengthValue = useMemo(
@@ -204,17 +220,92 @@ export function RegisterForm() {
     ...(province.trim() ? { province: province.trim() } : {}),
   })
 
+  const signInInvitedAccount = async () => {
+    let lastError: unknown = null
+
+    for (let attemptIndex = 0; attemptIndex <= invitationAutoSignInRetryDelaysMs.length; attemptIndex += 1) {
+      try {
+        return await loginUser({
+          email: email.trim(),
+          password,
+        }).unwrap()
+      } catch (error) {
+        lastError = error
+
+        if (!shouldRetryInvitationAutoSignIn(error)) {
+          break
+        }
+
+        const retryDelayMs = invitationAutoSignInRetryDelaysMs[attemptIndex]
+
+        if (retryDelayMs === undefined) {
+          break
+        }
+
+        await waitForInvitationAutoSignInRetry(retryDelayMs)
+      }
+    }
+
+    throw lastError
+  }
+
   const submitRegistration = async () => {
     setEntry(createAuthEntrySubmittingState('register'))
 
     try {
       await registerUser(buildRegisterBody()).unwrap()
+
+      if (isInvitationContinuation && returnToPath) {
+        setEntry(
+          createScopedAuthEntryState('register', {
+            message: {
+              tone: 'info',
+              title: 'Signing you in',
+              description:
+                'Cauppo is completing invitation onboarding and returning you to the manager invitation.',
+            },
+            status: 'continuing',
+          }),
+        )
+
+        try {
+          const response = await signInInvitedAccount()
+
+          dispatch(
+            setAuthenticatedSession({
+              tokenSet: response.session.tokenSet,
+              binding: response.session.binding,
+              roles: [],
+              activeRole: null,
+              user: response.session.user,
+            }),
+          )
+          navigate(returnToPath, { replace: true })
+          return
+        } catch (error) {
+          clearAuthSession()
+          dispatch(clearCredentials())
+          navigate('/login', {
+            replace: true,
+            state: {
+              authRouteNotice: createLegacyAuthRouteNotice(
+                'Your account was created, but Cauppo could not finish invitation sign-in automatically. Sign in to continue the invitation.',
+                'Invitation sign-in required',
+              ),
+              returnToPath,
+            },
+          })
+          return
+        }
+      }
+
       clearAuthSession()
       dispatch(clearCredentials())
       navigate('/login', {
         replace: true,
         state: {
           authRouteNotice: createAccountCreatedLoginNotice(),
+          returnToPath,
         },
       })
     } catch (error) {
@@ -275,7 +366,9 @@ export function RegisterForm() {
             <CardTitle>{step === 1 ? 'Create your account' : 'About you'}</CardTitle>
             <CardDescription className='leading-relaxed'>
               {step === 1
-                ? 'New self-service accounts start with default CUSTOMER access. After registration, you return to sign in on /login.'
+                ? isInvitationContinuation
+                  ? 'Complete the invited account setup here. Cauppo will sign you in directly and return you to the invitation.'
+                  : 'New self-service accounts start with default CUSTOMER access. After registration, you return to sign in on /login.'
                 : 'These profile details are optional and can be skipped for now.'}
             </CardDescription>
           </div>
@@ -304,8 +397,18 @@ export function RegisterForm() {
           <Alert className='border-accent/30 bg-accent/10 text-accent-foreground'>
             <AlertTitle>Default role</AlertTitle>
             <AlertDescription>
-              Your first self-service account is created with CUSTOMER access by default. No role
-              choice happens here, and successful registration returns you to /login.
+              {isInvitationContinuation
+                ? 'Your invited account still starts with CUSTOMER access. After onboarding, Cauppo signs you in and returns you to the invitation so the manager role can be granted authoritatively.'
+                : 'Your first self-service account is created with CUSTOMER access by default. No role choice happens here, and successful registration returns you to /login.'}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {returnToPath?.startsWith('/invitation/') ? (
+          <Alert className='border-primary/20 bg-primary/10 text-card-foreground'>
+            <AlertTitle>Invitation continuation</AlertTitle>
+            <AlertDescription>
+              After creating the invited account, Cauppo signs you in and returns you to the invitation so user-service can complete the access grant.
             </AlertDescription>
           </Alert>
         ) : null}
@@ -552,8 +655,9 @@ export function RegisterForm() {
                       </Label>
                     </div>
                     <p className='text-xs leading-relaxed text-muted-foreground'>
-                      Your first account keeps default CUSTOMER access. When registration succeeds,
-                      Cauppo returns you to /login to sign in.
+                      Your first account keeps default CUSTOMER access. For invited onboarding,
+                      Cauppo signs you in and returns you to the invitation to finish the access
+                      grant.
                     </p>
                     {fieldErrors.terms ? (
                       <p className='mt-1 text-xs text-red-600' id='reg-terms-error' role='alert'>
@@ -624,8 +728,9 @@ export function RegisterForm() {
                   <Alert className='border-primary/20 bg-primary/10 text-card-foreground'>
                     <AlertTitle>What happens next</AlertTitle>
                     <AlertDescription>
-                      After account creation, Cauppo sends you back to /login with a success notice
-                      so you can sign in. A new self-service account starts as CUSTOMER by default.
+                      After account creation, Cauppo signs you in and returns you to the
+                      invitation so user-service can complete the manager access grant. A new
+                      self-service account still starts as CUSTOMER by default.
                     </AlertDescription>
                   </Alert>
 

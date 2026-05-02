@@ -1,4 +1,4 @@
-import type { AuthRole } from '@/contracts/rest/auth.contract'
+import type { AuthRole } from '../../../contracts/rest/auth.contract'
 import {
   type ActiveRoleWebSocketHandshake,
   type ActiveRoleWebSocketReconnectCursor,
@@ -13,7 +13,7 @@ import {
   notificationRealtimeWebSocketAudience,
   notificationRealtimeWebSocketHandshakeContract,
   notificationRealtimeWebSocketPath,
-} from '@/contracts/ws/active-role-handshake.contract'
+} from '../../../contracts/ws/active-role-handshake.contract'
 import { resolveActiveRoleWebSocketAccess } from '@/lib/active-role-websocket-proof'
 
 type ActiveRoleWebSocketAccessFailure = Extract<

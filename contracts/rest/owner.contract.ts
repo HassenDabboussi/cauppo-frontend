@@ -5,6 +5,7 @@ export const OWNER_ENDPOINTS = {
   organizationTransfer: '/v1/owner/organization/transfer',
   organizationTransferById: (transferId: string) => `/v1/owner/organization/transfer/${transferId}`,
   invitations: '/v1/invitations',
+  invitationById: (invitationId: string) => `/v1/invitations/${encodeURIComponent(invitationId)}`,
   restaurantById: (restaurantId: string) => `/v1/owner/restaurants/${restaurantId}`,
   restaurantSubscriptionById: (restaurantId: string) =>
     `/v1/owner/restaurants/${restaurantId}/subscription`,
@@ -121,6 +122,7 @@ export interface OwnerManagerInvitation {
   status: OwnerInvitationStatus
   expiresAt: string
   createdAt: string
+  cancelledAt?: string | null
 }
 
 export interface OwnerInvitationListQuery {
@@ -132,6 +134,12 @@ export interface OwnerInvitationListQuery {
 export interface OwnerInvitationListResponse {
   invitations: ReadonlyArray<OwnerManagerInvitation>
   pagination: OwnerRestaurantPagination
+}
+
+export interface OwnerCancelInvitationResponse {
+  invitationId: string
+  status: 'CANCELLED'
+  cancelledAt: string
 }
 
 export interface OwnerCreateRestaurantManagerBody {

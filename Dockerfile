@@ -10,10 +10,10 @@ COPY contracts ./contracts
 COPY tests ./tests
 COPY e2e ./e2e
 
-RUN printf '%s\n' "$FRONTEND_BUILD_VARS" > .env.production
+RUN printf '%s\n' "$FRONTEND_BUILD_VARS" > .env.test
 RUN bun -e "const fs = require('fs'); const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); if (pkg.devDependencies) { delete pkg.devDependencies['@biomejs/biome']; } fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));"
 RUN bun install
-RUN bun run build
+RUN bun run build:test
 
 # nginxinc/nginx-unprivileged: official rootless nginx for a non-root static runtime
 # Use the refreshed 1.29 Alpine 3.23 slim tag: it keeps the NGINX 1.29 line while picking up patched Alpine packages such as musl 1.2.5-r23.

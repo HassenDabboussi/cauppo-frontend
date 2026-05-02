@@ -3,14 +3,14 @@ import type {
   ManagerAnalyticsOverviewSuccessResponse,
   ManagerAnalyticsStatsRequest,
   ManagerAnalyticsStatsSuccessResponse,
-} from '@/contracts/rest/manager-analytics.contract'
+} from '../../../contracts/rest/manager-analytics.contract'
 import type {
   OwnerAnalyticsFeedbackGlobalResponse,
   OwnerAnalyticsOverviewRequest,
   OwnerAnalyticsOverviewResponse,
   OwnerAnalyticsStatsRequest,
   OwnerAnalyticsStatsResponse,
-} from '@/contracts/rest/owner-analytics.contract'
+} from '../../../contracts/rest/owner-analytics.contract'
 import { baseApi } from '@/services/api/base-api'
 import { OWNER_ANALYTICS_ENDPOINTS } from '../../../contracts/rest/owner-analytics.contract'
 
@@ -19,6 +19,11 @@ type SerializableParamValue = boolean | number | string | undefined
 type ManagerStatsArgs = ManagerAnalyticsStatsRequest['query']
 type OwnerOverviewArgs = OwnerAnalyticsOverviewRequest['query'] | undefined
 type OwnerStatsArgs = OwnerAnalyticsStatsRequest['query']
+
+export const managerOverviewTag = {
+  type: 'ManagerAnalytics' as const,
+  id: 'overview',
+}
 
 const getOwnerOverviewTag = (params: OwnerOverviewArgs) => ({
   type: 'OwnerAnalytics' as const,
@@ -55,7 +60,7 @@ export const analyticsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getManagerOverview: builder.query<ManagerAnalyticsOverviewSuccessResponse, void>({
       query: () => '/v1/manager/analytics/overview',
-      providesTags: ['ManagerAnalytics'],
+      providesTags: () => [managerOverviewTag],
     }),
     getManagerStats: builder.query<ManagerAnalyticsStatsSuccessResponse, ManagerStatsArgs>({
       query: (params) => ({

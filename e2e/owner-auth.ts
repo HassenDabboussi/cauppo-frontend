@@ -100,6 +100,8 @@ type EnsureOwnerRouteOptions = {
   readyLocator: Locator
 }
 
+type OwnerRouteRecoveryState = 'login' | 'owner-route' | 'role-picker'
+
 type OwnerProfileWorkspaceNavigationOptions = {
   cardTitle: string
   destination: string
@@ -410,13 +412,27 @@ export async function fillCanonicalOwnerRestaurantFields(
 
 async function waitForOwnerRouteOrLogin(page: Page, readyLocator: Locator) {
   const loginEmailField = page.getByLabel('Email').first()
+  const rolePickerOption = page.getByRole('radio').first()
+  const rolePickerContinueButton = page.getByRole('button', { name: /^continue$/i }).first()
+  let recoveryState: OwnerRouteRecoveryState | null = null
 
   await expect(async () => {
     if (await readyLocator.isVisible()) {
+      recoveryState = 'owner-route'
       return
     }
 
     if (await loginEmailField.isVisible().catch(() => false)) {
+      recoveryState = 'login'
+      return
+    }
+
+    if (
+      /\/role-picker(?:\/|$)/.test(new URL(page.url()).pathname) &&
+      (await rolePickerOption.isVisible().catch(() => false)) &&
+      (await rolePickerContinueButton.isVisible().catch(() => false))
+    ) {
+      recoveryState = 'role-picker'
       return
     }
 
@@ -425,7 +441,14 @@ async function waitForOwnerRouteOrLogin(page: Page, readyLocator: Locator) {
     )
   }).toPass({ timeout: 20_000 })
 
-  return loginEmailField
+  if (!recoveryState) {
+    throw new Error('Owner route recovery state was expected but not captured.')
+  }
+
+  return {
+    loginEmailField,
+    recoveryState,
+  }
 }
 
 export function attachOwnerRuntimeCollectors(
@@ -616,10 +639,18 @@ export async function restoreOwnerRoute(
 ) {
   await page.goto(options.destination)
 
-  const loginHeading = await waitForOwnerRouteOrLogin(page, options.readyLocator)
+  const { loginEmailField, recoveryState } = await waitForOwnerRouteOrLogin(
+    page,
+    options.readyLocator,
+  )
 
-  if (isLoginPath(new URL(page.url()).pathname) || (await loginHeading.isVisible())) {
+  if (
+    recoveryState === 'login' ||
+    (isLoginPath(new URL(page.url()).pathname) && (await loginEmailField.isVisible().catch(() => false)))
+  ) {
     await loginAsOwner(page, storageStatePath, options.destination)
+  } else if (recoveryState === 'role-picker') {
+    await selectOwnerRole(page)
   }
 
   if (!matchesDestinationPath(new URL(page.url()).pathname, options.destination)) {
@@ -637,10 +668,18 @@ export async function reloadOwnerRoute(
 ) {
   await page.reload()
 
-  const loginHeading = await waitForOwnerRouteOrLogin(page, options.readyLocator)
+  const { loginEmailField, recoveryState } = await waitForOwnerRouteOrLogin(
+    page,
+    options.readyLocator,
+  )
 
-  if (isLoginPath(new URL(page.url()).pathname) || (await loginHeading.isVisible())) {
+  if (
+    recoveryState === 'login' ||
+    (isLoginPath(new URL(page.url()).pathname) && (await loginEmailField.isVisible().catch(() => false)))
+  ) {
     await loginAsOwner(page, storageStatePath, options.destination)
+  } else if (recoveryState === 'role-picker') {
+    await selectOwnerRole(page)
   }
 
   if (!matchesDestinationPath(new URL(page.url()).pathname, options.destination)) {

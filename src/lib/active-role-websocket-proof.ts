@@ -1,4 +1,4 @@
-import type { AuthRole } from '@/contracts/rest/auth.contract'
+import type { AuthRole } from '../../contracts/rest/auth.contract'
 import {
   type ActiveRoleWebSocketHandshakeFailureCode,
   type ActiveRoleWebSocketReconnectPolicy,
@@ -6,7 +6,7 @@ import {
   analyticsManagerLiveWebSocketAudience,
   notificationRealtimeWebSocketApprovedRoles,
   notificationRealtimeWebSocketAudience,
-} from '@/contracts/ws/active-role-handshake.contract'
+} from '../../contracts/ws/active-role-handshake.contract'
 
 export type ActiveRoleWebSocketAudience =
   | typeof analyticsManagerLiveWebSocketAudience

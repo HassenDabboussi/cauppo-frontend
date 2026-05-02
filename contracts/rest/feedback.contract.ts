@@ -1,4 +1,5 @@
 import type { CanonicalErrorResponse } from './error.contract'
+import type { SessionOrderStatus } from './menu.contract'
 
 export const FEEDBACK_ENDPOINTS = {
   submit: '/v1/feedback',
@@ -53,13 +54,46 @@ export interface ManagerFeedbackListResponse {
   items: ReadonlyArray<FeedbackListItem>
 }
 
+export interface ManagerFeedbackOrderContextItem {
+  name: string
+  quantity: number
+  itemPrice: number | null
+  extrasPrice: number | null
+  subtotal: number | null
+  extras: ReadonlyArray<string>
+}
+
+export interface ManagerFeedbackOrderContext {
+  id: string
+  status: SessionOrderStatus | null
+  tableNumber: string | null
+  totalPrice: number | null
+  createdAt: string | null
+  servedAt: string | null
+  acceptedBy:
+    | {
+        id: string | null
+        name: string | null
+      }
+    | null
+  items: ReadonlyArray<ManagerFeedbackOrderContextItem>
+  itemCount: number | null
+}
+
 export interface ManagerFeedbackDetailResponse {
   feedbackId: string
   orderId: string
-  customerId: string
+  customerId: string | null
+  customerName: string | null
+  customerEmail: string | null
   content: string | null
   rating: number
   status: FeedbackStatus
+  createdAt: string
+  readAt: string | null
+  archivedAt: string | null
+  updatedAt: string | null
+  order: ManagerFeedbackOrderContext | null
 }
 
 export interface ManagerFeedbackMutationRequest {

@@ -184,8 +184,9 @@ export function ManagerInviteSheet({
 
               <div className='rounded-2xl border border-neutral-200 bg-background px-4 py-3 text-sm text-neutral-500'>
                 The role is fixed to{' '}
-                <span className='font-semibold text-neutral-dark'>MANAGER</span> for Sprint 10.
-                Owner cancel-invite controls remain out of scope for this slice.
+                <span className='font-semibold text-neutral-dark'>MANAGER</span>. The selected
+                restaurant is the assignment scope for the invitation, and lifecycle controls stay
+                visible in the managers workspace after sending.
               </div>
             </div>
 

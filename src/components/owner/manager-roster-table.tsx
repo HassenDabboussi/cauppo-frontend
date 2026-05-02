@@ -1,7 +1,7 @@
 import { Loader2, MoreHorizontal, Users } from 'lucide-react'
 
+import { OwnerManagerStatusBadge } from '@/components/owner/owner-manager-status-badge'
 import { ContentEmptyState } from '@/components/state/read-state'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -40,19 +40,6 @@ type ManagerRosterTableProps = {
   rows: ReadonlyArray<OwnerRestaurantManager>
   title: string
 }
-
-const renderStatusBadge = (isActive: boolean) => (
-  <Badge
-    className={
-      isActive
-        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-        : 'border-amber-200 bg-amber-50 text-amber-800'
-    }
-    variant='outline'
-  >
-    {isActive ? 'Active' : 'Inactive'}
-  </Badge>
-)
 
 export function ManagerRosterTable({
   actionState = null,
@@ -136,7 +123,11 @@ export function ManagerRosterTable({
                         </div>
                       </TableCell>
                       <TableCell>{manager.email}</TableCell>
-                      <TableCell>{renderStatusBadge(manager.isActive)}</TableCell>
+                      <TableCell>
+                        <OwnerManagerStatusBadge
+                          status={manager.isActive ? 'ACTIVE' : 'INACTIVE'}
+                        />
+                      </TableCell>
                       <TableCell className='text-right'>
                         {isConfirmingRemove ? (
                           <div className='flex justify-end gap-2'>

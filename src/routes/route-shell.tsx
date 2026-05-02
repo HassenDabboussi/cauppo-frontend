@@ -105,11 +105,23 @@ function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
     return <Navigate replace state={{ returnToPath }} to='/role-picker' />
   }
 
+  if (postAuthResolution.state === 'expired-session') {
+    return (
+      <Navigate
+        replace
+        state={{
+          authRouteNotice: createSessionExpiredLoginNotice(),
+          returnToPath,
+        }}
+        to='/login'
+      />
+    )
+  }
+
   if (
     postAuthResolution.state === 'loading' ||
     postAuthResolution.state === 'role-set-change' ||
-    postAuthResolution.state === 'access-lost' ||
-    postAuthResolution.state === 'expired-session'
+    postAuthResolution.state === 'access-lost'
   ) {
     return <AuthRouteResolutionGate returnToPath={returnToPath} />
   }
@@ -150,6 +162,19 @@ export function AuthRouteShell() {
 
   if (postAuthResolution.state === 'role-picker' && location.pathname === '/role-picker') {
     return <Outlet />
+  }
+
+  if (postAuthResolution.state === 'expired-session') {
+    return (
+      <Navigate
+        replace
+        state={{
+          authRouteNotice: createSessionExpiredLoginNotice(),
+          ...(returnToPath ? { returnToPath } : {}),
+        }}
+        to='/login'
+      />
+    )
   }
 
   if (postAuthResolution.state === 'role-picker') {

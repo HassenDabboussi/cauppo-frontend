@@ -4,7 +4,14 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  build:
+    mode === 'test'
+      ? {
+          minify: false,
+          sourcemap: true,
+        }
+      : undefined,
   plugins: [
     react(),
     tailwindcss(),
@@ -21,6 +28,11 @@ export default defineConfig({
         icons: [],
       },
       workbox: {
+        ...(mode === 'test'
+          ? {
+              maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+            }
+          : null),
         navigateFallbackDenylist: [/^\/health$/],
       },
     }),
@@ -36,4 +48,4 @@ export default defineConfig({
     allowedHosts: ['host.docker.internal'],
     port: 5173,
   },
-})
+}))

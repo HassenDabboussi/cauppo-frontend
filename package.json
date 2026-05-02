@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build",
+    "build:test": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build --mode test",
     "preview": "vite preview",
     "test": "vitest run",
     "test:integration:compose-backed": "vitest run --config vitest.compose-backed.config.ts",
@@ -13,6 +14,7 @@
     "test:e2e": "node ./e2e/run-playwright.mjs host-run",
     "test:e2e:host-run": "node ./e2e/run-playwright.mjs host-run",
     "test:e2e:compose-backed": "node ./e2e/run-playwright.mjs compose-backed",
+    "test:e2e:sprint23-manager-certification:compose-backed": "node ./e2e/run-sprint23-manager-certification.mjs compose-backed",
     "test:e2e:phase-3-auth": "node ./e2e/run-phase-3-auth.mjs host-run",
     "test:e2e:phase-3-auth:host-run": "node ./e2e/run-phase-3-auth.mjs host-run",
     "test:e2e:phase-3-auth:compose-backed": "node ./e2e/run-phase-3-auth.mjs compose-backed",

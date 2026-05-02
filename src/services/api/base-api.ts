@@ -6,7 +6,7 @@ import {
   fetchBaseQuery,
 } from '@reduxjs/toolkit/query/react'
 
-import type { CanonicalErrorResponse } from '@/contracts/rest/error.contract'
+import type { CanonicalErrorResponse } from '../../../contracts/rest/error.contract'
 import { activeRoleRecoveryState, loginRecoveryState } from '@/lib/auth-recovery'
 import {
   hasValidActiveRoleProtectedRestCarrier,
@@ -42,13 +42,19 @@ export type ApiError = {
 
 const unauthenticatedEndpoints = new Set([
   'forgotPassword',
+  'validateInvitation',
   'login',
   'register',
   'resetPassword',
   'resetPasswordValidate',
 ])
 
-const bearerOnlyEndpoints = new Set(['activeRoleCreate', 'myRoles'])
+const bearerOnlyEndpoints = new Set([
+  'acceptInvitation',
+  'activeRoleCreate',
+  'declineInvitation',
+  'myRoles',
+])
 
 const activeRoleRecoveryEndpoints = new Set([
   'activeRoleRead',
@@ -194,9 +200,7 @@ const stripBrowserSuppliedInternalActorHeaders = (headers: Headers) => {
 const resolveActiveRoleCarrier = (state: BaseApiState) => {
   const activeRoleSessionRef = state.auth.activeRole?.activeRoleSessionRef
 
-  return hasValidActiveRoleProtectedRestCarrier(activeRoleSessionRef)
-    ? activeRoleSessionRef
-    : null
+  return hasValidActiveRoleProtectedRestCarrier(activeRoleSessionRef) ? activeRoleSessionRef : null
 }
 
 const createAuthRequestSnapshot = (state: BaseApiState): AuthRequestSnapshot => ({
@@ -346,11 +350,7 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
       }
     }
 
-    const result = await rawBaseQuery(
-      withCarrierHeaders(args, state, endpoint),
-      api,
-      extraOptions,
-    )
+    const result = await rawBaseQuery(withCarrierHeaders(args, state, endpoint), api, extraOptions)
 
     if (result.error) {
       const normalizedError = normalizeApiError(result.error)
@@ -389,6 +389,10 @@ export const baseApi = createApi({
   baseQuery,
   tagTypes: [
     'Auth',
+    'Invitation',
+    'ManagerFeedback',
+    'ManagerSettings',
+    'ManagerStaff',
     'Table',
     'Menu',
     'ManagerAnalytics',

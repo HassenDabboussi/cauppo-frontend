@@ -46,6 +46,7 @@ type OwnerManagerInvitation = {
   status: string
   expiresAt: string
   createdAt: string
+  cancelledAt?: string | null
 }
 
 type OwnerInvitationListResponse = {
@@ -366,8 +367,9 @@ test('Sprint 10 owner matrix: owner sends a manager invitation and expects pendi
 
     await expect(pendingRow).toBeVisible()
     await expect(pendingRow).toContainText(inviteFixture.name)
-    await expect(pendingRow).toContainText('PENDING')
+    await expect(pendingRow).toContainText('Pending')
     await expect(pendingRow).toContainText(formatInvitationValidityCopy(pendingInvite.expiresAt))
+    await expect(pendingRow).toContainText('Cancel Invite')
     await expect(pendingRow).toContainText('Resend Invite')
   })
 
@@ -666,7 +668,11 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
       await expect(page.getByText(rosterAnchor.email, { exact: true })).toBeVisible()
     }
 
-    await expect(page.getByRole('button', { name: /Cancel Invite/i })).toHaveCount(0)
+    if (rosterAnchor) {
+      await expect(
+        page.getByRole('row').filter({ has: page.getByText(rosterAnchor.email, { exact: true }) }),
+      ).not.toContainText('Cancel Invite')
+    }
   })
 
   await test.step('prepare a live pending or expired invitation row for inline resend', async () => {
@@ -678,7 +684,7 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
       })
 
       await expect(expiredRow).toHaveCount(1)
-      await expect(expiredRow).toContainText('EXPIRED')
+      await expect(expiredRow).toContainText('Expired')
       await expect(expiredRow).toContainText(
         `Expired ${formatInvitationDate(expiredInvitation.expiresAt)}`,
       )
@@ -749,15 +755,15 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
       })
 
       await expect(pendingRow).toHaveCount(1)
-      await expect(pendingRow).toContainText('PENDING')
+      await expect(pendingRow).toContainText('Pending')
       await expect(pendingRow).toContainText('Resend Invite')
+      await expect(pendingRow).toContainText('Cancel Invite')
     }
 
     await expect(page.getByText(resendTargetInvitation.email, { exact: true })).toHaveCount(1)
-    await expect(page.getByRole('button', { name: /Cancel Invite/i })).toHaveCount(0)
   })
 
-  await test.step('resend inline using the stored row payload without opening a resend modal', async () => {
+  await test.step('resend using the explicit lifecycle confirmation without opening the invite sheet', async () => {
     const invitationRow = page.getByRole('row').filter({
       has: page.getByText(resendTargetInvitation.email, { exact: true }),
     })
@@ -774,12 +780,19 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
 
     await invitationRow.getByRole('button', { name: 'Resend Invite', exact: true }).click()
 
-    await expect(
-      invitationRow.getByRole('button', { name: 'Resending...', exact: true }),
-    ).toBeVisible()
+    const resendDialog = page.getByRole('alertdialog')
+    await expect(resendDialog).toBeVisible()
+    await expect(resendDialog).toContainText('fresh 7-day manager invitation')
     await expect(
       page.getByRole('heading', { name: 'Invite a new Manager', exact: true }),
     ).toHaveCount(0)
+
+    await resendDialog.getByRole('button', { name: 'Resend Invitation', exact: true }).click()
+
+    await expect(
+      invitationRow.getByRole('button', { name: 'Resending...', exact: true }),
+    ).toBeVisible()
+    await expect(resendDialog).toBeHidden()
 
     const [resendResponse, firstInvitationsReadResponse] = await Promise.all([
       resendResponsePromise,
@@ -831,18 +844,25 @@ test('Sprint 10 owner matrix: owner resends a pending or expired manager invitat
       status: 'PENDING',
     })
 
-    const updatedInvitationRow = page.getByRole('row').filter({
+    const lifecycleRows = page.getByRole('row').filter({
       has: page.getByText(resendTargetInvitation.email, { exact: true }),
     })
+    const updatedInvitationRow = lifecycleRows.filter({
+      has: page.getByText('Fresh validity window confirmed from the latest invitation read.', {
+        exact: true,
+      }),
+    })
 
+    await expect(lifecycleRows).toHaveCount(2)
     await expect(updatedInvitationRow).toHaveCount(1)
-    await expect(updatedInvitationRow).toContainText('PENDING')
+    await expect(updatedInvitationRow).toContainText('Pending')
     await expect(updatedInvitationRow).toContainText('In 7 days')
     await expect(updatedInvitationRow).toContainText(
       'Fresh validity window confirmed from the latest invitation read.',
     )
-    await expect(page.getByText(resendTargetInvitation.email, { exact: true })).toHaveCount(1)
-    await expect(page.getByRole('button', { name: /Cancel Invite/i })).toHaveCount(0)
+    await expect(
+      updatedInvitationRow.getByRole('button', { name: 'Cancel Invite', exact: true }),
+    ).toBeVisible()
 
     if (rosterAnchor) {
       await page

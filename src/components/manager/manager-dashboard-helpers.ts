@@ -99,6 +99,12 @@ export function formatFreshnessSource(value: string) {
     return 'Unknown source'
   }
 
+  const normalizedValue = value.trim().toLowerCase()
+
+  if (normalizedValue === 'websocket') {
+    return 'WebSocket'
+  }
+
   return value.replace(/[-_]+/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase())
 }
 

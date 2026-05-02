@@ -27,6 +27,7 @@ const authSessionMocks = vi.hoisted(() => ({
 }))
 
 const ownerApiMocks = vi.hoisted(() => ({
+  useCancelOwnerInvitationMutation: vi.fn(),
   useCreateOwnerRestaurantManagerMutation: vi.fn(),
   useDeleteOwnerRestaurantManagerMutation: vi.fn(),
   useGetOwnerInvitationsQuery: vi.fn(),
@@ -41,6 +42,10 @@ const logoutMocks = vi.hoisted(() => ({
   useLogout: vi.fn(),
 }))
 
+const roleSwitchMocks = vi.hoisted(() => ({
+  useRoleSwitch: vi.fn(),
+}))
+
 vi.mock('@/app/providers/auth-session-provider', () => ({
   AuthSessionProvider: ({ children }: { children: ReactNode }) => children,
   useAuthSession: authSessionMocks.useAuthSession,
@@ -51,6 +56,7 @@ vi.mock('@/services/api/owner-api', async () => {
 
   return {
     ...actual,
+    useCancelOwnerInvitationMutation: ownerApiMocks.useCancelOwnerInvitationMutation,
     useCreateOwnerRestaurantManagerMutation: ownerApiMocks.useCreateOwnerRestaurantManagerMutation,
     useDeleteOwnerRestaurantManagerMutation: ownerApiMocks.useDeleteOwnerRestaurantManagerMutation,
     useGetOwnerInvitationsQuery: ownerApiMocks.useGetOwnerInvitationsQuery,
@@ -64,6 +70,10 @@ vi.mock('@/services/api/owner-api', async () => {
 
 vi.mock('@/hooks/use-logout', () => ({
   useLogout: logoutMocks.useLogout,
+}))
+
+vi.mock('@/hooks/use-role-switch', () => ({
+  useRoleSwitch: roleSwitchMocks.useRoleSwitch,
 }))
 
 vi.stubGlobal(
@@ -231,7 +241,7 @@ const pendingInvitationsFixture: ReadonlyArray<OwnerManagerInvitation> = [
     role: 'MANAGER',
     contextId: 'rest-1',
     status: 'PENDING',
-    expiresAt: '2026-04-11T10:00:00Z',
+    expiresAt: '2026-05-11T10:00:00Z',
     createdAt: '2026-04-04T10:00:00Z',
   },
   {
@@ -241,7 +251,7 @@ const pendingInvitationsFixture: ReadonlyArray<OwnerManagerInvitation> = [
     role: 'MANAGER',
     contextId: 'rest-2',
     status: 'PENDING',
-    expiresAt: '2026-04-11T11:00:00Z',
+    expiresAt: '2026-05-11T11:00:00Z',
     createdAt: '2026-04-04T11:00:00Z',
   },
   {
@@ -251,7 +261,7 @@ const pendingInvitationsFixture: ReadonlyArray<OwnerManagerInvitation> = [
     role: 'WAITER',
     contextId: 'rest-1',
     status: 'PENDING',
-    expiresAt: '2026-04-11T12:00:00Z',
+    expiresAt: '2026-05-11T12:00:00Z',
     createdAt: '2026-04-04T12:00:00Z',
   },
 ]
@@ -268,6 +278,7 @@ let currentRestaurantsQuery: MockQueryResult<OwnerRestaurantListResponse>
 let currentRosterQueries: Record<string, MockQueryResult<OwnerRestaurantManagersResponse>>
 let currentInvitationsQuery: MockQueryResult<OwnerInvitationListResponse>
 let createManagerMutation: ReturnType<typeof vi.fn>
+let cancelInvitationMutation: ReturnType<typeof vi.fn>
 let updateManagerMutation: ReturnType<typeof vi.fn>
 let deleteManagerMutation: ReturnType<typeof vi.fn>
 let lazyFetchInvitations: ReturnType<typeof vi.fn>
@@ -311,12 +322,34 @@ function createInvitationsResponse(
 
 function installMocks() {
   authSessionMocks.useAuthSession.mockReturnValue({
-    token: 'owner-access-token',
-    tempToken: null,
+    accessToken: 'owner-access-token',
+    activeRole: {
+      activeRoleSessionRef: 'active-role-session-ref-owner-1',
+      sessionVersion: 1,
+      selectedRole: ownerRole,
+      createdAt: '2026-04-04T09:00:00Z',
+      idleExpiresAt: '2026-04-04T17:00:00Z',
+      absoluteExpiresAt: '2026-04-11T09:00:00Z',
+    },
+    authEntry: { status: 'idle' },
+    binding: null,
+    clearRecoveryNotice: vi.fn(),
+    idToken: 'owner-id-token',
     roles: [ownerRole],
+    recovery: null,
+    token: 'owner-access-token',
+    tokenSet: { accessToken: 'owner-access-token', refreshToken: 'owner-refresh-token' },
     userName: 'Olivia Owner',
+    isAuthEntryPending: false,
     isInitialized: true,
     isAuthenticated: true,
+    isRoleReady: true,
+    postAuthResolution: {
+      state: 'direct-land',
+      destination: '/owner',
+      selectedRole: ownerRole,
+      roles: [ownerRole],
+    },
     primaryRoleLabel: ownerRole.contextName,
     hasRole: (role: string) => role === 'OWNER',
   })
@@ -324,6 +357,10 @@ function installMocks() {
   logoutMocks.useLogout.mockImplementation(() => ({
     isLoggingOut: false,
     logout: logoutSpy,
+  }))
+  roleSwitchMocks.useRoleSwitch.mockImplementation(() => ({
+    isSwitchingRole: false,
+    switchRole: vi.fn(),
   }))
 
   ownerApiMocks.useGetOwnerOrganizationQuery.mockImplementation(() => currentOrganizationQuery)
@@ -354,6 +391,10 @@ function installMocks() {
   ownerApiMocks.useLazyGetOwnerInvitationsQuery.mockImplementation(() => [lazyFetchInvitations])
   ownerApiMocks.useCreateOwnerRestaurantManagerMutation.mockImplementation(() => [
     createManagerMutation,
+    { isLoading: false, error: undefined },
+  ])
+  ownerApiMocks.useCancelOwnerInvitationMutation.mockImplementation(() => [
+    cancelInvitationMutation,
     { isLoading: false, error: undefined },
   ])
   ownerApiMocks.useUpdateOwnerRestaurantManagerMutation.mockImplementation(() => [
@@ -403,6 +444,14 @@ function resetMockState() {
         }),
     }),
   )
+  cancelInvitationMutation = vi.fn((invitationId: string) => ({
+    unwrap: () =>
+      Promise.resolve({
+        invitationId,
+        status: 'CANCELLED' as const,
+        cancelledAt: '2026-04-04T14:00:00Z',
+      }),
+  }))
   updateManagerMutation = vi.fn(() => ({
     unwrap: () => Promise.resolve(undefined),
   }))
@@ -563,7 +612,7 @@ describe('owner managers route', () => {
       [
         "Email",
         "Status",
-        "Expires",
+        "Lifecycle",
         "Actions",
       ]
     `)
@@ -584,6 +633,9 @@ describe('owner managers route', () => {
     ).not.toBeInTheDocument()
     expect(
       within(northPendingTable).getByRole('button', { name: /resend invite/i }),
+    ).toBeInTheDocument()
+    expect(
+      within(northPendingTable).getByRole('button', { name: /cancel invite/i }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /inactive roster/i }))
@@ -634,6 +686,7 @@ describe('owner managers route', () => {
     expect(within(inviteSheet).getByLabelText(/manager name/i)).toBeInTheDocument()
     expect(within(inviteSheet).getByLabelText(/email address/i)).toBeInTheDocument()
     expect(inviteSheet).toHaveTextContent(/the role is fixed to\s*manager/i)
+    expect(inviteSheet).toHaveTextContent(/lifecycle controls stay visible/i)
     expect(within(inviteSheet).getByRole('button', { name: /^cancel$/i })).toBeInTheDocument()
     expect(
       within(inviteSheet).getByRole('button', { name: /send invitation/i }),
@@ -757,6 +810,17 @@ describe('owner managers route', () => {
           createdAt: new Date(now - 8 * dayInMilliseconds).toISOString(),
         },
         {
+          invitationId: 'invite-cancelled',
+          email: 'north.cancelled@cauppo.test',
+          name: 'Celia Cancelled',
+          role: 'MANAGER',
+          contextId: 'rest-1',
+          status: 'CANCELLED',
+          expiresAt: sevenDaysFromNow,
+          createdAt: new Date(now - dayInMilliseconds).toISOString(),
+          cancelledAt: new Date(now - 30_000).toISOString(),
+        },
+        {
           invitationId: 'invite-other-restaurant',
           email: 'harbor.pending@cauppo.test',
           name: 'Hatem Pending',
@@ -826,9 +890,11 @@ describe('owner managers route', () => {
 
     const pendingRow = screen.getByText(/north\.pending@cauppo\.test/i).closest('tr')
     const expiredRow = screen.getByText(/north\.expired@cauppo\.test/i).closest('tr')
+    const cancelledRow = screen.getByText(/north\.cancelled@cauppo\.test/i).closest('tr')
 
     expect(pendingRow).not.toBeNull()
     expect(expiredRow).not.toBeNull()
+    expect(cancelledRow).not.toBeNull()
 
     expect(within(invitationsTable).queryByText(/alice active/i)).not.toBeInTheDocument()
     expect(
@@ -841,18 +907,31 @@ describe('owner managers route', () => {
     expect(within(expiredRow as HTMLTableRowElement).getByText(/^EXPIRED$/i)).toBeInTheDocument()
     expect(within(expiredRow as HTMLTableRowElement).getByText(/Expired .+/i)).toBeInTheDocument()
     expect(
+      within(cancelledRow as HTMLTableRowElement).getByText(/^CANCELLED$/i),
+    ).toBeInTheDocument()
+    expect(
+      within(cancelledRow as HTMLTableRowElement).getByText(/Cancelled .+/i),
+    ).toBeInTheDocument()
+    expect(
+      within(pendingRow as HTMLTableRowElement).getByRole('button', { name: /cancel invite/i }),
+    ).toBeInTheDocument()
+    expect(
       within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend invite/i }),
     ).toBeInTheDocument()
     expect(
-      within(invitationsTable).queryByRole('button', { name: /cancel invite/i }),
+      within(expiredRow as HTMLTableRowElement).queryByRole('button', { name: /cancel invite/i }),
     ).not.toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/manager name/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/email address/i)).not.toBeInTheDocument()
 
     await user.click(
       within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend invite/i }),
     )
+
+    const resendDialog = await screen.findByRole('alertdialog')
+    expect(within(resendDialog).getByText(/fresh 7-day manager invitation/i)).toBeInTheDocument()
+    await user.click(within(resendDialog).getByRole('button', { name: /^resend invitation$/i }))
 
     await waitFor(() => {
       expect(createManagerMutation).toHaveBeenCalledWith({
@@ -869,7 +948,7 @@ describe('owner managers route', () => {
         name: /resending\.\.\./i,
       }),
     ).toBeDisabled()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 
     resolveResend?.({
       id: 'receipt-expired-resend',
@@ -903,7 +982,64 @@ describe('owner managers route', () => {
       within(refreshedRow as HTMLTableRowElement).getByText(/In 7 days \(.+\)/i),
     ).toBeInTheDocument()
     expect(
-      within(invitationsTable).queryByRole('button', { name: /cancel invite/i }),
-    ).not.toBeInTheDocument()
+      within(refreshedRow as HTMLTableRowElement).queryByRole('button', { name: /cancel invite/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('cancels pending manager invitations through explicit confirmation and keeps the lifecycle row visible', async () => {
+    const user = userEvent.setup()
+
+    lazyFetchInvitations = vi.fn(() => ({
+      unwrap: async () => {
+        const refreshedInvitations = createInvitationsResponse([
+          {
+            ...pendingInvitationsFixture[0],
+            status: 'CANCELLED',
+            cancelledAt: '2026-04-04T14:00:00Z',
+          },
+        ])
+
+        currentInvitationsQuery.data = refreshedInvitations
+
+        return refreshedInvitations
+      },
+    }))
+
+    installMocks()
+
+    renderOwnerManagersRoute('/owner/managers')
+    await selectRestaurant(user, 'North Star Bistro')
+
+    const invitationsTable = getTableByCaption(/north star bistro manager invitations/i)
+    const pendingRow = within(invitationsTable)
+      .getByText(/north\.pending@cauppo\.test/i)
+      .closest('tr')
+
+    expect(pendingRow).not.toBeNull()
+
+    await user.click(
+      within(pendingRow as HTMLTableRowElement).getByRole('button', { name: /cancel invite/i }),
+    )
+
+    const cancelDialog = await screen.findByRole('alertdialog')
+    expect(within(cancelDialog).getByText(/stays visible as cancelled/i)).toBeInTheDocument()
+    await user.click(within(cancelDialog).getByRole('button', { name: /^cancel invitation$/i }))
+
+    await waitFor(() => {
+      expect(cancelInvitationMutation).toHaveBeenCalledWith('invite-1')
+    })
+    await waitFor(() => {
+      expect(lazyFetchInvitations).toHaveBeenCalledTimes(1)
+    })
+
+    expect(await screen.findByText(/invitation cancelled/i)).toBeInTheDocument()
+    const cancelledRow = within(invitationsTable)
+      .getByText(/north\.pending@cauppo\.test/i)
+      .closest('tr')
+
+    expect(cancelledRow).not.toBeNull()
+    expect(
+      within(cancelledRow as HTMLTableRowElement).getByText(/^CANCELLED$/i),
+    ).toBeInTheDocument()
   })
 })

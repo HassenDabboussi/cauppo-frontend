@@ -5,6 +5,8 @@ import { playwrightHarnessEnv } from './e2e/test-env.js'
 const phase3ProofLaneEnabled = process.env.CAUPPO_PLAYWRIGHT_PHASE3_PROOF === 'true'
 const sprint18Phase4ProofLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT18_PHASE4_PROOF === 'true'
+const sprint23ManagerCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT23_MANAGER_CERTIFICATION === 'true'
 const finalAuthCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_FINAL_AUTH_CERTIFICATION === 'true'
 const phase3ProofSpecs = ['phase-3-auth-bootstrap.spec.ts', 'phase-3-auth-fail-closed.spec.ts']
@@ -18,15 +20,30 @@ const finalAuthCertificationSpecs = [
   'final-auth-recovery.spec.ts',
   'final-auth-owner.spec.ts',
 ]
+const sprint23ManagerCertificationSpecs = [
+  'manager/owner-to-manager-invite.spec.ts',
+  'manager/manager-to-staff-invite.spec.ts',
+  'manager/manager-overview-and-analytics.spec.ts',
+  'manager/manager-menu-operations.spec.ts',
+  'manager/manager-tables-qr-operations.spec.ts',
+  'manager/manager-settings-service-mode.spec.ts',
+  'manager/manager-promotions-operations.spec.ts',
+  'manager/manager-feedback-operations.spec.ts',
+]
 const dedicatedProofLaneEnabled =
-  phase3ProofLaneEnabled || sprint18Phase4ProofLaneEnabled || finalAuthCertificationLaneEnabled
+  phase3ProofLaneEnabled ||
+  sprint18Phase4ProofLaneEnabled ||
+  sprint23ManagerCertificationLaneEnabled ||
+  finalAuthCertificationLaneEnabled
 const dedicatedProofSpecs = phase3ProofLaneEnabled
   ? phase3ProofSpecs
   : sprint18Phase4ProofLaneEnabled
     ? sprint18Phase4ProofSpecs
-    : finalAuthCertificationLaneEnabled
-      ? finalAuthCertificationSpecs
-      : []
+    : sprint23ManagerCertificationLaneEnabled
+      ? sprint23ManagerCertificationSpecs
+      : finalAuthCertificationLaneEnabled
+        ? finalAuthCertificationSpecs
+        : []
 
 export default defineConfig({
   testDir: './e2e',
@@ -35,7 +52,7 @@ export default defineConfig({
     ? []
     : [...phase3ProofSpecs, ...sprint18Phase4ProofSpecs, ...finalAuthCertificationSpecs],
   testMatch: dedicatedProofLaneEnabled ? dedicatedProofSpecs : undefined,
-  timeout: dedicatedProofLaneEnabled ? 180_000 : undefined,
+  timeout: dedicatedProofLaneEnabled ? 240_000 : undefined,
   use: {
     baseURL: playwrightHarnessEnv.baseURL,
     trace: 'on-first-retry',

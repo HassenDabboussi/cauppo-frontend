@@ -1,0 +1,54 @@
+{
+  "cookies": [
+    {
+      "name": "zitadel.useragent",
+      "value": "MTc3NzIwMjAxN3w4S2RkS09PWUtmVHl6bFRzdG9kclg0UFNuSGVuNm12dU5WNlpLUXl0clJtdjdDS0taME9QaGpQTE8xZzVCc3lMMDdMVDhqSVd0Q1RldnFTZWI4VWFfc1dlODlXaDhnPT18zTCEMGB7PFWfxTg9M_3LV2Qmwqkztg1jk94awdUBgAE=",
+      "domain": ".auth.cauppo.localhost",
+      "path": "/",
+      "expires": 1808738017.543917,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "fingerprintId",
+      "value": "cf856cb2-0eef-41a0-a7d3-8f285e82f33e",
+      "domain": "auth.cauppo.localhost",
+      "path": "/",
+      "expires": 1808738026.836132,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "sessions",
+      "value": "%5B%7B%22id%22%3A%22370283268043440137%22%2C%22token%22%3A%22S9tjdkF-2cfBGVHWNXgD26pfcrepUmQOp2ikzS1dupt2n3ejPZM1L5FtFay4JLEb43zTcsJXWBHPbg%22%2C%22creationTs%22%3A%221777202026587%22%2C%22expirationTs%22%3A%221777288426587%22%2C%22changeTs%22%3A%221777202029038%22%2C%22loginName%22%3A%22test-owner%22%2C%22organization%22%3A%22368900763134525445%22%2C%22requestId%22%3A%22oidc_V2_370283252860125193%22%7D%5D",
+      "domain": "auth.cauppo.localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://app.cauppo.localhost",
+      "localStorage": [
+        {
+          "name": "cauppo_auth_v1",
+          "value": "{\"version\":3,\"tokenSet\":{\"accessToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM3MDM5ODUxNzc2OTc5NzY0NyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzcxMDM0Mzk5MjcxMDI2NzAzIiwiYXVkIjpbIjM3MDM5OTQ0Njc1NzgwMTk5OSIsIjM3MDM5OTUwMTgyMDY5MDQ0NyIsIjM3MDM5OTU3OTUxNTk3Nzc0MyIsIjM3MDM5OTY0NTA2NDU2MDY1NSIsIjM3MDM5OTczODE3ODEwOTQ1NSIsIjM3MDM5OTgyMDYyMTM0ODg3OSIsIjM3MDM5OTg3OTEyMzUwMTA3MSIsIjM3MDM5OTI4NzIyMzI1NTA1NSJdLCJleHAiOjE3Nzc2OTI5MzgsImlhdCI6MTc3NzY0OTczOCwibmJmIjoxNzc3NjQ5NzM4LCJjbGllbnRfaWQiOiIzNzAzOTk0NDY3NTc4MDE5OTkiLCJqdGkiOiJWMl8zNzEwMzQ0MDMyMzA0NDk2NzktYXRfMzcxMDM0NDAzMjMwNTE1MjE1In0.EkAGqmnhYb8NA2tCeJ1aUWPbfl4fqAQ0JFQeEPnJra-Q8PsxD5cfWWJIWalnar3cW6wKpx1a6q1vR-SCkX8CmkaAF-w9qixQfskgWOanTCg7YH9xl91sJPt5lI71-xkR8x0SWprEJNF4lkA_JUDi7E4ykyRcJZdEvZDiCq9B1vjEs9mzFNTarzaE5Bz3PhKqx8vvL-GCS79TXPkmP49H_IaeEJuyxNbRw73XsZ06hjHi_d8UEeGMu3ZmQF7VbMNdCeHGWdPrqa1WM0mWx5fWN4yl5LrbXqEOevArPPctxBfOpTXJ_Dq_NKGAXz75ODlfMmZKI4dl2IU3ottI4Wz-bA\",\"refreshToken\":\"YyXGX6i_V5ZgJqMEGVEnEiJwotugsQ6iu_YYUJ34Xl6r46qlJwzOWYZm8RTgtbStwV4eN3zqlnY-cKIcBVzJiqRJ-oCpXSwDxcI-nxfE\",\"idToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM3MDM5ODUxNzc2OTc5NzY0NyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzcxMDM0Mzk5MjcxMDI2NzAzIiwiYXVkIjpbIjM3MDM5OTQ0Njc1NzgwMTk5OSIsIjM3MDM5OTUwMTgyMDY5MDQ0NyIsIjM3MDM5OTU3OTUxNTk3Nzc0MyIsIjM3MDM5OTY0NTA2NDU2MDY1NSIsIjM3MDM5OTczODE3ODEwOTQ1NSIsIjM3MDM5OTgyMDYyMTM0ODg3OSIsIjM3MDM5OTg3OTEyMzUwMTA3MSIsIjM3MDM5OTI4NzIyMzI1NTA1NSJdLCJleHAiOjE3Nzc2OTI5MzgsImlhdCI6MTc3NzY0OTczOCwiYXV0aF90aW1lIjoxNzc3NjQ5NzM3LCJhbXIiOlsicHdkIl0sImF6cCI6IjM3MDM5OTQ0Njc1NzgwMTk5OSIsImNsaWVudF9pZCI6IjM3MDM5OTQ0Njc1NzgwMTk5OSIsImF0X2hhc2giOiIyczU0bXdvZlllS0NSN01ZNWY5NjZBIiwic2lkIjoiMzcxMDM0NDAwOTQ4NzQ4MzAzIn0.qzrSHKizqu8rJUNeLzCExkJkRKahWfnA1av5rPGom8VaJdEn3mpMGhXw222JcVTeR2i1GAtbbyc6PBgXou6vjMnXe0hMFVS-cx1jzr5Xfxfh9_XfJHtVKgNUFT9LOuoH39PkhCtMsEpP7zVRrmU8WcGana7Mj9zfZPETVX3KDDtZaihqx1F7yBHkGL_W72Ggum5W_bgjpOGlDaP_j31G-c3_XOtNrupZGhdeemQ4MG1gbs17Tgn2Bk_CehvVpThCGNrt1fJotSEy45h2GIHAmXZE75h4qsnNyyQzFbGj0EcM0YmAQc_D-O8wiVPzg879tk1fjZHNNVkTAXuiIUyhsg\",\"tokenType\":\"Bearer\",\"scope\":\"openid profile email offline_access urn:zitadel:iam:org:project:id:370399287223255055:aud\",\"accessTokenExpiresAt\":\"2026-05-02T03:35:37.053Z\"},\"binding\":{\"issuer\":\"http://auth.cauppo.localhost\",\"subject\":\"371034399271026703\",\"sid\":\"371034400948748303\",\"clientId\":\"370399446757801999\",\"authTime\":\"2026-05-01T15:35:37.000Z\",\"sessionExpiresAt\":\"2026-05-08T15:35:37.000Z\",\"refreshExpiresAt\":\"2026-05-08T15:35:37.000Z\"},\"roles\":[],\"user\":{\"id\":\"757443c9-a28c-476c-bf71-43038916f332\",\"name\":\"Sprint23 Manager1777649732881-wqhy6v\",\"email\":\"sprint23-owner-manager-1777649732881-wqhy6v@test.local\",\"username\":\"sprint23_manager1777649732881_wqhy6v\"},\"activeRole\":null}"
+        }
+      ]
+    },
+    {
+      "origin": "http://auth.cauppo.localhost",
+      "localStorage": [
+        {
+          "name": "cp-theme",
+          "value": "system"
+        }
+      ]
+    }
+  ]
+}

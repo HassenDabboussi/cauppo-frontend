@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
@@ -14,14 +14,18 @@ import {
   analyticsManagerLiveWebSocketPath,
   notificationRealtimeWebSocketApprovedRoles,
   notificationRealtimeWebSocketHandshakeContract,
-} from '@/contracts/ws/active-role-handshake.contract'
+} from '../../../contracts/ws/active-role-handshake.contract'
 import { activeRoleRecoveryState } from '@/lib/auth-recovery'
 import { isActiveRoleWebSocketAuthFailureEnvelope } from '@/lib/active-role-websocket-proof'
-import { baseApi } from '@/services/api/base-api'
+import { analyticsApi, managerOverviewTag } from '@/services/api/analytics-api'
 import {
   buildAnalyticsManagerLiveWebSocketHandshake,
   buildNotificationRealtimeWebSocketHandshake,
 } from '@/services/ws/active-role-handshake'
+import {
+  mergeManagerOverviewWithLiveMessage,
+  parseManagerAnalyticsLiveMessage,
+} from '@/services/ws/manager-analytics-live'
 import { clearActiveRole, setRecoveryState } from '@/store/auth-slice'
 import { useAppDispatch } from '@/store/store'
 
@@ -299,27 +303,44 @@ export function ActiveRoleLiveWebSocketController(
     accessToken: null,
     activeRoleSessionRef: null,
   })
-  const [, setAnalyticsReconnectRevision] = useState(0)
-  const [, setNotificationReconnectRevision] = useState(0)
+  const [analyticsReconnectRevision, setAnalyticsReconnectRevision] = useState(0)
+  const [notificationReconnectRevision, setNotificationReconnectRevision] = useState(0)
   const activeRoleSessionRef = isRoleReady ? activeRole?.activeRoleSessionRef ?? null : null
+
+  const notificationReconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const analyticsReconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const notificationReconnectDelayRef = useRef(1000)
+  const analyticsReconnectDelayRef = useRef(1000)
 
   liveSessionRef.current = {
     accessToken,
     activeRoleSessionRef,
   }
 
-  const plan = resolveLaneBLiveWebSocketPlan({
-    pathname: location.pathname,
-    role: isRoleReady ? activeRole?.selectedRole.role : null,
-    accessToken,
-    activeRoleSessionRef,
-    analyticsWsUrl: import.meta.env.VITE_ANALYTICS_WS_URL,
-    notificationWsUrl: import.meta.env.VITE_WS_URL,
-    reconnect: {
-      analytics: analyticsReconnectRef.current,
-      notification: notificationReconnectRef.current,
-    },
-  })
+  const plan = useMemo(
+    () =>
+      resolveLaneBLiveWebSocketPlan({
+        pathname: location.pathname,
+        role: isRoleReady ? activeRole?.selectedRole.role : null,
+        accessToken,
+        activeRoleSessionRef,
+        analyticsWsUrl: import.meta.env.VITE_ANALYTICS_WS_URL,
+        notificationWsUrl: import.meta.env.VITE_WS_URL,
+        reconnect: {
+          analytics: analyticsReconnectRef.current,
+          notification: notificationReconnectRef.current,
+        },
+      }),
+    [
+      location.pathname,
+      isRoleReady,
+      activeRole?.selectedRole.role,
+      accessToken,
+      activeRoleSessionRef,
+      analyticsReconnectRevision,
+      notificationReconnectRevision,
+    ],
+  )
 
   useEffect(() => {
     if (plan.notification.mode !== 'connect') {
@@ -344,6 +365,10 @@ export function ActiveRoleLiveWebSocketController(
       activeRoleSessionRef,
     }
     let disposed = false
+
+    socket.addEventListener('open', () => {
+      notificationReconnectDelayRef.current = 1000
+    })
 
     socket.addEventListener('message', (event) => {
       const parsedMessage = parseSocketMessage(event.data)
@@ -386,13 +411,22 @@ export function ActiveRoleLiveWebSocketController(
 
       notificationSocketRef.current = null
 
-      startTransition(() => {
-        setNotificationReconnectRevision((revision) => revision + 1)
-      })
+      const delay = notificationReconnectDelayRef.current
+      notificationReconnectDelayRef.current = Math.min(delay * 2, 30000)
+
+      notificationReconnectTimeoutRef.current = setTimeout(() => {
+        startTransition(() => {
+          setNotificationReconnectRevision((revision) => revision + 1)
+        })
+      }, delay)
     })
 
     return () => {
       disposed = true
+      if (notificationReconnectTimeoutRef.current) {
+        clearTimeout(notificationReconnectTimeoutRef.current)
+        notificationReconnectTimeoutRef.current = null
+      }
       if (notificationSocketRef.current === socket) {
         notificationSocketRef.current = null
       }
@@ -423,6 +457,10 @@ export function ActiveRoleLiveWebSocketController(
       activeRoleSessionRef,
     }
     let disposed = false
+
+    socket.addEventListener('open', () => {
+      analyticsReconnectDelayRef.current = 1000
+    })
 
     socket.addEventListener('message', (event) => {
       const parsedMessage = parseSocketMessage(event.data)
@@ -457,7 +495,17 @@ export function ActiveRoleLiveWebSocketController(
         analyticsReconnectRef.current = reconnectCursor
       }
 
-      dispatch(baseApi.util.invalidateTags(['ManagerAnalytics']))
+      const liveMessage = parseManagerAnalyticsLiveMessage(parsedMessage)
+
+      if (!liveMessage) {
+        return
+      }
+
+      dispatch(
+        analyticsApi.util.updateQueryData('getManagerOverview', undefined, (draft) =>
+          mergeManagerOverviewWithLiveMessage(draft, liveMessage),
+        ),
+      )
     })
 
     socket.addEventListener('close', () => {
@@ -466,14 +514,24 @@ export function ActiveRoleLiveWebSocketController(
       }
 
       analyticsSocketRef.current = null
+      dispatch(analyticsApi.util.invalidateTags([managerOverviewTag]))
 
-      startTransition(() => {
-        setAnalyticsReconnectRevision((revision) => revision + 1)
-      })
+      const delay = analyticsReconnectDelayRef.current
+      analyticsReconnectDelayRef.current = Math.min(delay * 2, 30000)
+
+      analyticsReconnectTimeoutRef.current = setTimeout(() => {
+        startTransition(() => {
+          setAnalyticsReconnectRevision((revision) => revision + 1)
+        })
+      }, delay)
     })
 
     return () => {
       disposed = true
+      if (analyticsReconnectTimeoutRef.current) {
+        clearTimeout(analyticsReconnectTimeoutRef.current)
+        analyticsReconnectTimeoutRef.current = null
+      }
       if (analyticsSocketRef.current === socket) {
         analyticsSocketRef.current = null
       }

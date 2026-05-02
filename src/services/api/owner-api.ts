@@ -3,6 +3,7 @@ import {
   OWNER_ENDPOINTS,
   type OwnerBillingCycle,
   type OwnerCancelOrganizationTransferResponse,
+  type OwnerCancelInvitationResponse,
   type OwnerCreateOrganizationTransferBody,
   type OwnerCreateRestaurantManagerBody,
   type OwnerCreateRestaurantManagerReceipt,
@@ -75,6 +76,13 @@ type OwnerRestaurantDetailWireResponse = Partial<OwnerRestaurantDetail> & {
   isActive: boolean
   updatedAt: string
   createdAt?: string
+}
+
+type OwnerCancelInvitationWireResponse = Partial<OwnerCancelInvitationResponse> & {
+  invitationId?: string
+  id?: string
+  status?: OwnerInvitationStatus
+  cancelledAt?: string
 }
 
 type OwnerRestaurantUpdateDetailedWireResponse = OwnerRestaurantDetailWireResponse & {
@@ -710,6 +718,20 @@ const normalizeOwnerInvitation = (invitation: OwnerInvitationWireItem): OwnerMan
   status: isOwnerInvitationStatus(invitation.status) ? invitation.status : 'PENDING',
   expiresAt: typeof invitation.expiresAt === 'string' ? invitation.expiresAt : '',
   createdAt: typeof invitation.createdAt === 'string' ? invitation.createdAt : '',
+  cancelledAt: typeof invitation.cancelledAt === 'string' ? invitation.cancelledAt : null,
+})
+
+const normalizeOwnerCancelInvitationResponse = (
+  response: OwnerCancelInvitationWireResponse,
+): OwnerCancelInvitationResponse => ({
+  invitationId:
+    typeof response.invitationId === 'string'
+      ? response.invitationId
+      : typeof response.id === 'string'
+        ? response.id
+        : '',
+  status: 'CANCELLED',
+  cancelledAt: typeof response.cancelledAt === 'string' ? response.cancelledAt : '',
 })
 
 const normalizeOwnerInvitationPagination = (
@@ -1199,6 +1221,19 @@ export const ownerApi = baseApi.injectEndpoints({
         })) ?? []),
       ],
     }),
+    cancelOwnerInvitation: builder.mutation<OwnerCancelInvitationResponse, string>({
+      query: (invitationId) => ({
+        url: OWNER_ENDPOINTS.invitationById(invitationId),
+        method: 'DELETE',
+      }),
+      transformResponse: (response: OwnerCancelInvitationWireResponse) =>
+        normalizeOwnerCancelInvitationResponse(response),
+      invalidatesTags: (_result, _error, invitationId) => [
+        { type: 'OwnerInvitation' as const, id: 'LIST' },
+        getInvitationListTag(undefined),
+        { type: 'OwnerInvitation' as const, id: invitationId },
+      ],
+    }),
     createOwnerRestaurantManager: builder.mutation<
       OwnerCreateRestaurantManagerReceipt,
       { restaurantId: string; body: OwnerCreateRestaurantManagerBody }
@@ -1261,6 +1296,7 @@ export const ownerApi = baseApi.injectEndpoints({
 })
 
 export const {
+  useCancelOwnerInvitationMutation,
   useCancelOwnerOrganizationTransferMutation,
   useCreateOwnerOrganizationTransferMutation,
   useCreateOwnerRestaurantManagerMutation,

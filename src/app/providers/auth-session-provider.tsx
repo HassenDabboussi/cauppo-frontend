@@ -197,6 +197,20 @@ type RoleHydrationStatus = 'idle' | 'loading' | 'resolved'
 
 const AuthSessionContext = createContext<AuthSessionContextValue | null>(null)
 
+const ACCESS_TOKEN_RESTORE_REFRESH_BUFFER_MS = 60 * 1000
+
+const shouldRefreshStoredSession = (
+  tokenSet: StoredAuthSession['tokenSet'],
+) => {
+  const expiresAt = Date.parse(tokenSet.accessTokenExpiresAt)
+
+  if (!Number.isFinite(expiresAt)) {
+    return true
+  }
+
+  return expiresAt <= Date.now() + ACCESS_TOKEN_RESTORE_REFRESH_BUFFER_MS
+}
+
 export function AuthSessionProvider({ children }: PropsWithChildren) {
   const dispatch = useAppDispatch()
   const tokenSet = useAppSelector((state) => state.auth.tokenSet)
@@ -236,7 +250,35 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
     let isActive = true
 
-    setIsRestoring(true)
+    const shouldBlockOnRestore =
+      storedSession.roles.length === 0 && !storedSession.activeRole
+    const shouldRefreshSessionOnRestore = shouldRefreshStoredSession(
+      storedSession.tokenSet,
+    )
+
+    dispatch(
+      setAuthenticatedSession({
+        tokenSet: storedSession.tokenSet,
+        binding: storedSession.binding,
+        roles: storedSession.roles,
+        user: storedSession.user,
+        activeRole: storedSession.activeRole,
+      }),
+    )
+
+    if (shouldBlockOnRestore) {
+      setIsRestoring(true)
+    }
+
+    if (!shouldRefreshSessionOnRestore) {
+      if (shouldBlockOnRestore) {
+        setIsRestoring(false)
+      }
+
+      return () => {
+        isActive = false
+      }
+    }
 
     void refreshPkceTokenSet(storedSession.tokenSet.refreshToken)
       .then(async (result) => {
@@ -276,16 +318,27 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
           dispatch(
             setPostLoginRefreshOutcome({
-              outcome: refreshOutcome,
+              outcome: refreshOutcome.outcome,
             }),
           )
 
-          if (refreshOutcome.outcome === 'SIGN_IN_REQUIRED') {
+          if (refreshOutcome.outcome.outcome === 'SIGN_IN_REQUIRED') {
             clearAuthSession()
             dispatch(clearCredentials())
             dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
             setRoleHydrationStatus('resolved')
             return
+          }
+
+          if (storedSession.activeRole && refreshOutcome.activeRoleSessionRef) {
+            dispatch(
+              setActiveRole({
+                activeRole: {
+                  ...storedSession.activeRole,
+                  activeRoleSessionRef: refreshOutcome.activeRoleSessionRef,
+                },
+              }),
+            )
           }
 
           const refreshedActiveRole = await loadActiveRole(undefined, false).unwrap()
@@ -350,7 +403,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
         dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
       })
       .finally(() => {
-        if (isActive) {
+        if (isActive && shouldBlockOnRestore) {
           setIsRestoring(false)
         }
       })

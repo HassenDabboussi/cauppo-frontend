@@ -3,14 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthSession } from '@/app/providers/auth-session-provider'
 import { createLegacyAuthRouteNotice } from '@/components/auth/auth-helpers'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { clearAuthSession } from '@/lib/auth-storage'
 import { clearCredentials, clearRecoveryState } from '@/store/auth-slice'
 import { useAppDispatch } from '@/store/store'
@@ -36,19 +28,23 @@ export function AuthRecoveryDialog() {
   }
 
   return (
-    <Dialog open>
-      <DialogContent
-        aria-describedby='auth-recovery-description'
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onInteractOutside={(event) => event.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>{recovery.title}</DialogTitle>
-          <DialogDescription id='auth-recovery-description'>
+    <div
+      aria-labelledby='auth-recovery-title'
+      aria-describedby='auth-recovery-description'
+      aria-modal='true'
+      className='fixed inset-0 z-50 flex items-center justify-center bg-neutral-dark/45 px-4 backdrop-blur-sm'
+      role='dialog'
+    >
+      <div className='w-full max-w-lg rounded-3xl border border-border bg-surface p-6 shadow-lg'>
+        <div className='space-y-2'>
+          <h2 className='text-lg font-semibold text-neutral-dark' id='auth-recovery-title'>
+            {recovery.title}
+          </h2>
+          <p className='text-sm leading-relaxed text-neutral-500' id='auth-recovery-description'>
             {recovery.description}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
+          </p>
+        </div>
+        <div className='mt-6 flex justify-end'>
           <Button
             className='w-full bg-primary text-primary-foreground hover:bg-primary/90 sm:w-auto'
             onClick={handleContinue}
@@ -56,8 +52,8 @@ export function AuthRecoveryDialog() {
           >
             Sign In Again
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </div>
+    </div>
   )
 }

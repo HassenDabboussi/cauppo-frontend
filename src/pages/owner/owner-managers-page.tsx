@@ -1,4 +1,13 @@
-import { CircleAlert, Loader2, RefreshCw, Users } from 'lucide-react'
+import {
+  CircleAlert,
+  Clock,
+  Loader2,
+  RefreshCw,
+  Search,
+  UserCheck,
+  Users,
+  UserX,
+} from 'lucide-react'
 import { useEffect, useState, useTransition } from 'react'
 
 import { getApiErrorMessage, isApiError } from '@/components/auth/auth-helpers'
@@ -12,9 +21,20 @@ import {
   StateBanner,
 } from '@/components/state/read-state'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -32,6 +52,7 @@ import type {
 } from '@/contracts/rest/owner.contract'
 import { cn } from '@/lib/utils'
 import {
+  useCancelOwnerInvitationMutation,
   useCreateOwnerRestaurantManagerMutation,
   useDeleteOwnerRestaurantManagerMutation,
   useGetOwnerInvitationsQuery,
@@ -53,6 +74,8 @@ type ManagerActionState = {
   managerId: string
 } | null
 
+type InvitationStatusFilter = 'ALL' | 'CANCELLED' | 'EXPIRED' | 'PENDING'
+
 type ResendConfirmationOutcome =
   | {
       invitation: OwnerManagerInvitation
@@ -73,7 +96,8 @@ const ownerInvitationListQuery = { page: 1, limit: 100 } as const
 
 const isVisibleInvitationStatus = (
   status: OwnerManagerInvitation['status'],
-): status is 'EXPIRED' | 'PENDING' => status === 'PENDING' || status === 'EXPIRED'
+): status is 'CANCELLED' | 'EXPIRED' | 'PENDING' =>
+  status === 'PENDING' || status === 'EXPIRED' || status === 'CANCELLED'
 
 const filterOwnerManagerInvitations = (
   invitations: ReadonlyArray<OwnerManagerInvitation>,
@@ -89,6 +113,8 @@ const filterOwnerManagerInvitations = (
 const resolveManagerMutationId = (manager: OwnerRestaurantManager) => manager.roleId ?? manager.id
 
 const normalizeInvitationEmail = (value: string) => value.trim().toLowerCase()
+
+const normalizeSearchValue = (value: string) => value.trim().toLowerCase()
 
 const resolveTimestamp = (value: string) => {
   const parsed = Date.parse(value)
@@ -252,6 +278,32 @@ const buildResendReadFeedback = (
   tone: 'warning',
 })
 
+const buildCancelFeedback = (error: unknown): Exclude<ManagersNotice, null> => {
+  if (isApiError(error)) {
+    if (error.status === 403) {
+      return {
+        title: 'Invitation cancellation blocked for this owner scope',
+        description: error.message,
+        tone: 'destructive',
+      }
+    }
+
+    if (error.status === 409) {
+      return {
+        title: 'Invitation state changed elsewhere',
+        description: error.message,
+        tone: 'warning',
+      }
+    }
+  }
+
+  return {
+    title: 'Unable to cancel invitation',
+    description: getApiErrorMessage(error, 'The manager invitation could not be cancelled.'),
+    tone: 'destructive',
+  }
+}
+
 const buildResendConfirmationFeedback = (
   outcome: ResendConfirmationOutcome,
   invitation: OwnerManagerInvitation,
@@ -350,6 +402,7 @@ const getNoticeClassName = (tone: NonNullable<ManagersNotice>['tone']) => {
 export function OwnerManagersPage() {
   const organizationQuery = useGetOwnerOrganizationQuery()
   const restaurantsQuery = useGetOwnerRestaurantsQuery({ status: 'active' })
+  const [cancelOwnerInvitation] = useCancelOwnerInvitationMutation()
   const [createOwnerRestaurantManager, createOwnerRestaurantManagerState] =
     useCreateOwnerRestaurantManagerMutation()
   const [resendOwnerRestaurantManager] = useCreateOwnerRestaurantManagerMutation()
@@ -360,6 +413,9 @@ export function OwnerManagersPage() {
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>()
   const [rosterTab, setRosterTab] = useState<'active' | 'inactive'>('active')
   const [isInviteOpen, setIsInviteOpen] = useState(false)
+  const [managerSearchQuery, setManagerSearchQuery] = useState('')
+  const [invitationStatusFilter, setInvitationStatusFilter] =
+    useState<InvitationStatusFilter>('ALL')
   const [inviteFeedback, setInviteFeedback] = useState<ManagersNotice>(null)
   const [invitationFeedback, setInvitationFeedback] = useState<ManagersNotice>(null)
   const [rosterFeedback, setRosterFeedback] = useState<ManagersNotice>(null)
@@ -373,8 +429,13 @@ export function OwnerManagersPage() {
     Record<string, ReadonlyArray<OwnerManagerInvitation>>
   >({})
   const [resendingInvitationId, setResendingInvitationId] = useState<string | null>(null)
+  const [cancelingInvitationId, setCancelingInvitationId] = useState<string | null>(null)
   const [confirmedInvitationId, setConfirmedInvitationId] = useState<string | null>(null)
   const [pendingResendInvitation, setPendingResendInvitation] =
+    useState<OwnerManagerInvitation | null>(null)
+  const [resendConfirmationInvitation, setResendConfirmationInvitation] =
+    useState<OwnerManagerInvitation | null>(null)
+  const [cancelConfirmationInvitation, setCancelConfirmationInvitation] =
     useState<OwnerManagerInvitation | null>(null)
   const [isRefreshingInvitations, setIsRefreshingInvitations] = useState(false)
   const [isRestaurantTransitionPending, startRestaurantTransition] = useTransition()
@@ -428,8 +489,11 @@ export function OwnerManagersPage() {
       setConfirmingRemovalManagerId(null)
       setActionState(null)
       setResendingInvitationId(null)
+      setCancelingInvitationId(null)
       setConfirmedInvitationId(null)
       setPendingResendInvitation(null)
+      setResendConfirmationInvitation(null)
+      setCancelConfirmationInvitation(null)
     }
   }, [restaurants, selectedRestaurantId])
 
@@ -499,9 +563,32 @@ export function OwnerManagersPage() {
         ? filterOwnerManagerInvitations(invitationsQuery.data.invitations, selectedRestaurantId)
         : (invitationSnapshots[selectedRestaurantId] ?? [])
     : []
-  const rosterRows = rosterSource.filter((manager) =>
-    rosterTab === 'active' ? manager.isActive : !manager.isActive,
-  )
+  const normalizedSearch = normalizeSearchValue(managerSearchQuery)
+  const rosterRows = rosterSource.filter((manager) => {
+    const matchesTab = rosterTab === 'active' ? manager.isActive : !manager.isActive
+    const matchesSearch = normalizedSearch
+      ? normalizeSearchValue(`${manager.name} ${manager.email}`).includes(normalizedSearch)
+      : true
+
+    return matchesTab && matchesSearch
+  })
+  const visibleManagerInvitations = managerInvitations.filter((invitation) => {
+    const matchesStatus =
+      invitationStatusFilter === 'ALL' || invitation.status === invitationStatusFilter
+    const matchesSearch = normalizedSearch
+      ? normalizeSearchValue(`${invitation.name} ${invitation.email}`).includes(normalizedSearch)
+      : true
+
+    return matchesStatus && matchesSearch
+  })
+  const activeManagerCount = rosterSource.filter((manager) => manager.isActive).length
+  const inactiveManagerCount = rosterSource.filter((manager) => !manager.isActive).length
+  const pendingInvitationCount = managerInvitations.filter(
+    (invitation) => invitation.status === 'PENDING',
+  ).length
+  const expiredOrCancelledInvitationCount = managerInvitations.filter(
+    (invitation) => invitation.status === 'EXPIRED' || invitation.status === 'CANCELLED',
+  ).length
   const hasRosterSnapshot = Boolean(selectedRestaurantId && rosterSnapshots[selectedRestaurantId])
   const hasInvitationSnapshot = Boolean(
     selectedRestaurantId && invitationSnapshots[selectedRestaurantId],
@@ -531,6 +618,25 @@ export function OwnerManagersPage() {
       ...current,
       [restaurantId]: invitations,
     }))
+  }
+
+  const applyCancelledInvitationSnapshot = (
+    invitation: OwnerManagerInvitation,
+    cancelledAt: string,
+  ) => {
+    if (!selectedRestaurantId) {
+      return
+    }
+
+    const currentInvitations = invitationSnapshots[selectedRestaurantId] ?? managerInvitations
+    applyInvitationSnapshot(
+      selectedRestaurantId,
+      currentInvitations.map((candidate) =>
+        candidate.invitationId === invitation.invitationId
+          ? { ...candidate, status: 'CANCELLED', cancelledAt }
+          : candidate,
+      ),
+    )
   }
 
   const handleRefreshInvitations = async () => {
@@ -606,8 +712,11 @@ export function OwnerManagersPage() {
       setConfirmingRemovalManagerId(null)
       setActionState(null)
       setResendingInvitationId(null)
+      setCancelingInvitationId(null)
       setConfirmedInvitationId(null)
       setPendingResendInvitation(null)
+      setResendConfirmationInvitation(null)
+      setCancelConfirmationInvitation(null)
     })
   }
 
@@ -706,6 +815,84 @@ export function OwnerManagersPage() {
     } finally {
       setResendingInvitationId(null)
     }
+  }
+
+  const handleRequestResendInvitation = (invitation: OwnerManagerInvitation) => {
+    setInvitationFeedback(null)
+    setResendConfirmationInvitation(invitation)
+  }
+
+  const handleConfirmResendInvitation = async () => {
+    const invitation = resendConfirmationInvitation
+
+    if (!invitation) {
+      return
+    }
+
+    setResendConfirmationInvitation(null)
+    await handleResendInvitation(invitation)
+  }
+
+  const handleRequestCancelInvitation = (invitation: OwnerManagerInvitation) => {
+    setInvitationFeedback(null)
+    setCancelConfirmationInvitation(invitation)
+  }
+
+  const handleCancelInvitation = async (invitation: OwnerManagerInvitation) => {
+    if (!selectedRestaurantId) {
+      return
+    }
+
+    setInvitationFeedback(null)
+    setPageNotice(null)
+    setCancelingInvitationId(invitation.invitationId)
+
+    try {
+      const cancelledInvitation = await cancelOwnerInvitation(invitation.invitationId).unwrap()
+
+      try {
+        const refreshedInvitations = await fetchOwnerInvitations(ownerInvitationListQuery).unwrap()
+        const nextInvitations = filterOwnerManagerInvitations(
+          refreshedInvitations.invitations,
+          selectedRestaurantId,
+        )
+
+        applyInvitationSnapshot(selectedRestaurantId, nextInvitations)
+      } catch (readError) {
+        applyCancelledInvitationSnapshot(invitation, cancelledInvitation.cancelledAt)
+        setInvitationFeedback({
+          title: 'Invitation cancelled, but the latest read failed',
+          description: getApiErrorMessage(
+            readError,
+            `${invitation.email} was cancelled, but the canonical invitations feed could not be refreshed. The local row is marked cancelled from the mutation receipt until the next successful read.`,
+          ),
+          tone: 'warning',
+        })
+        return
+      }
+
+      setConfirmedInvitationId(null)
+      setInvitationFeedback({
+        title: 'Invitation cancelled',
+        description: `${invitation.email} can no longer accept the manager invitation for ${selectedRestaurant?.name ?? 'the selected restaurant'}.`,
+        tone: 'success',
+      })
+    } catch (error) {
+      setInvitationFeedback(buildCancelFeedback(error))
+    } finally {
+      setCancelingInvitationId(null)
+    }
+  }
+
+  const handleConfirmCancelInvitation = async () => {
+    const invitation = cancelConfirmationInvitation
+
+    if (!invitation) {
+      return
+    }
+
+    setCancelConfirmationInvitation(null)
+    await handleCancelInvitation(invitation)
   }
 
   const handleManagerStatusChange = async (
@@ -906,6 +1093,102 @@ export function OwnerManagersPage() {
         />
       ) : null}
 
+      {selectedRestaurantId ? (
+        <div className='grid gap-4 md:grid-cols-4'>
+          <Card className='border-neutral-200 bg-surface shadow-sm'>
+            <CardContent className='flex items-center gap-4 p-4'>
+              <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
+                <Users className='h-5 w-5' aria-hidden='true' />
+              </div>
+              <div>
+                <p className='text-xs font-medium uppercase text-neutral-500'>Total Managers</p>
+                <p className='text-2xl font-semibold text-neutral-dark'>{rosterSource.length}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className='border-neutral-200 bg-surface shadow-sm'>
+            <CardContent className='flex items-center gap-4 p-4'>
+              <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700'>
+                <UserCheck className='h-5 w-5' aria-hidden='true' />
+              </div>
+              <div>
+                <p className='text-xs font-medium uppercase text-neutral-500'>Active</p>
+                <p className='text-2xl font-semibold text-neutral-dark'>{activeManagerCount}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className='border-neutral-200 bg-surface shadow-sm'>
+            <CardContent className='flex items-center gap-4 p-4'>
+              <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-700'>
+                <UserX className='h-5 w-5' aria-hidden='true' />
+              </div>
+              <div>
+                <p className='text-xs font-medium uppercase text-neutral-500'>Inactive</p>
+                <p className='text-2xl font-semibold text-neutral-dark'>{inactiveManagerCount}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className='border-neutral-200 bg-surface shadow-sm'>
+            <CardContent className='flex items-center gap-4 p-4'>
+              <div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-700'>
+                <Clock className='h-5 w-5' aria-hidden='true' />
+              </div>
+              <div>
+                <p className='text-xs font-medium uppercase text-neutral-500'>Pending Invites</p>
+                <p className='text-2xl font-semibold text-neutral-dark'>{pendingInvitationCount}</p>
+                {expiredOrCancelledInvitationCount > 0 ? (
+                  <p className='text-xs text-neutral-500'>
+                    {expiredOrCancelledInvitationCount} expired or cancelled
+                  </p>
+                ) : null}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {selectedRestaurantId ? (
+        <Card className='border-neutral-200 bg-surface shadow-sm'>
+          <CardContent className='grid gap-4 p-4 lg:grid-cols-[1fr_16rem]'>
+            <div className='space-y-2'>
+              <Label htmlFor='owner-manager-search'>Search managers and invitations</Label>
+              <div className='relative'>
+                <Search
+                  className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400'
+                  aria-hidden='true'
+                />
+                <Input
+                  className='pl-9'
+                  id='owner-manager-search'
+                  onChange={(event) => setManagerSearchQuery(event.target.value)}
+                  placeholder='Search by name or email'
+                  value={managerSearchQuery}
+                />
+              </div>
+            </div>
+            <div className='space-y-2'>
+              <Label htmlFor='owner-invitation-status-filter'>Invitation status</Label>
+              <Select
+                onValueChange={(value) =>
+                  setInvitationStatusFilter(value as InvitationStatusFilter)
+                }
+                value={invitationStatusFilter}
+              >
+                <SelectTrigger className='w-full' id='owner-invitation-status-filter'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='ALL'>All lifecycle states</SelectItem>
+                  <SelectItem value='PENDING'>Pending only</SelectItem>
+                  <SelectItem value='EXPIRED'>Expired only</SelectItem>
+                  <SelectItem value='CANCELLED'>Cancelled only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card className='border-neutral-200 bg-surface shadow-sm'>
         <CardHeader className='space-y-4'>
           <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
@@ -1023,14 +1306,14 @@ export function OwnerManagersPage() {
               <CardTitle>Sent Invitations</CardTitle>
               <CardDescription>
                 Invitations are valid for 7 days. This section reads from the shared invitations
-                contract and shows the selected restaurant&apos;s `PENDING` and `EXPIRED` manager
-                invites.
+                contract and shows the selected restaurant&apos;s pending, expired, and cancelled
+                manager invites.
               </CardDescription>
             </div>
             {selectedRestaurantId ? (
               <div className='flex items-center gap-3'>
                 <Badge className={pendingBadgeClassName} variant='outline'>
-                  {managerInvitations.length} invitations
+                  {visibleManagerInvitations.length} invitations
                 </Badge>
                 <Button
                   className='gap-2 border-neutral-200 bg-surface text-neutral-dark'
@@ -1096,14 +1379,16 @@ export function OwnerManagersPage() {
             />
           ) : (
             <PendingManagerInvitations
+              cancelingInvitationId={cancelingInvitationId}
               confirmedInvitationId={confirmedInvitationId}
-              invitations={managerInvitations}
+              invitations={visibleManagerInvitations}
               isLoading={
                 Boolean(selectedRestaurantId) &&
                 (invitationsQuery.isLoading || isRestaurantTransitionPending)
               }
               isWriteRestricted={isRestricted}
-              onResend={(invitation) => void handleResendInvitation(invitation)}
+              onCancel={handleRequestCancelInvitation}
+              onResend={handleRequestResendInvitation}
               resendingInvitationId={resendingInvitationId}
               title={
                 selectedRestaurant
@@ -1124,6 +1409,58 @@ export function OwnerManagersPage() {
         open={isInviteOpen}
         restaurantName={selectedRestaurant?.name}
       />
+
+      <AlertDialog
+        onOpenChange={(open) => {
+          if (!open) {
+            setResendConfirmationInvitation(null)
+          }
+        }}
+        open={Boolean(resendConfirmationInvitation)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Resend manager invitation?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will create a fresh 7-day manager invitation for{' '}
+              {resendConfirmationInvitation?.email ?? 'the selected invitee'} and preserve the prior
+              invitation row as lifecycle history.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Current Invitation</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleConfirmResendInvitation()}>
+              Resend Invitation
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        onOpenChange={(open) => {
+          if (!open) {
+            setCancelConfirmationInvitation(null)
+          }
+        }}
+        open={Boolean(cancelConfirmationInvitation)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel manager invitation?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This prevents {cancelConfirmationInvitation?.email ?? 'the selected invitee'} from
+              accepting the pending manager invitation. The invitation stays visible as cancelled
+              lifecycle history.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Invitation</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleConfirmCancelInvitation()}>
+              Cancel Invitation
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

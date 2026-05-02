@@ -4,7 +4,7 @@ import type {
   AuthFinalResetPasswordRequest,
   AuthFinalResetPasswordSuccessResponse,
   AuthFinalResetPasswordValidateSuccessResponse,
-} from '@/contracts/rest/auth.final-boundary.contract'
+} from '../../../contracts/rest/auth.final-boundary.contract'
 import type {
   AuthActiveRoleCreateRequest,
   AuthActiveRoleReadSuccessResponse,
@@ -18,7 +18,7 @@ import type {
   AuthForgotPasswordRequest,
   AuthForgotPasswordSuccessResponse,
   AuthMyRolesSuccessResponse,
-} from '@/contracts/rest/auth.contract'
+} from '../../../contracts/rest/auth.contract'
 import type { ActiveRoleSessionSummary } from '@/types/auth'
 import { baseApi } from '@/services/api/base-api'
 
@@ -34,6 +34,11 @@ export type ActiveRoleReadEnvelope = {
     ActiveRoleSessionSummary,
     'activeRoleSessionRef' | 'sessionVersion' | 'createdAt' | 'idleExpiresAt' | 'absoluteExpiresAt'
   > | null
+}
+
+export type ActiveRoleRefreshEnvelope = {
+  outcome: AuthActiveRoleRefreshSuccessResponse
+  activeRoleSessionRef: string | null
 }
 
 const readNumberHeader = (headers: Headers, headerName: string) => {
@@ -89,6 +94,14 @@ export const toActiveRoleReadEnvelope = (
     },
   }
 }
+
+export const toActiveRoleRefreshEnvelope = (
+  outcome: AuthActiveRoleRefreshSuccessResponse,
+  headers?: Headers,
+): ActiveRoleRefreshEnvelope => ({
+  outcome,
+  activeRoleSessionRef: headers?.get(ACTIVE_ROLE_REF_HEADER) ?? null,
+})
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -148,7 +161,7 @@ export const authApi = baseApi.injectEndpoints({
       providesTags: ['Auth'],
     }),
     activeRoleRefresh: builder.mutation<
-      AuthActiveRoleRefreshSuccessResponse,
+      ActiveRoleRefreshEnvelope,
       AuthActiveRoleRefreshRequest['body']
     >({
       query: (body) => ({
@@ -156,6 +169,10 @@ export const authApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
+      transformResponse: (
+        response: AuthActiveRoleRefreshSuccessResponse,
+        meta: FetchBaseQueryMeta | undefined,
+      ) => toActiveRoleRefreshEnvelope(response, meta?.response?.headers),
       invalidatesTags: ['Auth'],
     }),
     activeRoleRevoke: builder.mutation<void, void>({

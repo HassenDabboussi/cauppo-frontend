@@ -9,6 +9,13 @@ import { clearCredentials } from '@/store/auth-slice'
 import { useAppDispatch, useAppSelector } from '@/store/store'
 import type { AuthRouteNotice } from '@/types/auth'
 
+type LogoutOptions = {
+  notice?: AuthRouteNotice
+  redirectTo?: string
+  skipRemoteRevoke?: boolean
+  state?: Record<string, unknown>
+}
+
 export function useLogout() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
@@ -17,11 +24,12 @@ export function useLogout() {
   )
   const [revokeActiveRole, { isLoading }] = useActiveRoleRevokeMutation()
 
-  const logout = useCallback(async (options?: { notice?: AuthRouteNotice }) => {
-    const loginNotice = options?.notice ?? createSignedOutLoginNotice()
+  const logout = useCallback(async (options?: LogoutOptions) => {
+    const redirectTo = options?.redirectTo ?? '/login'
+    const loginNotice = options?.notice ?? (redirectTo === '/login' ? createSignedOutLoginNotice() : null)
 
     try {
-      if (activeRoleSessionRef) {
+      if (activeRoleSessionRef && !options?.skipRemoteRevoke) {
         await revokeActiveRole().unwrap()
       }
     } catch {
@@ -31,9 +39,14 @@ export function useLogout() {
       dispatch(clearCredentials())
       clearAuthSession()
 
-      navigate('/login', {
+      const navigationState = {
+        ...(loginNotice ? { authRouteNotice: loginNotice } : {}),
+        ...(options?.state ?? {}),
+      }
+
+      navigate(redirectTo, {
         replace: true,
-        state: { authRouteNotice: loginNotice },
+        state: Object.keys(navigationState).length > 0 ? navigationState : undefined,
       })
     }
   }, [activeRoleSessionRef, dispatch, navigate, revokeActiveRole])

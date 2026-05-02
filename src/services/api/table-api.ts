@@ -13,7 +13,7 @@ import type {
   GetTableSessionSuccessResponse,
   JoinTableSessionRequest,
   JoinTableSessionSuccessResponse,
-} from '@/contracts/rest/menu.contract'
+} from '../../../contracts/rest/menu.contract'
 import { baseApi } from '@/services/api/base-api'
 
 type CreateTableSessionArgs = CreateTableSessionRequest['body']

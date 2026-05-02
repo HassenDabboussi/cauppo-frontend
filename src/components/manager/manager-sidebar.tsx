@@ -77,8 +77,13 @@ export function ManagerSidebar({
 
   const isOverviewActive =
     location.pathname === '/manager/overview' && location.hash !== '#analytics'
-  const isAnalyticsActive =
-    location.pathname === '/manager/overview' && location.hash === '#analytics'
+  const isAnalyticsActive = location.pathname === '/manager/analytics'
+  const isMenuActive = location.pathname === '/manager/menu'
+  const isStaffActive = location.pathname === '/manager/staff'
+  const isTablesActive = location.pathname === '/manager/tables'
+  const isPromotionsActive = location.pathname === '/manager/promotions'
+  const isFeedbackActive = location.pathname === '/manager/feedback'
+  const isSettingsActive = location.pathname === '/manager/settings'
 
   const items: SidebarLinkItem[] = [
     {
@@ -91,43 +96,43 @@ export function ManagerSidebar({
       active: isAnalyticsActive,
       icon: ChartColumnBig,
       label: 'Analytics',
-      to: '/manager/overview#analytics',
+      to: '/manager/analytics',
     },
     {
-      active: false,
-      deferred: true,
+      active: isMenuActive,
       icon: UtensilsCrossed,
       label: 'Menu',
+      to: '/manager/menu',
     },
     {
-      active: false,
-      deferred: true,
+      active: isStaffActive,
       icon: Users2,
       label: 'Staff',
+      to: '/manager/staff',
     },
     {
-      active: false,
-      deferred: true,
+      active: isTablesActive,
       icon: SquareStack,
       label: 'Tables',
+      to: '/manager/tables',
     },
     {
-      active: false,
-      deferred: true,
+      active: isPromotionsActive,
       icon: Tag,
       label: 'Promotions',
+      to: '/manager/promotions',
     },
     {
-      active: false,
-      deferred: true,
+      active: isFeedbackActive,
       icon: MessageSquare,
       label: 'Feedback',
+      to: '/manager/feedback',
     },
     {
-      active: false,
-      deferred: true,
+      active: isSettingsActive,
       icon: Settings2,
       label: 'Settings',
+      to: '/manager/settings',
     },
   ]
 

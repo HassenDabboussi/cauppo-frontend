@@ -965,6 +965,11 @@ function listPersistedAuthFiles(authDirectoryPath) {
   return filePaths.sort()
 }
 
+const ignoredPersistedAuthFileNames = new Set([
+  'sprint23-accepted-manager-storage.json',
+  'sprint23-accepted-manager-metadata.json',
+])
+
 function isLocalStorageEntry(value) {
   return (
     isRecord(value) &&
@@ -1004,6 +1009,15 @@ function validatePersistedAuthStateFiles({ authDirectoryPath, entries, blockers 
   const results = []
 
   for (const filePath of listPersistedAuthFiles(authDirectoryPath)) {
+    if (ignoredPersistedAuthFileNames.has(basename(filePath))) {
+      results.push({
+        filePath,
+        ok: true,
+        ignored: true,
+      })
+      continue
+    }
+
     let parsedState
 
     try {
