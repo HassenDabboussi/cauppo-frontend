@@ -20,7 +20,7 @@ export function HomePage() {
     return <Navigate replace to='/login' />
   }
 
-  if (primaryRole === 'MANAGER' || primaryRole === 'OWNER') {
+  if (primaryRole === 'MANAGER' || primaryRole === 'OWNER' || primaryRole === 'WAITER' || primaryRole === 'CHEF' || primaryRole === 'CASHIER') {
     return (
       <Navigate
         replace

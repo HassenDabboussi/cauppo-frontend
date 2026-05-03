@@ -208,6 +208,12 @@ export function getRoleHomePath(role: AuthRole | undefined, tableId?: string | n
       return '/owner'
     case 'CUSTOMER':
       return tableId ? `/table/${tableId}` : '/scanner'
+    case 'WAITER':
+      return '/waiter'
+    case 'CHEF':
+      return '/kitchen'
+    case 'CASHIER':
+      return '/cashier'
     default:
       return '/'
   }

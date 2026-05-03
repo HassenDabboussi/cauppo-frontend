@@ -26,12 +26,17 @@ import { OwnerProfilePage } from '@/pages/owner/owner-profile-page'
 import { OwnerRestaurantsPage } from '@/pages/owner/owner-restaurants-page'
 import { OwnerSubscriptionPage } from '@/pages/owner/owner-subscription-page'
 import { OwnerTransferPage } from '@/pages/owner/owner-transfer-page'
+import { WaiterAssistedOrderingPage } from '@/pages/waiter/waiter-assisted-ordering-page'
+import { WaiterDashboardPage } from '@/pages/waiter/waiter-dashboard-page'
+import { WaiterOrdersPage } from '@/pages/waiter/waiter-orders-page'
+import { WaiterProfilePage } from '@/pages/waiter/waiter-profile-page'
 import {
   AppShell,
   AuthRouteShell,
   CustomerRouteShell,
   ManagerRouteShell,
   OwnerRouteShell,
+  WaiterRouteShell,
 } from '@/routes/route-shell'
 
 const routeErrorElement = <RecoverableErrorShell />
@@ -200,6 +205,33 @@ export const appRouter = createBrowserRouter(
             {
               path: 'transfer',
               element: <OwnerTransferPage />,
+              errorElement: routeErrorElement,
+            },
+          ],
+        },
+        {
+          path: 'waiter',
+          element: <WaiterRouteShell />,
+          errorElement: routeErrorElement,
+          children: [
+            {
+              index: true,
+              element: <WaiterDashboardPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'orders',
+              element: <WaiterOrdersPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'assist',
+              element: <WaiterAssistedOrderingPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'profile',
+              element: <WaiterProfilePage />,
               errorElement: routeErrorElement,
             },
           ],

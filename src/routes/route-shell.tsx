@@ -28,6 +28,7 @@ import type { AuthRole } from '@/contracts/rest/auth.contract'
 import { cn } from '@/lib/utils'
 import { ManagerLayout } from '@/pages/manager/manager-layout'
 import { OwnerLayout } from '@/pages/owner/owner-layout'
+import { WaiterLayout } from '@/pages/waiter/waiter-layout'
 import type { AuthRouteNotice } from '@/types/auth'
 
 type PlaceholderProps = {
@@ -318,6 +319,14 @@ export function OwnerRouteShell() {
   return (
     <RoleBoundary requiredRole='OWNER'>
       <OwnerLayout />
+    </RoleBoundary>
+  )
+}
+
+export function WaiterRouteShell() {
+  return (
+    <RoleBoundary requiredRole='WAITER'>
+      <WaiterLayout />
     </RoleBoundary>
   )
 }
