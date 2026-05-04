@@ -26,6 +26,7 @@ import { OwnerProfilePage } from '@/pages/owner/owner-profile-page'
 import { OwnerRestaurantsPage } from '@/pages/owner/owner-restaurants-page'
 import { OwnerSubscriptionPage } from '@/pages/owner/owner-subscription-page'
 import { OwnerTransferPage } from '@/pages/owner/owner-transfer-page'
+import { KitchenDisplayPage } from '@/pages/kitchen/kitchen-display-page'
 import { WaiterAssistedOrderingPage } from '@/pages/waiter/waiter-assisted-ordering-page'
 import { WaiterDashboardPage } from '@/pages/waiter/waiter-dashboard-page'
 import { WaiterOrdersPage } from '@/pages/waiter/waiter-orders-page'
@@ -34,6 +35,7 @@ import {
   AppShell,
   AuthRouteShell,
   CustomerRouteShell,
+  KitchenRouteShell,
   ManagerRouteShell,
   OwnerRouteShell,
   WaiterRouteShell,
@@ -232,6 +234,18 @@ export const appRouter = createBrowserRouter(
             {
               path: 'profile',
               element: <WaiterProfilePage />,
+              errorElement: routeErrorElement,
+            },
+          ],
+        },
+        {
+          path: 'kitchen',
+          element: <KitchenRouteShell />,
+          errorElement: routeErrorElement,
+          children: [
+            {
+              index: true,
+              element: <KitchenDisplayPage />,
               errorElement: routeErrorElement,
             },
           ],

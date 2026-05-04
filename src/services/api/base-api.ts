@@ -404,6 +404,8 @@ export const baseApi = createApi({
     'OwnerRestaurant',
     'WaiterOrders',
     'WaiterStats',
+    'KitchenOrders',
+    'KitchenStats',
   ],
   endpoints: () => ({}),
 })

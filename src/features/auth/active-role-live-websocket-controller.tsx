@@ -27,6 +27,7 @@ import {
   parseManagerAnalyticsLiveMessage,
 } from '@/services/ws/manager-analytics-live'
 import { handleWaiterNotification } from '@/services/ws/waiter-notifications'
+import { handleKitchenNotification } from '@/services/ws/kitchen-notifications'
 import { baseApi } from '@/services/api/base-api'
 import { waiterOrderTags } from '@/services/api/waiter-api'
 import { clearActiveRole, setRecoveryState } from '@/store/auth-slice'
@@ -408,6 +409,13 @@ export function ActiveRoleLiveWebSocketController(
 
       if (isRoleReady && activeRole?.selectedRole.role === 'WAITER') {
         handleWaiterNotification(parsedMessage, (tags) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          dispatch(baseApi.util.invalidateTags(tags as any))
+        })
+      }
+
+      if (isRoleReady && activeRole?.selectedRole.role === 'CHEF') {
+        handleKitchenNotification(parsedMessage, (tags) => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           dispatch(baseApi.util.invalidateTags(tags as any))
         })
