@@ -15,8 +15,11 @@ import {
   useGetWaiterOrdersQuery,
   useAcceptOrderMutation,
   useServeOrderMutation,
+  useGetWaiterStatsQuery,
 } from '@/services/api/waiter-api'
+import { getWaiterHistorySince } from '@/contracts/rest/waiter-history.contract'
 import type { WaiterOrderSummary } from '@/contracts/rest/waiter-orders.contract'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const STATUS_SORT_ORDER: Record<string, number> = {
@@ -37,24 +40,42 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: Lucide
 
 export function WaiterOrdersPage() {
   const [tab, setTab] = useState<'active' | 'completed'>('active')
+  const historySince = getWaiterHistorySince()
 
   const {
     data: ordersData,
     isLoading,
     isError,
   } = useGetWaiterOrdersQuery(
-    { tab },
+    tab === 'completed'
+      ? { tab: 'completed', since: historySince }
+      : { tab: 'active' },
     { refetchOnMountOrArgChange: true, refetchOnFocus: true },
   )
 
   const [acceptOrder, { isLoading: isAccepting }] = useAcceptOrderMutation()
   const [serveOrder, { isLoading: isServing }] = useServeOrderMutation()
+  const {
+    data: stats,
+    isError: statsError,
+    isLoading: statsLoading,
+  } = useGetWaiterStatsQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  })
 
   const [acceptingOrderId, setAcceptingOrderId] = useState<string | null>(null)
   const [servingOrderId, setServingOrderId] = useState<string | null>(null)
   const [acceptError, setAcceptError] = useState<string | null>(null)
   const [serveError, setServeError] = useState<string | null>(null)
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null)
+
+  const waiterActionsEnabled = stats?.serviceMode === 'WAITER'
+  const waiterActionLabel = statsLoading
+    ? 'Checking mode'
+    : stats?.serviceMode === 'SELF_SERVICE'
+      ? 'Self-service'
+      : 'Mode unavailable'
 
   const handleAccept = async (orderId: string) => {
     setAcceptingOrderId(orderId)
@@ -181,6 +202,24 @@ export function WaiterOrdersPage() {
         </div>
       ) : null}
 
+      {stats?.serviceMode === 'SELF_SERVICE' ? (
+        <Alert>
+          <AlertTitle>Self-service mode is active</AlertTitle>
+          <AlertDescription>
+            Waiter acceptance and serving actions are hidden while the restaurant is operating in self-service mode.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {statsError ? (
+        <Alert>
+          <AlertTitle>Service-mode status is temporarily unavailable</AlertTitle>
+          <AlertDescription>
+            Orders remain visible, but waiter-only actions stay disabled until the authoritative mode check recovers.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {sortedOrders.length === 0 ? (
         <div className='flex min-h-[30vh] flex-col items-center justify-center text-center'>
           <div className='mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-neutral-100'>
@@ -213,6 +252,8 @@ export function WaiterOrdersPage() {
           onToggleExpand={toggleExpand}
           servingOrderId={servingOrderId}
           statusOrder={statusOrder}
+          waiterActionLabel={waiterActionLabel}
+          waiterActionsEnabled={waiterActionsEnabled}
         />
       )}
     </div>
@@ -229,6 +270,8 @@ interface OrderCardProps {
   onAccept: (orderId: string) => void
   onServe: (orderId: string) => void
   onToggleExpand: (orderId: string) => void
+  waiterActionsEnabled: boolean
+  waiterActionLabel: string
 }
 
 function OrderCard({
@@ -241,6 +284,8 @@ function OrderCard({
   onAccept,
   onServe,
   onToggleExpand,
+  waiterActionsEnabled,
+  waiterActionLabel,
 }: OrderCardProps) {
   const isExpanded = expandedOrderId === order.id
   const isAcceptBusy = acceptingOrderId === order.id && isAccepting
@@ -262,7 +307,7 @@ function OrderCard({
     >
       <div className='flex items-stretch'>
         <div
-          className={`w-1.5 flex-shrink-0 rounded-l-lg ${config.color} ${
+          className={`w-1.5 shrink-0 rounded-l-lg ${config.color} ${
             order.status === 'READY' ? 'animate-pulse' : ''
           }`}
         />
@@ -276,7 +321,7 @@ function OrderCard({
             <div className='min-w-0 flex-1'>
               <div className='flex items-center gap-2'>
                 <span className='text-xl font-bold tabular-nums text-neutral-dark'>
-                  T{order.tableId.slice(0, 2)}
+                  {formatWaiterTableLabel(order.tableNumber)}
                 </span>
                 {elapsedText ? (
                   <span className='rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500'>
@@ -302,7 +347,7 @@ function OrderCard({
             </div>
 
             <ChevronDown
-              className={`h-4 w-4 flex-shrink-0 text-neutral-400 transition-transform ${
+              className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform ${
                 isExpanded ? 'rotate-180' : ''
               }`}
             />
@@ -317,8 +362,12 @@ function OrderCard({
           ) : null}
         </div>
 
-        <div className='flex flex-shrink-0 items-center pr-3'>
-            {order.status === 'PENDING' ? (
+        <div className='flex shrink-0 items-center pr-3'>
+          {!waiterActionsEnabled && (order.status === 'PENDING' || order.status === 'READY') ? (
+            <span className='rounded-full border border-neutral-200 px-3 py-2 text-xs font-medium text-neutral-500'>
+              {waiterActionLabel}
+            </span>
+          ) : order.status === 'PENDING' ? (
             <button
               className='rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-all hover:bg-primary/90 active:scale-95 disabled:opacity-50'
               disabled={isAcceptBusy}
@@ -390,7 +439,7 @@ function OrderDetail({ order }: { order: WaiterOrderSummary }) {
         <div>
           <span className='text-xs text-neutral-400'>Table</span>
           <p className='font-medium text-neutral-dark'>
-            {order.tableId.slice(0, 8)}
+            {formatWaiterTableLabel(order.tableNumber)}
           </p>
         </div>
         <div>
@@ -461,6 +510,8 @@ interface ActiveOrdersListProps {
   onAccept: (orderId: string) => void
   onServe: (orderId: string) => void
   onToggleExpand: (orderId: string) => void
+  waiterActionsEnabled: boolean
+  waiterActionLabel: string
 }
 
 function ActiveOrdersList({
@@ -474,6 +525,8 @@ function ActiveOrdersList({
   onAccept,
   onServe,
   onToggleExpand,
+  waiterActionsEnabled,
+  waiterActionLabel,
 }: ActiveOrdersListProps) {
   return (
     <div className='space-y-6'>
@@ -503,6 +556,8 @@ function ActiveOrdersList({
                     onToggleExpand={onToggleExpand}
                     order={order}
                     servingOrderId={servingOrderId}
+                    waiterActionLabel={waiterActionLabel}
+                    waiterActionsEnabled={waiterActionsEnabled}
                   />
                 </div>
               ))}
@@ -527,7 +582,7 @@ function CompletedOrdersList({
 }: CompletedOrdersListProps) {
   const groupedByHour = orders.reduce(
     (acc, order) => {
-      const hour = 'Today'
+      const hour = formatWaiterHistoryGroupLabel(order.completedAt ?? order.createdAt)
       if (!acc[hour]) {
         acc[hour] = []
       }
@@ -536,13 +591,7 @@ function CompletedOrdersList({
     },
     {} as Record<string, WaiterOrderSummary[]>,
   )
-
-  const servedOrders = orders.filter((o) => o.status === 'SERVED')
-  const totalRevenue = servedOrders.length
-  const avgOrderValue =
-    servedOrders.length > 0
-      ? `$${Math.round(servedOrders.length * 10) / 10}`
-      : '$0.00'
+  const summary = calculateWaiterHistorySummary(orders)
 
   return (
     <div className='space-y-6'>
@@ -566,6 +615,8 @@ function CompletedOrdersList({
                   onToggleExpand={onToggleExpand}
                   order={order}
                   servingOrderId={null}
+                  waiterActionLabel='Completed'
+                  waiterActionsEnabled={false}
                 />
               )
             })}
@@ -577,19 +628,71 @@ function CompletedOrdersList({
         <CardContent className='flex items-center justify-between px-4 py-4'>
           <div>
             <p className='text-xs font-medium text-neutral-500'>Completed Today</p>
-            <p className='text-lg font-bold text-neutral-dark'>{servedOrders.length}</p>
+            <p className='text-lg font-bold text-neutral-dark'>{summary.completedCount}</p>
           </div>
           <div className='text-right'>
             <p className='text-xs font-medium text-neutral-500'>Avg Order Value</p>
-            <p className='text-lg font-bold text-neutral-dark'>{avgOrderValue}</p>
+            <p className='text-lg font-bold text-neutral-dark'>{formatWaiterCurrency(summary.averageOrderValue)}</p>
           </div>
-          <p className='text-center text-xs font-medium text-neutral-400'>
-            Great work today!
-          </p>
+          <div className='text-right'>
+            <p className='text-xs font-medium text-neutral-500'>Revenue</p>
+            <p className='text-lg font-bold text-neutral-dark'>{formatWaiterCurrency(summary.totalRevenue)}</p>
+          </div>
         </CardContent>
       </Card>
     </div>
   )
+}
+
+export function calculateWaiterHistorySummary(orders: ReadonlyArray<WaiterOrderSummary>) {
+  const servedOrders = orders.filter((order) => order.status === 'SERVED')
+  const totalRevenue = servedOrders.reduce((sum, order) => sum + order.totalPrice, 0)
+
+  return {
+    averageOrderValue: servedOrders.length > 0 ? totalRevenue / servedOrders.length : 0,
+    completedCount: servedOrders.length,
+    totalRevenue,
+  }
+}
+
+function formatWaiterCurrency(amount: number) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
+
+function formatWaiterHistoryGroupLabel(timestamp: string) {
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) {
+    return 'History'
+  }
+
+  const now = new Date()
+  const isToday =
+    date.getUTCFullYear() === now.getUTCFullYear() &&
+    date.getUTCMonth() === now.getUTCMonth() &&
+    date.getUTCDate() === now.getUTCDate()
+
+  if (isToday) {
+    return 'Today'
+  }
+
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
+export function formatWaiterTableLabel(tableNumber: string | null) {
+  const trimmedTableNumber = tableNumber?.trim()
+  if (!trimmedTableNumber) {
+    return 'Table unavailable'
+  }
+
+  return `Table ${trimmedTableNumber}`
 }
 
 function OrdersSkeleton() {
@@ -617,7 +720,7 @@ function OrdersSkeleton() {
               key={`skeleton-card-${groupIndex}-${cardIndex}`}
             >
               <div className='flex items-center gap-4 px-4 py-3'>
-                <div className='w-1.5 flex-shrink-0 self-stretch animate-pulse rounded-lg bg-neutral-200' />
+                <div className='w-1.5 shrink-0 self-stretch animate-pulse rounded-lg bg-neutral-200' />
                 <div className='flex-1 space-y-2'>
                   <div className='h-6 w-16 animate-pulse rounded bg-neutral-200' />
                   <div className='h-4 w-32 animate-pulse rounded bg-neutral-100' />

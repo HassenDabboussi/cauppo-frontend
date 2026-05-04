@@ -12,8 +12,8 @@ import {
 import { useState, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
-import { useAuthSession } from '@/app/providers/auth-session-provider'
-import { useGetWaiterStatsQuery } from '@/services/api/waiter-api'
+import { useGetWaiterStatsQuery, usePlaceWaiterAssistedOrderMutation } from '@/services/api/waiter-api'
+import { useLazyGetMenuQuery, useLazyGetTableContextQuery } from '@/services/api/table-api'
 import type {
   GetTableContextSuccessResponse,
   GetMenuSuccessResponse,
@@ -33,9 +33,35 @@ interface CartItem {
   selectedExtras: MenuExtra[]
 }
 
+const resolveRequestErrorMessage = (error: unknown, fallbackMessage: string) => {
+  if (typeof error === 'object' && error !== null) {
+    if ('message' in error && typeof error.message === 'string' && error.message.trim()) {
+      return error.message
+    }
+
+    if (
+      'data' in error &&
+      typeof error.data === 'object' &&
+      error.data !== null &&
+      'error' in error.data &&
+      typeof error.data.error === 'object' &&
+      error.data.error !== null &&
+      'message' in error.data.error &&
+      typeof error.data.error.message === 'string' &&
+      error.data.error.message.trim()
+    ) {
+      return error.data.error.message
+    }
+  }
+
+  return fallbackMessage
+}
+
 export function WaiterAssistedOrderingPage() {
-  const { accessToken, activeRole } = useAuthSession()
   const { data: stats } = useGetWaiterStatsQuery()
+  const [fetchTableContext] = useLazyGetTableContextQuery()
+  const [fetchMenu] = useLazyGetMenuQuery()
+  const [placeWaiterAssistedOrder] = usePlaceWaiterAssistedOrderMutation()
 
   const [step, setStep] = useState<FlowStep>('table')
   const [tableIdInput, setTableIdInput] = useState('')
@@ -63,19 +89,7 @@ export function WaiterAssistedOrderingPage() {
     setIsLoadingTable(true)
 
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-      if (accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`
-      }
-
-      const ctxResponse = await fetch(`/v1/tables/${encodeURIComponent(trimmed)}/context`, { headers })
-      if (!ctxResponse.ok) {
-        const errBody = await ctxResponse.json().catch(() => ({})) as { error?: { message?: string } }
-        setTableError(errBody.error?.message ?? 'Table not found or inaccessible')
-        return
-      }
-
-      const ctxData = (await ctxResponse.json()) as GetTableContextSuccessResponse
+      const ctxData = await fetchTableContext({ tableId: trimmed }).unwrap()
 
       if (ctxData.restaurant.serviceMode === 'SELF_SERVICE') {
         setTableError('This table is in self-service mode. Assisted ordering is not available.')
@@ -85,24 +99,19 @@ export function WaiterAssistedOrderingPage() {
       setTableContext(ctxData)
 
       setIsLoadingMenu(true)
-      const menuResponse = await fetch(`/v1/menus/${encodeURIComponent(ctxData.menuId)}`, { headers })
-      if (!menuResponse.ok) {
-        setTableError('Could not load menu. Please try again.')
-        setTableContext(null)
-        return
-      }
-
-      const menuData = (await menuResponse.json()) as GetMenuSuccessResponse
+      const menuData = await fetchMenu({ menuId: ctxData.menuId }).unwrap()
       setMenu(menuData)
       setSelectedCategory(menuData.categories[0]?.id ?? null)
       setStep('menu')
-    } catch {
-      setTableError('Failed to load table context. Please check the table ID.')
+    } catch (error) {
+      setTableContext(null)
+      setMenu(null)
+      setTableError(resolveRequestErrorMessage(error, 'Failed to load table context. Please check the table ID.'))
     } finally {
       setIsLoadingTable(false)
       setIsLoadingMenu(false)
     }
-  }, [tableIdInput, accessToken])
+  }, [fetchMenu, fetchTableContext, tableIdInput])
 
   const addToCart = useCallback((item: MenuItemSummary) => {
     setCart((prev) => {
@@ -170,36 +179,20 @@ export function WaiterAssistedOrderingPage() {
         selectedExtras: c.selectedExtras.map((e) => e.id),
       }))
 
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-      if (accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`
-      }
+      const orderData = await placeWaiterAssistedOrder({
+        tableId: tableContext.table.id,
+        tableSessionId: tableContext.activeSession?.id ?? undefined,
+        participationMode: 'SHARED_ORDER',
+        items: orderItems,
+      }).unwrap()
 
-      const response = await fetch('/v1/orders', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          tableId: tableContext.table.id,
-          tableSessionId: tableContext.activeSession?.id ?? undefined,
-          participationMode: 'SHARED_ORDER',
-          items: orderItems,
-        }),
-      })
-
-      if (!response.ok) {
-        const errBody = await response.json().catch(() => ({})) as { error?: { message?: string } }
-        setOrderError(errBody.error?.message ?? 'Failed to place order. Please try again.')
-        return
-      }
-
-      const orderData = (await response.json()) as { id?: string }
       setPlacedOrderId(orderData.id ?? 'unknown')
-    } catch {
-      setOrderError('Failed to place order. Please try again.')
+    } catch (error) {
+      setOrderError(resolveRequestErrorMessage(error, 'Failed to place order. Please try again.'))
     } finally {
       setIsPlacingOrder(false)
     }
-  }, [cart, tableContext, accessToken])
+  }, [cart, placeWaiterAssistedOrder, tableContext])
 
   if (placedOrderId) {
     return (
@@ -256,7 +249,7 @@ export function WaiterAssistedOrderingPage() {
 
       {tableContext ? (
         <div className='flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3'>
-          <Coffee className='h-5 w-5 flex-shrink-0 text-amber-600' />
+          <Coffee className='h-5 w-5 shrink-0 text-amber-600' />
           <p className='text-sm font-medium text-amber-800'>
             Assisted Ordering — Table {tableContext.table.number} at{' '}
             {tableContext.restaurant.name}
@@ -331,7 +324,7 @@ export function WaiterAssistedOrderingPage() {
             <div className='flex gap-3 overflow-x-auto pb-2'>
               {menu.categories.map((cat) => (
                 <button
-                  className={`flex-shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                     selectedCategory === cat.id
                       ? 'bg-primary text-white'
                       : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-100'
@@ -501,7 +494,7 @@ function MenuItemCard({
             </p>
           </div>
 
-          <div className='flex flex-shrink-0 items-center gap-2'>
+          <div className='flex shrink-0 items-center gap-2'>
             {inCart ? (
               <div className='flex items-center gap-1'>
                 <button
@@ -606,7 +599,7 @@ function CartItemCard({
           </p>
         </div>
 
-        <div className='flex flex-shrink-0 items-center gap-2'>
+        <div className='flex shrink-0 items-center gap-2'>
           <div className='flex items-center gap-1'>
             <button
               className='flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 text-neutral-500 hover:bg-neutral-100'

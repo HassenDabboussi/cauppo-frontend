@@ -196,7 +196,7 @@ export function AnalyticsChartGrid({
   if (isLoading) {
     return (
       <div className='space-y-4'>
-        <Skeleton className='h-[20rem] w-full rounded-3xl bg-neutral-200' />
+        <Skeleton className='h-80 w-full rounded-3xl bg-neutral-200' />
         <div className='grid gap-4 xl:grid-cols-2'>
           <Skeleton className='h-80 rounded-3xl bg-neutral-200' />
           <Skeleton className='h-80 rounded-3xl bg-neutral-200' />
@@ -340,7 +340,7 @@ export function AnalyticsChartGrid({
             <AnalyticsFreshnessNote compact freshness={stats.freshness} />
           </div>
         </CardHeader>
-        <CardContent className='h-[20rem] p-5 pt-0'>
+        <CardContent className='h-80 p-5 pt-0'>
           {revenueState ?? (
             <RevenueTrendChart
               data={stats.revenueByDay.map((point) => ({ label: point.date, value: point.revenue }))}
@@ -405,7 +405,7 @@ export function AnalyticsChartGrid({
           <CardContent className='flex h-full min-h-80 flex-col justify-between gap-6 p-5 pt-0'>
             {peakState ?? (
               <>
-                <div className='rounded-3xl border border-primary/10 bg-primary/[0.05] p-5'>
+                <div className='rounded-3xl border border-primary/10 bg-primary/5 p-5'>
                   <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Peak hour</p>
                   <p className='mt-3 text-4xl font-semibold tracking-tight text-neutral-dark'>
                     {stats.summary.peakHour || 'Unavailable'}

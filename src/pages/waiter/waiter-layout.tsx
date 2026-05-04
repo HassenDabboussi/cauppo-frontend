@@ -4,7 +4,10 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
 import { useGetWaiterStatsQuery } from '@/services/api/waiter-api'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useLogout } from '@/hooks/use-logout'
 import { useRoleSwitch } from '@/hooks/use-role-switch'
 import { WaiterSelfServicePage } from '@/pages/waiter/waiter-self-service-page'
@@ -16,9 +19,19 @@ export function WaiterLayout() {
   const { isLoggingOut, logout } = useLogout()
   const { isSwitchingRole, switchRole } = useRoleSwitch()
 
-  const { data: stats, isLoading: statsLoading } = useGetWaiterStatsQuery()
+  const {
+    data: stats,
+    isError: statsError,
+    isFetching: statsFetching,
+    isLoading: statsLoading,
+    refetch: refetchStats,
+  } = useGetWaiterStatsQuery(undefined, {
+    refetchOnFocus: true,
+    refetchOnMountOrArgChange: true,
+  })
 
   const isSelfService = stats?.serviceMode === 'SELF_SERVICE'
+  const showDashboardSelfServiceGate = location.pathname === '/waiter' && isSelfService
 
   const restaurantName = activeRole?.selectedRole.contextName ?? 'Restaurant'
 
@@ -33,18 +46,6 @@ export function WaiterLayout() {
       return location.pathname === '/waiter' || location.pathname === '/waiter/orders'
     }
     return location.pathname === path
-  }
-
-  if (statsLoading) {
-    return (
-      <div className='flex min-h-screen items-center justify-center bg-background'>
-        <div className='h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent' />
-      </div>
-    )
-  }
-
-  if (isSelfService) {
-    return <WaiterSelfServicePage />
   }
 
   return (
@@ -113,18 +114,58 @@ export function WaiterLayout() {
                 {userName ?? 'Waiter'}
               </p>
             </div>
-            <span className='rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary'>
-              {activeRole?.selectedRole.role ?? 'WAITER'}
-            </span>
+            <div className='flex items-center gap-2'>
+              {statsLoading && !stats ? (
+                <Skeleton className='h-6 w-28 rounded-full' />
+              ) : statsError && !stats ? (
+                <Badge className='normal-case tracking-normal' variant='outline'>
+                  Stats unavailable
+                </Badge>
+              ) : (
+                <Badge className='normal-case tracking-normal' variant={isSelfService ? 'outline' : 'secondary'}>
+                  {isSelfService ? 'Self-service mode' : 'Waiter service'}
+                </Badge>
+              )}
+              <span className='rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary'>
+                {activeRole?.selectedRole.role ?? 'WAITER'}
+              </span>
+            </div>
           </div>
         </header>
 
         <main className='px-4 py-6 sm:px-6'>
-                <div className='mx-auto max-w-2xl'>
-                  <Outlet />
-                </div>
-              </main>
-              <WaiterOrderToast />
+          <div className='mx-auto max-w-2xl space-y-4'>
+            {statsLoading && !stats ? (
+              <div className='grid gap-3 sm:grid-cols-2'>
+                <Skeleton className='h-16 rounded-2xl' />
+                <Skeleton className='h-16 rounded-2xl' />
+              </div>
+            ) : null}
+
+            {statsError ? (
+              <Alert>
+                <AlertTitle>Live stats are temporarily unavailable</AlertTitle>
+                <AlertDescription>
+                  Waiter routes remain available while dashboard metrics recover.
+                  <Button className='ml-3 h-auto px-0 py-0 align-baseline' onClick={() => void refetchStats()} type='button' variant='link'>
+                    Retry stats
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            {stats && statsFetching ? (
+              <div className='flex items-center justify-end'>
+                <Badge className='normal-case tracking-normal' variant='outline'>
+                  Refreshing dashboard metrics
+                </Badge>
+              </div>
+            ) : null}
+
+            {showDashboardSelfServiceGate ? <WaiterSelfServicePage /> : <Outlet />}
+          </div>
+        </main>
+        <WaiterOrderToast />
       </div>
 
       <nav className='fixed bottom-4 left-4 right-4 z-40 md:hidden'>

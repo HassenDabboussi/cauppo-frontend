@@ -110,6 +110,8 @@ export const {
   useGetMenuQuery,
   useGetTableSessionQuery,
   useGetTableContextQuery,
+  useLazyGetMenuQuery,
+  useLazyGetTableContextQuery,
   useJoinTableSessionMutation,
   useSearchMenuQuery,
 } = tableApi

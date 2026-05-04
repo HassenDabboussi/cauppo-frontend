@@ -1,4 +1,5 @@
 import { defineProject, mergeConfig } from 'vitest/config'
+import type { ConfigEnv, UserConfigExport } from 'vite'
 
 import viteConfig from './vite.config'
 
@@ -12,8 +13,21 @@ const composeBackedIntegrationFiles = [
   'tests/integration/sprint-12b-task-3-3.red.test.ts',
 ]
 
+const viteConfigEnv: ConfigEnv = {
+  command: 'serve',
+  mode: 'test',
+  isSsrBuild: false,
+  isPreview: false,
+}
+
+const viteConfigExport = viteConfig as UserConfigExport
+const resolvedViteConfig =
+  typeof viteConfigExport === 'function'
+    ? await viteConfigExport(viteConfigEnv)
+    : await viteConfigExport
+
 export default mergeConfig(
-  viteConfig,
+  resolvedViteConfig,
   defineProject({
     test: {
       name: 'frontend-default',

@@ -10,7 +10,11 @@ export interface WaiterOrderSummary {
   status: 'PENDING' | 'ACCEPTED' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED'
   serviceMode: 'WAITER' | 'SELF_SERVICE'
   tableId: string
+  tableNumber: string | null
   tableSessionId: string | null
+  createdAt: string
+  completedAt: string | null
+  totalPrice: number
   elapsedMinutes: number | null
 }
 
@@ -108,4 +112,22 @@ export interface WaiterServeOrderResponse {
       price: number
     }>
   }>
+}
+
+export interface WaiterAssistedOrderItemInput {
+  menuItemId: string
+  quantity: number
+  notes?: string
+  selectedExtras: ReadonlyArray<string>
+}
+
+export interface WaiterAssistedOrderRequest {
+  tableId: string
+  tableSessionId?: string
+  participationMode: 'SHARED_ORDER'
+  items: ReadonlyArray<WaiterAssistedOrderItemInput>
+}
+
+export interface WaiterAssistedOrderResponse {
+  id: string
 }

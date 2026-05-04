@@ -98,7 +98,7 @@ export function PopularItemsPanel({ items, isLoading, state, onRetry }: PopularI
                       <p className='text-sm font-medium text-neutral-dark'>{item.name}</p>
                       <div className='h-1.5 w-full overflow-hidden rounded-full bg-neutral-100'>
                         <div
-                          className='h-full rounded-full bg-gradient-to-r from-primary to-accent'
+                          className='h-full rounded-full bg-linear-to-r from-primary to-accent'
                           style={{
                             width: `${Math.max(12, Math.min(100, ((collection.length - index) / collection.length) * 100))}%`,
                           }}

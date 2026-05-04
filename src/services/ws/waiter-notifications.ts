@@ -21,6 +21,20 @@ export type WaiterOrderEvent = {
   data: Record<string, unknown>
 }
 
+const maxTrackedWaiterEventIds = 128
+
+export type WaiterNotificationState = {
+  latestOccurredAt: string | null
+  seenEventIds: Set<string>
+  seenEventOrder: string[]
+}
+
+export const createWaiterNotificationState = (): WaiterNotificationState => ({
+  latestOccurredAt: null,
+  seenEventIds: new Set<string>(),
+  seenEventOrder: [],
+})
+
 const parseWaiterOrderEvent = (parsedMessage: unknown): WaiterOrderEvent | null => {
   if (!isRecord(parsedMessage)) return null
   if (parsedMessage.type !== 'order_update') return null
@@ -88,12 +102,74 @@ export const emitWaiterOrderToast = (payload: WaiterToastPayload) => {
 
 type WaiterTags = 'WaiterOrders' | 'WaiterStats'
 
+const compareOccurredAt = (left: string | null, right: string): number => {
+  const leftTime = left ? Date.parse(left) : Number.NaN
+  const rightTime = Date.parse(right)
+
+  if (Number.isNaN(leftTime) || Number.isNaN(rightTime)) {
+    return 0
+  }
+
+  if (leftTime === rightTime) {
+    return 0
+  }
+
+  return leftTime < rightTime ? -1 : 1
+}
+
+const shouldIgnoreWaiterEvent = (
+  event: WaiterOrderEvent,
+  state: WaiterNotificationState | undefined,
+): boolean => {
+  if (!event.eventId) {
+    return true
+  }
+
+  if (!state) {
+    return false
+  }
+
+  if (state.seenEventIds.has(event.eventId)) {
+    return true
+  }
+
+  if (!event.occurredAt || !state.latestOccurredAt) {
+    return false
+  }
+
+  return compareOccurredAt(state.latestOccurredAt, event.occurredAt) > 0
+}
+
+const recordWaiterEvent = (event: WaiterOrderEvent, state: WaiterNotificationState | undefined) => {
+  if (!state || !event.eventId) {
+    return
+  }
+
+  state.seenEventIds.add(event.eventId)
+  state.seenEventOrder.push(event.eventId)
+
+  while (state.seenEventOrder.length > maxTrackedWaiterEventIds) {
+    const expiredEventId = state.seenEventOrder.shift()
+    if (expiredEventId) {
+      state.seenEventIds.delete(expiredEventId)
+    }
+  }
+
+  if (!state.latestOccurredAt || compareOccurredAt(state.latestOccurredAt, event.occurredAt) <= 0) {
+    state.latestOccurredAt = event.occurredAt
+  }
+}
+
 export const handleWaiterNotification = (
   parsedMessage: unknown,
   invalidateTags: (tags: Array<TagDescription<WaiterTags>>) => void,
+  state?: WaiterNotificationState,
 ) => {
   const event = parseWaiterOrderEvent(parsedMessage)
   if (!event) return
+  if (shouldIgnoreWaiterEvent(event, state)) return
+
+  recordWaiterEvent(event, state)
 
   invalidateTags([
     { type: 'WaiterOrders', id: 'LIST' },

@@ -88,14 +88,14 @@ export function InvitationContextCard({ invitation }: InvitationContextCardProps
             <Mail className='mt-0.5 h-4 w-4 shrink-0 text-primary' aria-hidden='true' />
             <div>
               <dt className='font-medium text-neutral-dark'>Invitee email</dt>
-              <dd className='break-words text-muted-foreground'>{invitation.email}</dd>
+              <dd className='wrap-break-word text-muted-foreground'>{invitation.email}</dd>
             </div>
           </div>
           <div className='flex gap-3'>
             <Store className='mt-0.5 h-4 w-4 shrink-0 text-primary' aria-hidden='true' />
             <div>
               <dt className='font-medium text-neutral-dark'>Restaurant scope</dt>
-              <dd className='break-words text-muted-foreground'>
+              <dd className='wrap-break-word text-muted-foreground'>
                 {getRestaurantScopeLabel(invitation)}
               </dd>
             </div>

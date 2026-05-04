@@ -21,14 +21,6 @@ type ActiveRoleWebSocketAccessFailure = Extract<
   { allowed: false }
 >
 
-const encodeBearerCarrierPart = (value: string): string => {
-  const binary = Array.from(new TextEncoder().encode(value), (character) =>
-    String.fromCharCode(character),
-  ).join('')
-
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/u, '')
-}
-
 const hasProtocolWhitespace = (value: string): boolean => /\s/u.test(value)
 
 const normalizeReconnectCursor = (
@@ -122,7 +114,7 @@ export const buildActiveRoleWebSocketHandshake = (input: {
     url: url.toString(),
     protocols: [
       activeRoleWebSocketProtocol,
-      `${activeRoleWebSocketBearerProtocolPrefix}${encodeBearerCarrierPart(accessToken)}`,
+      `${activeRoleWebSocketBearerProtocolPrefix}${accessToken}`,
       `${activeRoleWebSocketSessionProtocolPrefix}${activeRoleSessionRef}`,
     ],
   } satisfies ActiveRoleWebSocketHandshake

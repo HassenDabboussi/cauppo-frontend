@@ -1,52 +1,12 @@
 {
-  "cookies": [
-    {
-      "name": "zitadel.useragent",
-      "value": "MTc3NzIwMjAxN3w4S2RkS09PWUtmVHl6bFRzdG9kclg0UFNuSGVuNm12dU5WNlpLUXl0clJtdjdDS0taME9QaGpQTE8xZzVCc3lMMDdMVDhqSVd0Q1RldnFTZWI4VWFfc1dlODlXaDhnPT18zTCEMGB7PFWfxTg9M_3LV2Qmwqkztg1jk94awdUBgAE=",
-      "domain": ".auth.cauppo.localhost",
-      "path": "/",
-      "expires": 1808738017.543917,
-      "httpOnly": true,
-      "secure": false,
-      "sameSite": "Lax"
-    },
-    {
-      "name": "fingerprintId",
-      "value": "cf856cb2-0eef-41a0-a7d3-8f285e82f33e",
-      "domain": "auth.cauppo.localhost",
-      "path": "/",
-      "expires": 1808738026.836132,
-      "httpOnly": true,
-      "secure": false,
-      "sameSite": "Lax"
-    },
-    {
-      "name": "sessions",
-      "value": "%5B%7B%22id%22%3A%22370283268043440137%22%2C%22token%22%3A%22S9tjdkF-2cfBGVHWNXgD26pfcrepUmQOp2ikzS1dupt2n3ejPZM1L5FtFay4JLEb43zTcsJXWBHPbg%22%2C%22creationTs%22%3A%221777202026587%22%2C%22expirationTs%22%3A%221777288426587%22%2C%22changeTs%22%3A%221777202029038%22%2C%22loginName%22%3A%22test-owner%22%2C%22organization%22%3A%22368900763134525445%22%2C%22requestId%22%3A%22oidc_V2_370283252860125193%22%7D%5D",
-      "domain": "auth.cauppo.localhost",
-      "path": "/",
-      "expires": -1,
-      "httpOnly": true,
-      "secure": true,
-      "sameSite": "Lax"
-    }
-  ],
+  "cookies": [],
   "origins": [
     {
       "origin": "http://app.cauppo.localhost",
       "localStorage": [
         {
           "name": "cauppo_auth_v1",
-          "value": "{\"version\":3,\"tokenSet\":{\"accessToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM3MDM5ODUxNzc2OTc5NzY0NyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzcxMzM4MTY1MTk1MTEyNDYzIiwiYXVkIjpbIjM3MDM5OTQ0Njc1NzgwMTk5OSIsIjM3MDM5OTUwMTgyMDY5MDQ0NyIsIjM3MDM5OTU3OTUxNTk3Nzc0MyIsIjM3MDM5OTY0NTA2NDU2MDY1NSIsIjM3MDM5OTczODE3ODEwOTQ1NSIsIjM3MDM5OTgyMDYyMTM0ODg3OSIsIjM3MDM5OTg3OTEyMzUwMTA3MSIsIjM3MDM5OTI4NzIyMzI1NTA1NSJdLCJleHAiOjE3Nzc4NzM5OTYsImlhdCI6MTc3NzgzMDc5NiwibmJmIjoxNzc3ODMwNzk2LCJjbGllbnRfaWQiOiIzNzAzOTk0NDY3NTc4MDE5OTkiLCJqdGkiOiJWMl8zNzEzMzgxNjgxODE1MjI0NDctYXRfMzcxMzM4MTY4MTgxNTg3OTgzIn0.b_QofVHG-U1ggHu9vPQHPOwgYOkkuswgLiWRId0iwwd1NvapirZHDmU6bGOmWvQZYfZhVpY97UgeRuLrCyiV72RaDUhhnxHI7youAjRjdG_hm__H0MgBjxSG_pWvhhOey182AS-VF-_MXd3pbI9cBs_mvAwBIW-ALnUqaD3cuuRejo4SOkBkAbv5lJrHjLuN5YT_H8Wr6KqUAfy3vZA6SMegmEoheVP4LL7kkMOQUfU_XrdAXGQ-xX5Mhikf2NKyiSPN1SnPVq7-P7qrGusJ7yqQR_kSGkItGKMxI93ZlcvMUUKBKTZbVkUwdTRq6ZZtj203DBCzQSCU_wjZF4ncgw\",\"refreshToken\":\"A0I-trlINmamJzdUTleXlBfa6knLLBC7_YSQ5u37Df6If0Dk01AnuH0CNYY3fg8LsdeaEx4NSTinlJbY0Gj-45jYXdGKPPycdwR86wKF\",\"idToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM3MDM5ODUxNzc2OTc5NzY0NyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzcxMzM4MTY1MTk1MTEyNDYzIiwiYXVkIjpbIjM3MDM5OTQ0Njc1NzgwMTk5OSIsIjM3MDM5OTUwMTgyMDY5MDQ0NyIsIjM3MDM5OTU3OTUxNTk3Nzc0MyIsIjM3MDM5OTY0NTA2NDU2MDY1NSIsIjM3MDM5OTczODE3ODEwOTQ1NSIsIjM3MDM5OTgyMDYyMTM0ODg3OSIsIjM3MDM5OTg3OTEyMzUwMTA3MSIsIjM3MDM5OTI4NzIyMzI1NTA1NSJdLCJleHAiOjE3Nzc4NzM5OTYsImlhdCI6MTc3NzgzMDc5NiwiYXV0aF90aW1lIjoxNzc3ODMwNzk2LCJhbXIiOlsicHdkIl0sImF6cCI6IjM3MDM5OTQ0Njc1NzgwMTk5OSIsImNsaWVudF9pZCI6IjM3MDM5OTQ0Njc1NzgwMTk5OSIsImF0X2hhc2giOiJlVWI5N01ZMl9paGQ0LVNZdEk5ZHZRIiwic2lkIjoiMzcxMzM4MTY2Njg4Mjg0Njg3In0.pCXJkbywvWcMWNEVcHYcBACEPVDXczk-fEUGWWviHrv7tuYUxmhI7JCJouxTPoRwzcKY9FZJ9bQM0X8jdOIZIfL9O6zNbYxaZ7nDUKZyTb9_uQY_F7UyAKfzk1aH3MPlnHCKG3py87C6rAjoOSdRJt2mINFupJ2eLhFFA_i5Df6wJZvw669Ijz8b-8Xal58JT-r48dCiq-cpUYzw7SYEbpXfDWzxTLsvDU3ncAGteoANCppz-fUrM2jA2_BLPeultLOWxYWgstw53HWgMzv9YfE3ZyBrYKrioSNkjaDMCTDlsj6raVrH4cYV4bJG4L6Gabi5sEcekt9HdMXACLvWLg\",\"tokenType\":\"Bearer\",\"scope\":\"openid profile email offline_access urn:zitadel:iam:org:project:id:370399287223255055:aud\",\"accessTokenExpiresAt\":\"2026-05-04T05:53:15.081Z\"},\"binding\":{\"issuer\":\"http://auth.cauppo.localhost\",\"subject\":\"371338165195112463\",\"sid\":\"371338166688284687\",\"clientId\":\"370399446757801999\",\"authTime\":\"2026-05-03T17:53:16.000Z\",\"sessionExpiresAt\":\"2026-05-10T17:53:16.000Z\",\"refreshExpiresAt\":\"2026-05-10T17:53:16.000Z\"},\"roles\":[],\"user\":{\"id\":\"49589151-7285-46d9-8ecb-38b68bea2e4c\",\"name\":\"Sprint23 Manager1777830788983-1mm1jv\",\"email\":\"sprint23-owner-manager-1777830788983-1mm1jv@test.local\",\"username\":\"sprint23_manager1777830788983_1mm1jv\"},\"activeRole\":null}"
-        }
-      ]
-    },
-    {
-      "origin": "http://auth.cauppo.localhost",
-      "localStorage": [
-        {
-          "name": "cp-theme",
-          "value": "system"
+          "value": "{\"version\":3,\"tokenSet\":{\"accessToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM3MDM5ODUxNzc2OTc5NzY0NyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzcxNDc4ODg2NDkzNDU0MzUxIiwiYXVkIjpbIjM3MDM5OTQ0Njc1NzgwMTk5OSIsIjM3MDM5OTUwMTgyMDY5MDQ0NyIsIjM3MDM5OTU3OTUxNTk3Nzc0MyIsIjM3MDM5OTY0NTA2NDU2MDY1NSIsIjM3MDM5OTczODE3ODEwOTQ1NSIsIjM3MDM5OTgyMDYyMTM0ODg3OSIsIjM3MDM5OTg3OTEyMzUwMTA3MSIsIjM3MDM5OTI4NzIyMzI1NTA1NSJdLCJleHAiOjE3Nzc5NTc4NzIsImlhdCI6MTc3NzkxNDY3MiwibmJmIjoxNzc3OTE0NjcyLCJjbGllbnRfaWQiOiIzNzAzOTk0NDY3NTc4MDE5OTkiLCJqdGkiOiJWMl8zNzE0Nzg4ODk1NDY5NzMxOTktYXRfMzcxNDc4ODg5NTQ3MDM4NzM1In0.Xyg4qL5N1SVU3n-ITiZUVOyqw3jq9-9W9aqKKrArx7lPWBc3IVwehauIM5asRh0dATsdmrVAT4YEMnH8TEuxeZZSy8wgdi8lIJn00InYJbhKFjmQmpk7-3orEL9zRIQLSjRvGb9XzJ4DShUXGOulhGYUIsUJs5y5suu3yn07qsBqm0HIxnvyS0W1cgVe_Kbq6D7z48t6gMqwESGPZ_2pKLSm6qcGKMKmvl1t-nrLY4hclMoMURrhjL3752Kh034nBzsCJWbG3HQ6b8OCLxzJunPpDyJbV_PfD9dxqMUMS3iz6aveQmkOrUaECeSHsDcQBz8uiYYlK5yEpHxkmg9q6Q\",\"refreshToken\":\"QA4JVGfi2TgBdLPS2d0qix7u-zxODXZxT88m27S6ClCVDsxYCvXQbUIV4uJ9MmewSubwGj5fPx_5xmFpB3z-tgP1n2t3gUiCWts8VxLT\",\"idToken\":\"eyJhbGciOiJSUzI1NiIsImtpZCI6IjM3MDM5ODUxNzc2OTc5NzY0NyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOi8vYXV0aC5jYXVwcG8ubG9jYWxob3N0Iiwic3ViIjoiMzcxNDc4ODg2NDkzNDU0MzUxIiwiYXVkIjpbIjM3MDM5OTQ0Njc1NzgwMTk5OSIsIjM3MDM5OTUwMTgyMDY5MDQ0NyIsIjM3MDM5OTU3OTUxNTk3Nzc0MyIsIjM3MDM5OTY0NTA2NDU2MDY1NSIsIjM3MDM5OTczODE3ODEwOTQ1NSIsIjM3MDM5OTgyMDYyMTM0ODg3OSIsIjM3MDM5OTg3OTEyMzUwMTA3MSIsIjM3MDM5OTI4NzIyMzI1NTA1NSJdLCJleHAiOjE3Nzc5NTc4NzIsImlhdCI6MTc3NzkxNDY3MiwiYXV0aF90aW1lIjoxNzc3OTE0NjcyLCJhbXIiOlsicHdkIl0sImF6cCI6IjM3MDM5OTQ0Njc1NzgwMTk5OSIsImNsaWVudF9pZCI6IjM3MDM5OTQ0Njc1NzgwMTk5OSIsImF0X2hhc2giOiJzR3BUZnY2MUpoRW10T1hlajBrVXhnIiwic2lkIjoiMzcxNDc4ODg4MDUzNzM1NDM5In0.JQ_35RowlbB3P9ZskiQ3p3sa4n8U3kK6hOcKTXIEFcXphmSzQqhUCfyIPjvu4gwH7U6UXKbIxQRLI7H_XwBahDpHXYjsisP9dGzcNZJP3wcrWQ3TDri_JLTntFSAfskpQoBeyRPqdMpWemdtLR1YjTGUXOh55bz9Hr8UIUierl2gpwkVFSBItt2oQuCAKEXMw6E0T8GreISdoiGhumDpEIsExs82mNkMz8F0XrSOT2lmmtr4HwkdC4wR5dETlgfxWf42a1rXPHJMZ9gj03fsKvjdfBTDizPJfHJakfy5i3A72OqH2qJHTyF2wMARFifnZ-f_qqrlTh5SdshdVn6vOg\",\"tokenType\":\"Bearer\",\"scope\":\"openid profile email offline_access urn:zitadel:iam:org:project:id:370399287223255055:aud\",\"accessTokenExpiresAt\":\"2026-05-05T05:11:11.554Z\"},\"binding\":{\"issuer\":\"http://auth.cauppo.localhost\",\"subject\":\"371478886493454351\",\"sid\":\"371478888053735439\",\"clientId\":\"370399446757801999\",\"authTime\":\"2026-05-04T17:11:12.000Z\",\"sessionExpiresAt\":\"2026-05-11T17:11:12.000Z\",\"refreshExpiresAt\":\"2026-05-11T17:11:12.000Z\"},\"roles\":[],\"user\":{\"id\":\"4f8834d7-703c-4639-9d1f-a61927b03ead\",\"name\":\"Sprint23 Manager1777914667397-o1t3pv\",\"email\":\"sprint23-owner-manager-1777914667397-o1t3pv@test.local\",\"username\":\"sprint23_manager1777914667397_o1t3pv\"},\"activeRole\":null}"
         }
       ]
     }

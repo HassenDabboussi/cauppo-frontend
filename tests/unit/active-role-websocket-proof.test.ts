@@ -161,7 +161,7 @@ describe('active role websocket access rules', () => {
         ['lastEventId', 'evt-active-role-1'],
       ])
       expect(result.handshake.protocols[0]).toBe(activeRoleWebSocketProtocol)
-      expect(result.handshake.protocols[1]).toMatch(/^cauppo\.bearer\.[A-Za-z0-9_-]+$/u)
+      expect(result.handshake.protocols[1]).toBe('cauppo.bearer.header.payload.signature')
       expect(result.handshake.protocols[2]).toBe(
         `cauppo.active-role.active-role-session-ref-${role.toLowerCase()}`,
       )

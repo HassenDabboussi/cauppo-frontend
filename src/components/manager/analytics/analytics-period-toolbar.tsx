@@ -114,7 +114,7 @@ export function AnalyticsPeriodToolbar({
       </div>
 
       {isCustomRangeOpen ? (
-        <div className='rounded-3xl border border-primary/10 bg-primary/[0.04] p-4 shadow-sm'>
+        <div className='rounded-3xl border border-primary/10 bg-primary/4 p-4 shadow-sm'>
           <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
             <div className='space-y-2'>
               <Label htmlFor='manager-analytics-start-date'>Start date</Label>

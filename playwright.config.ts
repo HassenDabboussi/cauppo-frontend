@@ -9,6 +9,8 @@ const sprint23ManagerCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT23_MANAGER_CERTIFICATION === 'true'
 const finalAuthCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_FINAL_AUTH_CERTIFICATION === 'true'
+const sprint24RemediationCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT24_REMEDIATION_CERTIFICATION === 'true'
 const phase3ProofSpecs = ['phase-3-auth-bootstrap.spec.ts', 'phase-3-auth-fail-closed.spec.ts']
 const sprint18Phase4ProofSpecs = [
   'sprint-18-phase-4-lane-a.spec.ts',
@@ -30,11 +32,17 @@ const sprint23ManagerCertificationSpecs = [
   'manager/manager-promotions-operations.spec.ts',
   'manager/manager-feedback-operations.spec.ts',
 ]
+const sprint24RemediationCertificationSpecs = [
+  'waiter/remediation/waiter-replay-isolation.spec.ts',
+  'waiter/remediation/waiter-active-role-and-layout.spec.ts',
+  'waiter/remediation/waiter-history-and-table-metadata.spec.ts',
+]
 const dedicatedProofLaneEnabled =
   phase3ProofLaneEnabled ||
   sprint18Phase4ProofLaneEnabled ||
   sprint23ManagerCertificationLaneEnabled ||
-  finalAuthCertificationLaneEnabled
+  finalAuthCertificationLaneEnabled ||
+  sprint24RemediationCertificationLaneEnabled
 const dedicatedProofSpecs = phase3ProofLaneEnabled
   ? phase3ProofSpecs
   : sprint18Phase4ProofLaneEnabled
@@ -43,14 +51,21 @@ const dedicatedProofSpecs = phase3ProofLaneEnabled
       ? sprint23ManagerCertificationSpecs
       : finalAuthCertificationLaneEnabled
         ? finalAuthCertificationSpecs
-        : []
+        : sprint24RemediationCertificationLaneEnabled
+          ? sprint24RemediationCertificationSpecs
+          : []
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: !dedicatedProofLaneEnabled,
   testIgnore: dedicatedProofLaneEnabled
     ? []
-    : [...phase3ProofSpecs, ...sprint18Phase4ProofSpecs, ...finalAuthCertificationSpecs],
+    : [
+        ...phase3ProofSpecs,
+        ...sprint18Phase4ProofSpecs,
+        ...finalAuthCertificationSpecs,
+        ...sprint24RemediationCertificationSpecs,
+      ],
   testMatch: dedicatedProofLaneEnabled ? dedicatedProofSpecs : undefined,
   timeout: dedicatedProofLaneEnabled ? 240_000 : undefined,
   use: {

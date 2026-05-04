@@ -26,7 +26,10 @@ import {
   mergeManagerOverviewWithLiveMessage,
   parseManagerAnalyticsLiveMessage,
 } from '@/services/ws/manager-analytics-live'
-import { handleWaiterNotification } from '@/services/ws/waiter-notifications'
+import {
+  createWaiterNotificationState,
+  handleWaiterNotification,
+} from '@/services/ws/waiter-notifications'
 import { handleKitchenNotification } from '@/services/ws/kitchen-notifications'
 import { baseApi } from '@/services/api/base-api'
 import { waiterOrderTags } from '@/services/api/waiter-api'
@@ -303,6 +306,7 @@ export function ActiveRoleLiveWebSocketController(
   const notificationSocketRef = useRef<WebSocket | null>(null)
   const analyticsReconnectRef = useRef<ActiveRoleWebSocketReconnectCursor | null>(null)
   const notificationReconnectRef = useRef<ActiveRoleWebSocketReconnectCursor | null>(null)
+  const waiterNotificationStateRef = useRef(createWaiterNotificationState())
   const liveSessionRef = useRef<ActiveRoleLiveSessionSnapshot>({
     accessToken: null,
     activeRoleSessionRef: null,
@@ -320,6 +324,10 @@ export function ActiveRoleLiveWebSocketController(
     accessToken,
     activeRoleSessionRef,
   }
+
+  useEffect(() => {
+    waiterNotificationStateRef.current = createWaiterNotificationState()
+  }, [activeRoleSessionRef, activeRole?.selectedRole.role])
 
   const plan = useMemo(
     () =>
@@ -411,7 +419,7 @@ export function ActiveRoleLiveWebSocketController(
         handleWaiterNotification(parsedMessage, (tags) => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           dispatch(baseApi.util.invalidateTags(tags as any))
-        })
+        }, waiterNotificationStateRef.current)
       }
 
       if (isRoleReady && activeRole?.selectedRole.role === 'CHEF') {

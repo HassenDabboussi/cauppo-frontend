@@ -968,6 +968,10 @@ function listPersistedAuthFiles(authDirectoryPath) {
 const ignoredPersistedAuthFileNames = new Set([
   'sprint23-accepted-manager-storage.json',
   'sprint23-accepted-manager-metadata.json',
+  'sprint24-accepted-waiter-storage.json',
+  'sprint24-accepted-waiter-metadata.json',
+  'sprint25-accepted-chef-storage.json',
+  'sprint25-accepted-chef-metadata.json',
 ])
 
 function isLocalStorageEntry(value) {

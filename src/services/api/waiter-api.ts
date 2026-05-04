@@ -1,4 +1,6 @@
 import {
+  type WaiterAssistedOrderRequest,
+  type WaiterAssistedOrderResponse,
   WAITER_ORDERS_ENDPOINTS,
   type WaiterAcceptOrderResponse,
   type WaiterOrdersQuery,
@@ -72,12 +74,28 @@ export const waiterApi = baseApi.injectEndpoints({
         waiterStatsRootTag,
       ],
     }),
+
+    placeWaiterAssistedOrder: builder.mutation<
+      WaiterAssistedOrderResponse,
+      WaiterAssistedOrderRequest
+    >({
+      query: (body) => ({
+        url: '/v1/orders',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: () => [
+        waiterOrdersRootTag,
+        waiterStatsRootTag,
+      ],
+    }),
   }),
 })
 
 export const {
   useGetWaiterOrdersQuery,
   useGetWaiterStatsQuery,
+  usePlaceWaiterAssistedOrderMutation,
   useAcceptOrderMutation,
   useServeOrderMutation,
 } = waiterApi

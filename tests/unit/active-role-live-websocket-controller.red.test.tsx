@@ -94,7 +94,7 @@ describe('ActiveRoleLiveWebSocketController red boundary', () => {
         url: 'ws://localhost:8084/v1/ws',
         protocols: [
           activeRoleWebSocketProtocol,
-          'cauppo.bearer.aGVhZGVyLnBheWxvYWQuc2lnbmF0dXJl',
+          'cauppo.bearer.header.payload.signature',
           'cauppo.active-role.active-role-session-ref-waiter',
           'cauppo.actor.subject.browser-forged',
         ],
@@ -170,7 +170,7 @@ describe('ActiveRoleLiveWebSocketController red boundary', () => {
         url: 'ws://localhost:8083/v1/manager/analytics/live',
         protocols: [
           activeRoleWebSocketProtocol,
-          'cauppo.bearer.aGVhZGVyLnBheWxvYWQuc2lnbmF0dXJl',
+          'cauppo.bearer.header.payload.signature',
           'cauppo.active-role.active-role-session-ref-manager',
           'cauppo.actor.subject.browser-forged',
         ],
@@ -211,7 +211,7 @@ describe('ActiveRoleLiveWebSocketController red boundary', () => {
         url: 'ws://localhost:8083/v1/manager/analytics/live',
         protocols: [
           activeRoleWebSocketProtocol,
-          'cauppo.bearer.aGVhZGVyLnBheWxvYWQuc2lnbmF0dXJl',
+          'cauppo.bearer.header.payload.signature',
           activeRoleWebSocketSessionProtocolPrefix,
         ],
       },

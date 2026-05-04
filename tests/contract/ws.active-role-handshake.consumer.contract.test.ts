@@ -40,7 +40,7 @@ describe('CDC Consumer Contract - Frontend active-role-only websocket handshake 
     })
     expect(url.pathname).toBe(analyticsManagerLiveWebSocketPath)
     expect(handshake.protocols[0]).toBe(activeRoleWebSocketProtocol)
-    expect(handshake.protocols[1]).toMatch(/^cauppo\.bearer\.[A-Za-z0-9_-]+$/)
+    expect(handshake.protocols[1]).toBe('cauppo.bearer.header.payload.signature')
     expect(handshake.protocols[2]).toBe('cauppo.active-role.active-role-session-ref-123')
     expect(handshake.protocols).toHaveLength(3)
     expect(url.searchParams.has('token')).toBe(false)
@@ -177,6 +177,7 @@ describe('CDC Consumer Contract - Frontend active-role-only websocket handshake 
     expect(handshakeResult.audience).toBe(notificationRealtimeWebSocketAudience)
     expect(handshakeResult.contract).toBe(notificationRealtimeWebSocketHandshakeContract)
     expect(handshakeResult.handshake.protocols[0]).toBe(activeRoleWebSocketProtocol)
+    expect(handshakeResult.handshake.protocols[1]).toBe('cauppo.bearer.header.payload.signature')
     expect(handshakeResult.handshake.protocols).toHaveLength(3)
     expect(url.searchParams.get(activeRoleWebSocketReconnectQueryKeys.lastEventAt)).toBe(
       '2026-04-22T12:00:00Z',

@@ -134,7 +134,7 @@ export const CONTRACT_NOTES = [
   'Sprint 19 Task 8 makes the shared browser-compatible websocket carrier active-role-only on the migrated manager and staff handshake surfaces.',
   'Manager live analytics consumes that shared carrier only on /v1/manager/analytics/live with MANAGER-only admission, and owner realtime expansion remains out of scope.',
   'Notification-service /v1/ws consumes that same active-role-only carrier only for WAITER, CHEF, CASHIER, and MANAGER. OWNER remains excluded from realtime admission, and CUSTOMER does not join the websocket audience.',
-  'The shared websocket carrier uses Sec-WebSocket-Protocol entries for the bearer token and the opaque activeRoleSessionRef so browser clients do not depend on custom headers.',
+  'The shared websocket carrier uses Sec-WebSocket-Protocol entries for the raw bearer JWT token and the opaque activeRoleSessionRef so browser clients do not depend on custom headers.',
   'Reconnect cursors may use lastEventAt and optional lastEventId query parameters, but bearer or active-role values must never move into the URL because Sprint 19 forbids query-param JWT carryover and silent legacy normalization.',
   'Heartbeat-time revalidation remains mandatory on the activated websocket paths so revoked sessions surface WEBSOCKET_SESSION_REVOKED and reconnect can fall back to explicit role reselection instead of stale session reuse.',
   'If the bearer identity and active-role session disagree, admission must fail closed with an explicit mismatch outcome. The frontend must stop automatic reconnect until it refreshes the active role or re-enters explicit role selection.',
