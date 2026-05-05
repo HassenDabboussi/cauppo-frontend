@@ -63,9 +63,7 @@ export interface KitchenQueueOrder {
   tableId: string
   tableNumber: string
   tableSessionId: string | null
-  sessionDinerCount: number | null
   items: ReadonlyArray<KitchenOrderItem>
-  createdAt: string
 }
 
 export interface KitchenQueueResponse {
@@ -84,11 +82,9 @@ export interface KitchenPreparingOrder {
   tableId: string
   tableNumber: string
   tableSessionId: string | null
-  sessionDinerCount: number | null
   items: ReadonlyArray<KitchenOrderItem>
   prepared_by: string | null
   preparing_started_at: string
-  createdAt: string
 }
 
 export interface KitchenPreparingResponse {
@@ -107,10 +103,8 @@ export interface KitchenReadyOrder {
   tableId: string
   tableNumber: string
   tableSessionId: string | null
-  sessionDinerCount: number | null
   items: ReadonlyArray<KitchenOrderItem>
   ready_at: string
-  createdAt: string
 }
 
 export interface KitchenReadyResponse {

@@ -1,6 +1,7 @@
 let audioCtx: AudioContext | null = null
 let lastChimeTime = 0
 const DEBOUNCE_MS = 1000
+const KITCHEN_ALERTS_MUTED_STORAGE_KEY = 'cauppo:kitchen-sound-muted'
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
@@ -16,13 +17,19 @@ function getAudioContext(): AudioContext | null {
 
 function isMuted(): boolean {
   try {
-    return localStorage.getItem('cauppo:kitchen-sound-muted') === 'true'
+    return localStorage.getItem(KITCHEN_ALERTS_MUTED_STORAGE_KEY) === 'true'
   } catch {
     return false
   }
 }
 
 function shouldPlay(): boolean {
+  if (isMuted()) return false
+  if (typeof document !== 'undefined' && document.hidden) return false
+  return true
+}
+
+export function shouldShowKitchenAlertFlash(): boolean {
   if (isMuted()) return false
   if (typeof document !== 'undefined' && document.hidden) return false
   return true
@@ -67,18 +74,21 @@ export function playSuccessChime() {
   playTone(784, 0.2, 'sine', 0)
 }
 
-export function setSoundMuted(muted: boolean) {
+export function setKitchenAlertsMuted(muted: boolean) {
   try {
-    localStorage.setItem('cauppo:kitchen-sound-muted', String(muted))
+    localStorage.setItem(KITCHEN_ALERTS_MUTED_STORAGE_KEY, String(muted))
   } catch {
     // ignore
   }
 }
 
-export function getSoundMuted(): boolean {
+export function getKitchenAlertsMuted(): boolean {
   try {
-    return localStorage.getItem('cauppo:kitchen-sound-muted') === 'true'
+    return localStorage.getItem(KITCHEN_ALERTS_MUTED_STORAGE_KEY) === 'true'
   } catch {
     return false
   }
 }
+
+export const setSoundMuted = setKitchenAlertsMuted
+export const getSoundMuted = getKitchenAlertsMuted

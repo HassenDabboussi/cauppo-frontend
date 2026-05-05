@@ -130,13 +130,6 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
 
         {/* Modal body */}
         <div className='flex-1 overflow-y-auto px-6 py-4'>
-          {/* Session info */}
-          {'sessionDinerCount' in order && order.sessionDinerCount != null && order.sessionDinerCount > 1 && (
-            <div className='mb-4 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600'>
-              Table session with {order.sessionDinerCount} diners
-            </div>
-          )}
-
           {/* Items */}
           {hasItems && (
             <div className='flex flex-col divide-y divide-gray-100'>

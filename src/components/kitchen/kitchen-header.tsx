@@ -3,7 +3,7 @@ import { useGetKitchenStatsQuery } from '@/services/api/kitchen-api'
 import { useAuthSession } from '@/app/providers/auth-session-provider'
 import { useLogout } from '@/hooks/use-logout'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getSoundMuted, setSoundMuted } from '@/lib/sound-utils'
+import { getKitchenAlertsMuted, setKitchenAlertsMuted } from '@/lib/sound-utils'
 import { Volume2, VolumeX, LogOut } from 'lucide-react'
 
 function formatClockTime(date: Date): string {
@@ -18,7 +18,7 @@ export function KitchenHeader() {
   const { activeRole } = useAuthSession()
   const { logout } = useLogout()
   const [clock, setClock] = useState(() => formatClockTime(new Date()))
-  const [soundEnabled, setSoundEnabled] = useState(() => !getSoundMuted())
+  const [alertsMuted, setAlertsMuted] = useState(() => getKitchenAlertsMuted())
 
   const { data: stats, isLoading } = useGetKitchenStatsQuery(undefined, {
     pollingInterval: 30000,
@@ -32,10 +32,10 @@ export function KitchenHeader() {
     return () => clearInterval(interval)
   }, [])
 
-  const toggleSound = () => {
-    setSoundEnabled((prev) => {
+  const toggleAlerts = () => {
+    setAlertsMuted((prev) => {
       const next = !prev
-      setSoundMuted(!next)
+      setKitchenAlertsMuted(next)
       return next
     })
   }
@@ -89,12 +89,19 @@ export function KitchenHeader() {
 
         <button
           type='button'
-          onClick={toggleSound}
-          className='flex h-12 w-12 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white'
-          aria-label={soundEnabled ? 'Mute notifications' : 'Unmute notifications'}
-          title={soundEnabled ? 'Sound on' : 'Sound muted'}
+          onClick={toggleAlerts}
+          className={`flex h-12 items-center gap-2 rounded-lg border px-3 transition-colors ${
+            alertsMuted
+              ? 'border-white/10 bg-white/5 text-white/55 hover:bg-white/10 hover:text-white/75'
+              : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 hover:text-emerald-100'
+          }`}
+          aria-label={alertsMuted ? 'Unmute kitchen alerts' : 'Mute kitchen alerts'}
+          title={alertsMuted ? 'Alerts muted: sound and flash off' : 'Alerts on: sound and flash on'}
         >
-          {soundEnabled ? <Volume2 className='h-5 w-5' /> : <VolumeX className='h-5 w-5' />}
+          {alertsMuted ? <VolumeX className='h-5 w-5' /> : <Volume2 className='h-5 w-5' />}
+          <span className='text-[11px] font-semibold uppercase tracking-[0.18em]'>
+            {alertsMuted ? 'Alerts muted' : 'Alerts on'}
+          </span>
         </button>
 
         <button

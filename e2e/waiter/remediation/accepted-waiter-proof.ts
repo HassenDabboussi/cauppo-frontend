@@ -76,9 +76,22 @@ type LaneReadinessEvidence = {
 
 const remediationDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(remediationDirectory, '..', '..', '..', '..')
-const readinessEvidencePath = path.resolve(repoRoot, 'tmp-sprint24-remediation-lane-readiness.json')
+const sprint24ReadinessEvidencePath = path.resolve(repoRoot, 'tmp-sprint24-remediation-lane-readiness.json')
+const sprint25ReadinessEvidencePath = path.resolve(repoRoot, 'tmp-sprint25-remediation-lane-readiness.json')
 const mailpitHeaders = {
   Authorization: `Basic ${Buffer.from('mailpit:cauppo-mailpit', 'utf8').toString('base64')}`,
+}
+
+function resolveReplayReadinessEvidencePath() {
+  if (fs.existsSync(sprint24ReadinessEvidencePath)) {
+    return sprint24ReadinessEvidencePath
+  }
+
+  if (fs.existsSync(sprint25ReadinessEvidencePath)) {
+    return sprint25ReadinessEvidencePath
+  }
+
+  return sprint24ReadinessEvidencePath
 }
 
 function buildWaiterInviteFixture(): WaiterInviteFixture {
@@ -362,9 +375,11 @@ export function createWaiterTableContextFixture(): WaiterTableContextFixture {
 }
 
 export async function assertSprint24RemediationReplayReady() {
+  const readinessEvidencePath = resolveReplayReadinessEvidencePath()
+
   if (!fs.existsSync(readinessEvidencePath)) {
     throw new Error(
-      `Expected Sprint 24 remediation readiness evidence at ${readinessEvidencePath} before certification helpers run.`,
+      `Expected Sprint 24 or Sprint 25 remediation readiness evidence before certification helpers run. Checked ${sprint24ReadinessEvidencePath} and ${sprint25ReadinessEvidencePath}.`,
     )
   }
 

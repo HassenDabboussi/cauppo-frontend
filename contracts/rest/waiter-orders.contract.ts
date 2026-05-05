@@ -28,11 +28,17 @@ export interface WaiterOrdersResponse {
   counts: WaiterOrdersCounts
 }
 
-export interface WaiterOrdersQuery {
-  tab?: 'active' | 'completed' | 'history'
-  status?: WaiterOrderSummary['status']
-  since?: string
-}
+export type WaiterOrdersQuery =
+  | {
+      tab?: 'active'
+      status?: WaiterOrderSummary['status']
+      since?: string
+    }
+  | {
+      tab: 'completed' | 'history'
+      status?: WaiterOrderSummary['status']
+      since: string
+    }
 
 export interface WaiterStatsResponse {
   serviceMode: 'WAITER' | 'SELF_SERVICE'

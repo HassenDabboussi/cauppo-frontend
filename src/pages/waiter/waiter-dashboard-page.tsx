@@ -9,6 +9,7 @@ import {
   useAcceptOrderMutation,
   useServeOrderMutation,
 } from '@/services/api/waiter-api'
+import { getWaiterHistorySince } from '@/contracts/rest/waiter-history.contract'
 import type { WaiterOrderSummary } from '@/contracts/rest/waiter-orders.contract'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { WaiterOrderCard } from '@/pages/waiter/waiter-order-card'
@@ -55,6 +56,7 @@ import { Clock } from 'lucide-react'
 
 export function WaiterDashboardPage() {
   const [dashboardTab, setDashboardTab] = useState<'active' | 'completed'>('active')
+  const historySince = getWaiterHistorySince()
 
   const {
     data: stats,
@@ -71,7 +73,9 @@ export function WaiterDashboardPage() {
     isLoading: ordersLoading,
     isError: ordersError,
   } = useGetWaiterOrdersQuery(
-    { tab: dashboardTab },
+    dashboardTab === 'completed'
+      ? { tab: 'completed', since: historySince }
+      : { tab: 'active' },
     { refetchOnMountOrArgChange: true, refetchOnFocus: true },
   )
 

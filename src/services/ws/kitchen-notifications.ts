@@ -7,8 +7,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0
 
+const isKitchenCompletionStatus = (status: string): status is 'SERVED' | 'PAID' =>
+  status === 'SERVED' || status === 'PAID'
+
 export type KitchenOrderEvent = {
-  type: 'order.queued' | 'order.preparing' | 'order.ready' | 'stats.update' | 'menu_item.availability_changed'
+  type:
+    | 'order.queued'
+    | 'order.preparing'
+    | 'order.ready'
+    | 'order.completed'
+    | 'stats.update'
+    | 'menu_item.availability_changed'
   routingKey: string
   restaurantId: string
   orderId?: string
@@ -36,6 +45,8 @@ const parseKitchenOrderEvent = (parsedMessage: unknown): KitchenOrderEvent | nul
       eventType = 'order.preparing'
     } else if (newStatus === 'READY') {
       eventType = 'order.ready'
+    } else if (isKitchenCompletionStatus(newStatus)) {
+      eventType = 'order.completed'
     }
   } else if (routingKey === 'stats.update') {
     eventType = 'stats.update'
@@ -105,6 +116,13 @@ export const handleKitchenNotification = (
     case 'order.ready':
       tags.push(
         { type: 'KitchenOrders', id: 'PREPARING' },
+        { type: 'KitchenOrders', id: 'READY' },
+        { type: 'KitchenOrders', id: 'COMPLETED' },
+        { type: 'KitchenStats', id: 'CURRENT' },
+      )
+      break
+    case 'order.completed':
+      tags.push(
         { type: 'KitchenOrders', id: 'READY' },
         { type: 'KitchenOrders', id: 'COMPLETED' },
         { type: 'KitchenStats', id: 'CURRENT' },

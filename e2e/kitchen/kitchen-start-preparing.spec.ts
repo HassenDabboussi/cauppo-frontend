@@ -1,49 +1,58 @@
 /**
- * Sprint 25 Task 11 Spec 3: Start Preparing
+ * Sprint 25 Remediation Task 7 Spec 2: Start Preparing
  *
- * Verifies: Preparing panel renders with header, empty state is present when no orders.
+ * Verifies: a live accepted WAITER-mode order can be moved from Queue to Cooking
+ * through the kitchen card action on the compose-backed isolated-test lane.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test as base } from '@playwright/test'
 
+import { createOwnerStorageStateFixtures } from '../owner-auth'
 import {
-  ensureAcceptedChefRolePickerState,
-  restoreAcceptedChefRolePickerState,
-  selectChefRole,
-} from './accepted-chef-proof'
+  createKitchenCertificationHarness,
+  disposeKitchenCertificationHarness,
+  openChefKitchenPage,
+  seedAcceptedWaiterOrder,
+} from './remediation-proof-helpers'
 
-test.describe.configure({ mode: 'serial', timeout: 120_000 })
+const test = base.extend<Record<string, never>, { workerStorageState: string }>(
+  createOwnerStorageStateFixtures('/owner/managers'),
+)
 
-test.beforeAll(async ({ browser }) => {
-  await ensureAcceptedChefRolePickerState(browser)
-})
+test.describe.configure({ mode: 'serial', timeout: 300_000 })
 
-test('kitchen preparing surface loads with header', async ({ browser }) => {
-  test.setTimeout(120_000)
+test('chef can start cooking a live queued order and move it into the preparing column', async ({
+  browser,
+  page,
+  workerStorageState,
+}) => {
+  test.setTimeout(300_000)
 
-  const { chefContext, chefPage } = await restoreAcceptedChefRolePickerState(browser)
-
-  try {
-    await selectChefRole(chefPage)
-    await expect(chefPage).toHaveURL(/\/kitchen/, { timeout: 20_000 })
-
-    await expect(chefPage.getByText('Cooking', { exact: true }).first()).toBeVisible({ timeout: 20_000 })
-    await expect(chefPage.getByText('👨\u200d🍳').first()).toBeVisible()
-  } finally {
-    await chefContext.close().catch(() => {})
-  }
-})
-
-test('kitchen preparing panel shows empty state when no orders', async ({ browser }) => {
-  test.setTimeout(120_000)
-
-  const { chefContext, chefPage } = await restoreAcceptedChefRolePickerState(browser)
+  const harness = await createKitchenCertificationHarness(browser, page, workerStorageState)
 
   try {
-    await selectChefRole(chefPage)
-    await expect(chefPage).toHaveURL(/\/kitchen/, { timeout: 20_000 })
+    const { table, menuItem } = await seedAcceptedWaiterOrder(harness, 'Prep')
 
-    await expect(chefPage.getByText('Nothing cooking').first()).toBeVisible({ timeout: 20_000 })
+    await openChefKitchenPage(harness.chefPage)
+
+    const queuedCard = harness.chefPage.locator('div[role="button"]').filter({
+      hasText: table.number,
+    }).first()
+
+    await expect(queuedCard).toContainText(menuItem.itemName, { timeout: 20_000 })
+    const startCookingButton = queuedCard.locator('button').filter({ hasText: /Start Cooking/i }).first()
+    await expect(startCookingButton).toBeVisible({ timeout: 20_000 })
+    await startCookingButton.click()
+
+    await expect(queuedCard.locator('button').filter({ hasText: /Start Cooking/i })).toHaveCount(0, { timeout: 20_000 })
+
+    const preparingCard = harness.chefPage.locator('div[role="button"]').filter({
+      hasText: table.number,
+    }).first()
+
+    await expect(preparingCard).toContainText(menuItem.itemName, { timeout: 20_000 })
+    await expect(preparingCard.locator('button').filter({ hasText: /Mark Ready/i }).first()).toBeVisible({ timeout: 20_000 })
+    await expect(harness.chefPage.getByText('Nothing cooking')).toHaveCount(0)
   } finally {
-    await chefContext.close().catch(() => {})
+    await disposeKitchenCertificationHarness(harness)
   }
 })

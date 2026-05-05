@@ -1,7 +1,10 @@
 import { ClipboardList, AlertTriangle } from 'lucide-react'
 
 import type { KitchenCompletedOrder } from '../../../contracts/rest/kitchen.contract'
-import { useGetKitchenCompletedQuery } from '@/services/api/kitchen-api'
+import {
+  useGetKitchenCompletedQuery,
+  useKitchenServiceModeAuthority,
+} from '@/services/api/kitchen-api'
 import { KitchenCompletedCard } from '@/components/kitchen/kitchen-completed-card'
 
 type KitchenCompletionPanelProps = {
@@ -10,12 +13,10 @@ type KitchenCompletionPanelProps = {
 
 export function KitchenCompletionPanel({ onSelectOrder }: KitchenCompletionPanelProps) {
   const { data, isLoading, isError } = useGetKitchenCompletedQuery()
+  const serviceMode = useKitchenServiceModeAuthority()
 
   const orders = data?.orders ?? []
   const count = data?.count ?? 0
-
-  // Infer service mode from first order, or default to WAITER for empty state
-  const serviceMode = orders[0]?.serviceMode ?? 'WAITER'
 
   const emptyText =
     serviceMode === 'SELF_SERVICE'

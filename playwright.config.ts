@@ -11,6 +11,8 @@ const finalAuthCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_FINAL_AUTH_CERTIFICATION === 'true'
 const sprint24RemediationCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT24_REMEDIATION_CERTIFICATION === 'true'
+const sprint25RemediationCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT25_REMEDIATION_CERTIFICATION === 'true'
 const phase3ProofSpecs = ['phase-3-auth-bootstrap.spec.ts', 'phase-3-auth-fail-closed.spec.ts']
 const sprint18Phase4ProofSpecs = [
   'sprint-18-phase-4-lane-a.spec.ts',
@@ -37,12 +39,23 @@ const sprint24RemediationCertificationSpecs = [
   'waiter/remediation/waiter-active-role-and-layout.spec.ts',
   'waiter/remediation/waiter-history-and-table-metadata.spec.ts',
 ]
+const sprint25RemediationCertificationSpecs = [
+  'kitchen/kitchen-invitation-flow.spec.ts',
+  'kitchen/kitchen-queue-view.spec.ts',
+  'kitchen/kitchen-start-preparing.spec.ts',
+  'kitchen/kitchen-mark-ready.spec.ts',
+  'kitchen/kitchen-ready-completion.spec.ts',
+  'kitchen/kitchen-realtime-notifications.spec.ts',
+  'kitchen/kitchen-self-service-empty-state.spec.ts',
+  'kitchen/kitchen-stats-modal.spec.ts',
+]
 const dedicatedProofLaneEnabled =
   phase3ProofLaneEnabled ||
   sprint18Phase4ProofLaneEnabled ||
   sprint23ManagerCertificationLaneEnabled ||
   finalAuthCertificationLaneEnabled ||
-  sprint24RemediationCertificationLaneEnabled
+  sprint24RemediationCertificationLaneEnabled ||
+  sprint25RemediationCertificationLaneEnabled
 const dedicatedProofSpecs = phase3ProofLaneEnabled
   ? phase3ProofSpecs
   : sprint18Phase4ProofLaneEnabled
@@ -53,6 +66,8 @@ const dedicatedProofSpecs = phase3ProofLaneEnabled
         ? finalAuthCertificationSpecs
         : sprint24RemediationCertificationLaneEnabled
           ? sprint24RemediationCertificationSpecs
+          : sprint25RemediationCertificationLaneEnabled
+            ? sprint25RemediationCertificationSpecs
           : []
 
 export default defineConfig({
@@ -65,6 +80,7 @@ export default defineConfig({
         ...sprint18Phase4ProofSpecs,
         ...finalAuthCertificationSpecs,
         ...sprint24RemediationCertificationSpecs,
+        ...sprint25RemediationCertificationSpecs,
       ],
   testMatch: dedicatedProofLaneEnabled ? dedicatedProofSpecs : undefined,
   timeout: dedicatedProofLaneEnabled ? 240_000 : undefined,

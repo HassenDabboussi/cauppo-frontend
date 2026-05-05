@@ -35,7 +35,6 @@ const kitchenQueueOrderFixture = {
   tableId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   tableNumber: '7',
   tableSessionId: 'session-001',
-  sessionDinerCount: 3,
   items: [
     {
       id: 'item-001',
@@ -50,7 +49,6 @@ const kitchenQueueOrderFixture = {
       ],
     },
   ],
-  createdAt: '2026-05-03T10:00:00Z',
 } satisfies KitchenQueueOrder
 
 const kitchenQueueResponseFixture = {
@@ -65,7 +63,6 @@ const kitchenPreparingOrderFixture = {
   tableId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   tableNumber: '5',
   tableSessionId: 'session-002',
-  sessionDinerCount: 2,
   items: [
     {
       id: 'item-002',
@@ -80,7 +77,6 @@ const kitchenPreparingOrderFixture = {
   ],
   prepared_by: 'chef-user-001',
   preparing_started_at: '2026-05-03T10:05:00Z',
-  createdAt: '2026-05-03T10:00:00Z',
 } satisfies KitchenPreparingOrder
 
 const kitchenPreparingResponseFixture = {
@@ -95,7 +91,6 @@ const kitchenReadyOrderFixture = {
   tableId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   tableNumber: '3',
   tableSessionId: null,
-  sessionDinerCount: null,
   items: [
     {
       id: 'item-003',
@@ -109,7 +104,6 @@ const kitchenReadyOrderFixture = {
     },
   ],
   ready_at: '2026-05-03T10:15:00Z',
-  createdAt: '2026-05-03T10:00:00Z',
 } satisfies KitchenReadyOrder
 
 const kitchenReadyResponseFixture = {
@@ -209,10 +203,11 @@ describe('CDC Consumer Contract - GET /v1/kitchen/orders/queue', () => {
     expect(item.selectedExtras).toBeInstanceOf(Array)
   })
 
-  it('each queue order includes session context for grouped display', () => {
+  it('each queue order uses the shipped session context only', () => {
     const order = kitchenQueueResponseFixture.orders[0]
     expect(order.tableSessionId).toBeDefined()
-    expect(order.sessionDinerCount).toBeDefined()
+    expect('sessionDinerCount' in order).toBe(false)
+    expect('createdAt' in order).toBe(false)
   })
 })
 
@@ -234,6 +229,12 @@ describe('CDC Consumer Contract - GET /v1/kitchen/orders/preparing', () => {
     const order = kitchenPreparingResponseFixture.orders[0]
     expect(order.prepared_by).toBeDefined()
   })
+
+  it('each preparing order excludes undocumented session and created timestamps', () => {
+    const order = kitchenPreparingResponseFixture.orders[0]
+    expect('sessionDinerCount' in order).toBe(false)
+    expect('createdAt' in order).toBe(false)
+  })
 })
 
 describe('CDC Consumer Contract - GET /v1/kitchen/orders/ready', () => {
@@ -248,6 +249,12 @@ describe('CDC Consumer Contract - GET /v1/kitchen/orders/ready', () => {
     const order = kitchenReadyResponseFixture.orders[0]
     expect(order.ready_at).toBe('2026-05-03T10:15:00Z')
     expect(typeof order.ready_at).toBe('string')
+  })
+
+  it('each ready order excludes undocumented session and created timestamps', () => {
+    const order = kitchenReadyResponseFixture.orders[0]
+    expect('sessionDinerCount' in order).toBe(false)
+    expect('createdAt' in order).toBe(false)
   })
 })
 

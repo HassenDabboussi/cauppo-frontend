@@ -3,7 +3,11 @@ import { useEffect, useState, useCallback } from 'react'
 import type { KitchenToastPayload } from '@/services/ws/kitchen-notifications'
 import { KITCHEN_ORDER_TOAST_EVENT } from '@/services/ws/kitchen-notifications'
 
-export function KitchenOrderToast() {
+type KitchenOrderToastProps = {
+  onToast?: (payload: KitchenToastPayload) => void
+}
+
+export function KitchenOrderToast({ onToast }: KitchenOrderToastProps) {
   const [toasts, setToasts] = useState<Array<KitchenToastPayload & { id: number }>>([])
 
   const removeToast = useCallback((id: number) => {
@@ -16,6 +20,7 @@ export function KitchenOrderToast() {
       const payload = customEvent.detail
       const id = Date.now() + Math.random()
 
+      onToast?.(payload)
       setToasts((prev) => [...prev, { ...payload, id }])
 
       setTimeout(() => {
@@ -25,7 +30,7 @@ export function KitchenOrderToast() {
 
     window.addEventListener(KITCHEN_ORDER_TOAST_EVENT, handleToast)
     return () => window.removeEventListener(KITCHEN_ORDER_TOAST_EVENT, handleToast)
-  }, [removeToast])
+  }, [onToast, removeToast])
 
   if (toasts.length === 0) return null
 

@@ -117,9 +117,10 @@ export function KitchenOrderCard({
       ? order.preparing_started_at
       : 'completionTime' in order
         ? order.completionTime
-        : order.createdAt
+        : null
 
   const elapsed = useElapsedTimer(timerIso)
+  const showElapsedTimer = !isReadyOrder && timerIso !== null
 
   return (
     <div
@@ -158,13 +159,8 @@ export function KitchenOrderCard({
           <span className='text-[32px] font-bold leading-none text-white/90'>
             {order.tableNumber}
           </span>
-          {'sessionDinerCount' in order && order.sessionDinerCount != null && order.sessionDinerCount > 1 && (
-            <span className='rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white/60'>
-              Session • {order.sessionDinerCount} diners
-            </span>
-          )}
         </div>
-        {!isReadyOrder && (
+        {showElapsedTimer && (
           <span className='text-xs font-mono text-white/40'>
             {elapsed}
           </span>
