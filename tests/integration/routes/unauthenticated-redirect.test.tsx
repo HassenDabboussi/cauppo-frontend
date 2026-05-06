@@ -6,17 +6,23 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
 import { LoginPage } from '@/pages/auth/login-page'
+import { CashierDashboardPage } from '@/pages/cashier/cashier-dashboard-page'
 import { TablePage } from '@/pages/customer/table-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
 import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
 import {
   AppShell,
+  CashierRouteShell,
   CustomerRouteShell,
   ManagerRouteShell,
   OwnerRouteShell,
 } from '@/routes/route-shell'
 import { baseApi } from '@/services/api/base-api'
-import { authReducer } from '@/store/auth-slice'
+import {
+  authReducer,
+  createInitialAuthEntryState,
+  createInitialAuthRoutingState,
+} from '@/store/auth-slice'
 
 vi.stubGlobal(
   'matchMedia',
@@ -36,6 +42,10 @@ const protectedRoutes = [
   {
     path: '/table/table-42',
     protectedText: /browse menu only/i,
+  },
+  {
+    path: '/cashier',
+    protectedText: /cashier dashboard/i,
   },
   {
     path: '/manager/overview',
@@ -62,6 +72,16 @@ const routeObjects = [
           {
             path: 'table/:tableId',
             element: <TablePage />,
+          },
+        ],
+      },
+      {
+        path: 'cashier',
+        element: <CashierRouteShell />,
+        children: [
+          {
+            index: true,
+            element: <CashierDashboardPage />,
           },
         ],
       },
@@ -98,10 +118,14 @@ function renderUnauthenticatedRoute(initialEntry: string) {
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
     preloadedState: {
       auth: {
-        token: null,
-        tempToken: null,
+        tokenSet: null,
+        binding: null,
         roles: [],
+        activeRole: null,
         user: null,
+        entry: createInitialAuthEntryState(),
+        recovery: null,
+        routing: createInitialAuthRoutingState(),
         isInitialized: true,
       },
     },
@@ -130,7 +154,7 @@ describe('protected route redirects', () => {
     vi.unstubAllGlobals()
   })
 
-  it('redirects unauthenticated users to /login before protected customer, manager, or owner content renders', async () => {
+  it('redirects unauthenticated users to /login before protected customer, cashier, manager, or owner content renders', async () => {
     const failures: string[] = []
 
     for (const scenario of protectedRoutes) {
@@ -148,7 +172,7 @@ describe('protected route redirects', () => {
         failures.push(`${scenario.path} stayed on ${router.state.location.pathname}`)
       }
 
-      if (!screen.queryByRole('heading', { name: /welcome to cauppo/i })) {
+      if (!screen.queryByRole('heading', { name: /welcome back/i })) {
         failures.push(`${scenario.path} did not render the login page`)
       }
 

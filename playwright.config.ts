@@ -13,6 +13,8 @@ const sprint24RemediationCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT24_REMEDIATION_CERTIFICATION === 'true'
 const sprint25RemediationCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT25_REMEDIATION_CERTIFICATION === 'true'
+const sprint26CashierCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT26_CASHIER_CERTIFICATION === 'true'
 const phase3ProofSpecs = ['phase-3-auth-bootstrap.spec.ts', 'phase-3-auth-fail-closed.spec.ts']
 const sprint18Phase4ProofSpecs = [
   'sprint-18-phase-4-lane-a.spec.ts',
@@ -49,13 +51,24 @@ const sprint25RemediationCertificationSpecs = [
   'kitchen/kitchen-self-service-empty-state.spec.ts',
   'kitchen/kitchen-stats-modal.spec.ts',
 ]
+const sprint26CashierCertificationSpecs = [
+  'cashier/cashier-invitation-flow.spec.ts',
+  'cashier/cashier-dashboard.spec.ts',
+  'cashier/cashier-ticket-modal.spec.ts',
+  'cashier/cashier-mark-paid.spec.ts',
+  'cashier/cashier-paid-tab.spec.ts',
+  'cashier/cashier-realtime-notifications.spec.ts',
+  'cashier/cashier-realtime-replay.spec.ts',
+  'cashier/cashier-realtime-degraded.spec.ts',
+]
 const dedicatedProofLaneEnabled =
   phase3ProofLaneEnabled ||
   sprint18Phase4ProofLaneEnabled ||
   sprint23ManagerCertificationLaneEnabled ||
   finalAuthCertificationLaneEnabled ||
   sprint24RemediationCertificationLaneEnabled ||
-  sprint25RemediationCertificationLaneEnabled
+  sprint25RemediationCertificationLaneEnabled ||
+  sprint26CashierCertificationLaneEnabled
 const dedicatedProofSpecs = phase3ProofLaneEnabled
   ? phase3ProofSpecs
   : sprint18Phase4ProofLaneEnabled
@@ -68,6 +81,8 @@ const dedicatedProofSpecs = phase3ProofLaneEnabled
           ? sprint24RemediationCertificationSpecs
           : sprint25RemediationCertificationLaneEnabled
             ? sprint25RemediationCertificationSpecs
+            : sprint26CashierCertificationLaneEnabled
+              ? sprint26CashierCertificationSpecs
           : []
 
 export default defineConfig({
@@ -81,6 +96,7 @@ export default defineConfig({
         ...finalAuthCertificationSpecs,
         ...sprint24RemediationCertificationSpecs,
         ...sprint25RemediationCertificationSpecs,
+        ...sprint26CashierCertificationSpecs,
       ],
   testMatch: dedicatedProofLaneEnabled ? dedicatedProofSpecs : undefined,
   timeout: dedicatedProofLaneEnabled ? 240_000 : undefined,

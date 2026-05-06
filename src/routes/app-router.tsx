@@ -10,6 +10,7 @@ import { RolePickerPage } from '@/pages/auth/role-picker-page'
 import { TablePage } from '@/pages/customer/table-page'
 import { HomePage } from '@/pages/home-page'
 import { InvitationLandingPage } from '@/pages/invitations/invitation-landing-page'
+import { CashierDashboardPage } from '@/pages/cashier/cashier-dashboard-page'
 import { ManagerAnalyticsPage } from '@/pages/manager/manager-analytics-page'
 import { ManagerFeedbackPage } from '@/pages/manager/manager-feedback-page'
 import { ManagerMenuPage } from '@/pages/manager/manager-menu-page'
@@ -34,6 +35,7 @@ import { WaiterProfilePage } from '@/pages/waiter/waiter-profile-page'
 import {
   AppShell,
   AuthRouteShell,
+  CashierRouteShell,
   CustomerRouteShell,
   KitchenRouteShell,
   ManagerRouteShell,
@@ -103,6 +105,18 @@ export const appRouter = createBrowserRouter(
             {
               path: 'table/:tableId',
               element: <TablePage />,
+              errorElement: routeErrorElement,
+            },
+          ],
+        },
+        {
+          path: 'cashier',
+          element: <CashierRouteShell />,
+          errorElement: routeErrorElement,
+          children: [
+            {
+              index: true,
+              element: <CashierDashboardPage />,
               errorElement: routeErrorElement,
             },
           ],

@@ -972,6 +972,8 @@ const ignoredPersistedAuthFileNames = new Set([
   'sprint24-accepted-waiter-metadata.json',
   'sprint25-accepted-chef-storage.json',
   'sprint25-accepted-chef-metadata.json',
+  'sprint26-accepted-cashier-storage.json',
+  'sprint26-accepted-cashier-metadata.json',
 ])
 
 function isLocalStorageEntry(value) {

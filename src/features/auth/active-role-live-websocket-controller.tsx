@@ -27,6 +27,11 @@ import {
   parseManagerAnalyticsLiveMessage,
 } from '@/services/ws/manager-analytics-live'
 import {
+  createCashierNotificationState,
+  createCashierRealtimeRefreshTags,
+  handleCashierNotification,
+} from '@/services/ws/cashier-notifications'
+import {
   createWaiterNotificationState,
   handleWaiterNotification,
 } from '@/services/ws/waiter-notifications'
@@ -306,7 +311,9 @@ export function ActiveRoleLiveWebSocketController(
   const notificationSocketRef = useRef<WebSocket | null>(null)
   const analyticsReconnectRef = useRef<ActiveRoleWebSocketReconnectCursor | null>(null)
   const notificationReconnectRef = useRef<ActiveRoleWebSocketReconnectCursor | null>(null)
+  const cashierNotificationStateRef = useRef(createCashierNotificationState())
   const waiterNotificationStateRef = useRef(createWaiterNotificationState())
+  const notificationConnectionCountRef = useRef(0)
   const liveSessionRef = useRef<ActiveRoleLiveSessionSnapshot>({
     accessToken: null,
     activeRoleSessionRef: null,
@@ -326,7 +333,9 @@ export function ActiveRoleLiveWebSocketController(
   }
 
   useEffect(() => {
+    cashierNotificationStateRef.current = createCashierNotificationState()
     waiterNotificationStateRef.current = createWaiterNotificationState()
+    notificationConnectionCountRef.current = 0
   }, [activeRoleSessionRef, activeRole?.selectedRole.role])
 
   const plan = useMemo(
@@ -379,7 +388,15 @@ export function ActiveRoleLiveWebSocketController(
     let disposed = false
 
     socket.addEventListener('open', () => {
+      const isReconnect = notificationConnectionCountRef.current > 0
+      notificationConnectionCountRef.current += 1
       notificationReconnectDelayRef.current = 1000
+
+      if (isReconnect && isRoleReady && activeRole?.selectedRole.role === 'CASHIER') {
+        // Reconnect must force authoritative convergence even when replay delivery is degraded.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        dispatch(baseApi.util.invalidateTags(createCashierRealtimeRefreshTags() as any))
+      }
     })
 
     socket.addEventListener('message', (event) => {
@@ -427,6 +444,13 @@ export function ActiveRoleLiveWebSocketController(
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           dispatch(baseApi.util.invalidateTags(tags as any))
         })
+      }
+
+      if (isRoleReady && activeRole?.selectedRole.role === 'CASHIER') {
+        handleCashierNotification(parsedMessage, (tags) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          dispatch(baseApi.util.invalidateTags(tags as any))
+        }, cashierNotificationStateRef.current)
       }
     })
 

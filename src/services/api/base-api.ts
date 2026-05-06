@@ -402,6 +402,8 @@ export const baseApi = createApi({
     'OwnerManager',
     'OwnerOrganization',
     'OwnerRestaurant',
+    'CashierOrders',
+    'CashierSummary',
     'WaiterOrders',
     'WaiterStats',
     'KitchenOrders',

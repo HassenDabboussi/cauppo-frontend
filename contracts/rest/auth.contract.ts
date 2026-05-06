@@ -125,6 +125,8 @@ export interface AuthSessionRolePayload extends RolePayload {
 
 export type AuthCustomerScannerRoute = '/scanner'
 
+export type AuthCashierRoute = '/cashier'
+
 export type AuthRolePickerRoute = '/role-picker'
 
 export type AuthSignInRoute = '/login'
@@ -148,6 +150,19 @@ export interface AuthPostLoginDirectLandingOutcome {
   destination: string
   selectedRole: RolePayload
   activeRoles: AuthPostLoginSingleActiveRoleSet
+}
+
+export interface AuthCashierDirectLandingOutcome
+  extends AuthPostLoginDirectLandingOutcome {
+  destination: AuthCashierRoute
+  selectedRole: RolePayload & {
+    role: 'CASHIER'
+  }
+  activeRoles: readonly [
+    AuthSessionRolePayload & {
+      role: 'CASHIER'
+    },
+  ]
 }
 
 export interface AuthPostLoginRolePickerOutcome {
@@ -298,6 +313,7 @@ export const CONTRACT_NOTES = [
   'Sprint 21 Task 3 freezes post-auth hydration as a user-service-authored route decision. The frontend consumes the authoritative outcome and must not count roles, infer a route, or synthesize a local fallback authority.',
   'Exactly one active role means authoritative DIRECT_LANDING; two or more active roles means ROLE_PICKER at /role-picker; and no active roles means ACCESS_LOST to /login.',
   'A single active CUSTOMER role must direct-land to /scanner.',
+  'A single active CASHIER role must direct-land to /cashier.',
   'Refresh is explicit at the consumer boundary: either re-evaluate the authoritative post-login route after active-role refresh succeeds or fail closed back to /login when the session is expired or refresh is rejected.',
   'Logout is explicit at the consumer boundary: revoke active-role authority, clear authenticated state, and return to /login without retaining protected route access.',
 ].join(' ')

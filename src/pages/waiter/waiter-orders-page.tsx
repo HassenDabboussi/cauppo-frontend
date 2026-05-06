@@ -17,7 +17,7 @@ import {
   useServeOrderMutation,
   useGetWaiterStatsQuery,
 } from '@/services/api/waiter-api'
-import { getWaiterHistorySince } from '@/contracts/rest/waiter-history.contract'
+import { getWaiterHistorySince } from '../../../contracts/rest/waiter-history.contract'
 import type { WaiterOrderSummary } from '@/contracts/rest/waiter-orders.contract'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'

@@ -9,7 +9,7 @@ import {
   useAcceptOrderMutation,
   useServeOrderMutation,
 } from '@/services/api/waiter-api'
-import { getWaiterHistorySince } from '@/contracts/rest/waiter-history.contract'
+import { getWaiterHistorySince } from '../../../contracts/rest/waiter-history.contract'
 import type { WaiterOrderSummary } from '@/contracts/rest/waiter-orders.contract'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { WaiterOrderCard } from '@/pages/waiter/waiter-order-card'

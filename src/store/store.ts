@@ -1,5 +1,6 @@
 import '@/services/api/analytics-api'
 import '@/services/api/auth-api'
+import '@/services/api/cashier-api'
 import '@/services/api/invitations-api'
 import '@/services/api/manager-api'
 import '@/services/api/menu-api'
