@@ -382,7 +382,11 @@ async function connectNotificationSocket(page: Page, reconnect?: { lastEventAt: 
         >
       }
 
-      globalWindow.__cauppoReplaySockets ??= {}
+      if (!globalWindow.__cauppoReplaySockets) {
+        globalWindow.__cauppoReplaySockets = {}
+      }
+
+      const replaySockets = globalWindow.__cauppoReplaySockets
 
       await new Promise<void>((resolve, reject) => {
         const socket = new WebSocket(url, protocols)
@@ -391,7 +395,7 @@ async function connectNotificationSocket(page: Page, reconnect?: { lastEventAt: 
           reject(new Error('Timed out while opening the notification websocket.'))
         }, 20_000)
 
-        globalWindow.__cauppoReplaySockets![key] = {
+        replaySockets[key] = {
           socket,
           messages: [],
         }

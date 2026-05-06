@@ -286,8 +286,8 @@ function DashboardSkeleton() {
         <div className='h-9 w-9 animate-pulse rounded-full bg-neutral-200' />
       </div>
       <div className='grid grid-cols-2 gap-3 md:grid-cols-4'>
-        {Array.from({ length: 4 }, (_, i) => (
-          <Card className='border-border/60 bg-surface' key={`kpi-${i}`}>
+        {['waiter-kpi-1', 'waiter-kpi-2', 'waiter-kpi-3', 'waiter-kpi-4'].map((skeletonId) => (
+          <Card className='border-border/60 bg-surface' key={skeletonId}>
             <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
               <div className='h-4 w-20 animate-pulse rounded bg-neutral-200' />
               <div className='h-8 w-8 animate-pulse rounded-lg bg-neutral-200' />
@@ -300,8 +300,8 @@ function DashboardSkeleton() {
         <div className='h-9 w-24 animate-pulse rounded-full bg-neutral-200' />
         <div className='h-9 w-28 animate-pulse rounded-full bg-neutral-200' />
       </div>
-      {Array.from({ length: 2 }, (_, i) => (
-        <Card className='border-border/60 bg-surface' key={`sk-${i}`}>
+      {['waiter-card-skeleton-1', 'waiter-card-skeleton-2'].map((skeletonId) => (
+        <Card className='border-border/60 bg-surface' key={skeletonId}>
           <div className='flex items-center gap-4 px-4 py-3'>
             <div className='w-1.5 self-stretch animate-pulse rounded-lg bg-neutral-200' />
             <div className='flex-1 space-y-2'>

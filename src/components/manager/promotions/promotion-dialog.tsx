@@ -5,9 +5,9 @@ import {
   PromotionErrorState,
   type PromotionWarningState,
 } from '@/components/manager/promotions/promotion-error-state'
-import {
-  type PromotionWorkspaceKind,
-  type PromotionWorkspaceRecord,
+import type {
+  PromotionWorkspaceKind,
+  PromotionWorkspaceRecord,
 } from '@/components/manager/promotions/promotions-table'
 import { PromotionSummaryCard } from '@/components/manager/promotions/promotion-summary-card'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -426,7 +426,7 @@ export function PromotionDialog({
                     }
                     value={draft.kind}
                   >
-                    <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+                    <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-automatic'>
                       <RadioGroupItem aria-label='Automatic' id='manager-promotion-automatic' value='automatic' />
                       <div>
                         <p className='font-medium text-neutral-dark'>AUTOMATIC</p>
@@ -436,7 +436,7 @@ export function PromotionDialog({
                       </div>
                     </label>
 
-                    <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+                    <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-code-required'>
                       <RadioGroupItem aria-label='Code required' id='manager-promotion-code-required' value='code' />
                       <div>
                         <p className='font-medium text-neutral-dark'>CODE_REQUIRED</p>
@@ -548,7 +548,7 @@ export function PromotionDialog({
                         }
                         value={draft.scope}
                       >
-                        <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+                        <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-scope-item'>
                           <RadioGroupItem aria-label='Item' id='manager-promotion-scope-item' value='ITEM' />
                           <div>
                             <p className='font-medium text-neutral-dark'>ITEM</p>
@@ -558,7 +558,7 @@ export function PromotionDialog({
                           </div>
                         </label>
 
-                        <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+                        <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-scope-order'>
                           <RadioGroupItem aria-label='Order' id='manager-promotion-scope-order' value='ORDER' />
                           <div>
                             <p className='font-medium text-neutral-dark'>ORDER</p>
@@ -613,14 +613,17 @@ export function PromotionDialog({
                           <div className='grid max-h-52 gap-2 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/80 p-3'>
                             {availableItemOptions.map((targetItem) => {
                               const checked = draft.targetItemIds.includes(targetItem.id)
+                              const targetItemCheckboxId = `manager-promotion-target-item-${targetItem.id}`
 
                               return (
                                 <label
                                   className='flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 bg-background/70 px-3 py-2'
+                                  htmlFor={targetItemCheckboxId}
                                   key={targetItem.id}
                                 >
                                   <Checkbox
                                     checked={checked}
+                                    id={targetItemCheckboxId}
                                     onCheckedChange={(nextValue) => {
                                       const isChecked = nextValue === true
 
@@ -682,7 +685,7 @@ export function PromotionDialog({
                       }
                       value={draft.windowMode}
                     >
-                      <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+                      <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-window-always'>
                         <RadioGroupItem aria-label='Always active' id='manager-promotion-window-always' value='always' />
                         <div>
                           <p className='font-medium text-neutral-dark'>Always active</p>
@@ -692,7 +695,7 @@ export function PromotionDialog({
                         </div>
                       </label>
 
-                      <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+                      <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-window-range'>
                         <RadioGroupItem aria-label='Date range' id='manager-promotion-window-range' value='range' />
                         <div>
                           <p className='font-medium text-neutral-dark'>Date range</p>

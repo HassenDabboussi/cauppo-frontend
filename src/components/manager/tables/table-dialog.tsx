@@ -164,14 +164,14 @@ export function TableDialog({
               onValueChange={(value) => setDraft((current) => ({ ...current, isActive: value === 'active' }))}
               value={draft.isActive ? 'active' : 'inactive'}
             >
-              <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+              <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-table-active'>
                 <RadioGroupItem id='manager-table-active' value='active' />
                 <div>
                   <p className='font-medium text-neutral-dark'>Active</p>
                   <p className='text-sm leading-relaxed text-neutral-500'>Accepts new orders when the backend guard is live.</p>
                 </div>
               </label>
-              <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'>
+              <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-table-inactive'>
                 <RadioGroupItem id='manager-table-inactive' value='inactive' />
                 <div>
                   <p className='font-medium text-neutral-dark'>Inactive</p>

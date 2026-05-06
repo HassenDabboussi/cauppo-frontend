@@ -1,8 +1,8 @@
 import { Plus, Search, Sparkles, TicketPercent } from 'lucide-react'
 
-import {
-  type PromotionWorkspaceStatusTab,
-  type PromotionWorkspaceTypeFilter,
+import type {
+  PromotionWorkspaceStatusTab,
+  PromotionWorkspaceTypeFilter,
 } from '@/components/manager/promotions/promotions-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -46,6 +46,8 @@ export function PromotionsToolbar({
   totalCount,
   typeFilter,
 }: PromotionsToolbarProps) {
+  const searchInputId = 'manager-promotions-search'
+
   return (
     <Card className='border-neutral-200 bg-surface shadow-sm'>
       <CardContent className='space-y-5 p-6'>
@@ -82,15 +84,19 @@ export function PromotionsToolbar({
 
         <div className='grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto]'>
           <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
-            <label className='relative block'>
+            <div className='relative block'>
+              <label className='sr-only' htmlFor={searchInputId}>
+                Search promotions
+              </label>
               <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400' />
               <Input
                 className='pl-9'
+                id={searchInputId}
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder='Search by promotion name, code, or target'
                 value={searchValue}
               />
-            </label>
+            </div>
 
             <div className='flex flex-wrap gap-2'>
               {typeFilters.map((filter) => (

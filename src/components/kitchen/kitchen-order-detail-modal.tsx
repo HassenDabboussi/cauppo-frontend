@@ -92,23 +92,27 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
         : null
 
   return (
-    <div
+    <dialog
+      aria-labelledby='kitchen-order-detail-title'
+      aria-modal='true'
       className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'
-      onClick={(e) => {
+      onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           onClose()
         }
       }}
+      open
     >
       <div
-        className='flex w-full max-w-[600px] max-h-[80vh] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl'
-        role='dialog'
-        aria-modal='true'
+        className='flex max-h-[80vh] w-full max-w-150 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl'
+        onMouseDown={(e) => {
+          e.stopPropagation()
+        }}
       >
         {/* Modal header */}
         <div className='flex items-center justify-between border-b border-gray-100 px-6 py-4'>
           <div className='flex items-center gap-4'>
-            <span className='text-[40px] font-bold leading-none text-gray-900'>
+            <span className='text-[40px] font-bold leading-none text-gray-900' id='kitchen-order-detail-title'>
               {order.tableNumber}
             </span>
             <div className='flex flex-col gap-1'>
@@ -176,6 +180,6 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   )
 }

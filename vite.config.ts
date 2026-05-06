@@ -4,48 +4,51 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig(({ mode }) => ({
-  build:
-    mode === 'test'
-      ? {
-          minify: false,
-          sourcemap: true,
-        }
-      : undefined,
-  plugins: [
-    react(),
-    tailwindcss(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico'],
-      manifest: {
-        name: 'Cauppo',
-        short_name: 'Cauppo',
-        description: 'QR-based restaurant ordering',
-        theme_color: '#6B7B3C',
-        background_color: '#ffffff',
-        display: 'standalone',
-        icons: [],
+export default defineConfig(({ mode }) => {
+  const shouldEnablePwa = mode !== 'test'
+
+  return {
+    build:
+      mode === 'test'
+        ? {
+            minify: false,
+            sourcemap: true,
+          }
+        : undefined,
+    plugins: [
+      react(),
+      tailwindcss(),
+      ...(shouldEnablePwa
+        ? [
+            VitePWA({
+              registerType: 'autoUpdate',
+              includeAssets: ['favicon.ico'],
+              manifest: {
+                name: 'Cauppo',
+                short_name: 'Cauppo',
+                description: 'QR-based restaurant ordering',
+                theme_color: '#6B7B3C',
+                background_color: '#ffffff',
+                display: 'standalone',
+                icons: [],
+              },
+              workbox: {
+                navigateFallbackDenylist: [/^\/health$/],
+              },
+            }),
+          ]
+        : []),
+    ],
+    resolve: {
+      alias: {
+        '@/contracts': fileURLToPath(new URL('./contracts', import.meta.url)),
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
-      workbox: {
-        ...(mode === 'test'
-          ? {
-              maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-            }
-          : null),
-        navigateFallbackDenylist: [/^\/health$/],
-      },
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@/contracts': fileURLToPath(new URL('./contracts', import.meta.url)),
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      dedupe: ['react', 'react-dom'],
     },
-    dedupe: ['react', 'react-dom'],
-  },
-  server: {
-    allowedHosts: ['host.docker.internal'],
-    port: 5173,
-  },
-}))
+    server: {
+      allowedHosts: ['host.docker.internal'],
+      port: 5173,
+    },
+  }
+})

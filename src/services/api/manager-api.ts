@@ -501,7 +501,7 @@ export const managerApi = baseApi.injectEndpoints({
         },
       ],
     }),
-    managerStaffList: builder.query<ManagerStaffListResponse, ManagerStaffListQuery | void>({
+    managerStaffList: builder.query<ManagerStaffListResponse, ManagerStaffListQuery | undefined>({
       query: (query) => ({
         url: MANAGER_STAFF_ENDPOINTS.collection,
         params: toQueryParams(query ?? undefined),

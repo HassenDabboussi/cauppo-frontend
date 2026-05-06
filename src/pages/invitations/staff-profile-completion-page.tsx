@@ -36,7 +36,7 @@ export function StaffProfileCompletionPage() {
   }, [avatarUrl, availability, employmentType, skills])
 
   const continuationPath =
-    routeState?.continuationPath && routeState.continuationPath.startsWith('/')
+    routeState?.continuationPath?.startsWith('/')
       ? routeState.continuationPath
       : postAuthResolution.state === 'role-picker'
         ? '/role-picker'

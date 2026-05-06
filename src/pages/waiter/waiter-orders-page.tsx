@@ -708,16 +708,16 @@ function OrdersSkeleton() {
           <div className='h-9 w-24 animate-pulse rounded-full bg-neutral-200' />
         </div>
       </div>
-      {Array.from({ length: 3 }, (_, groupIndex) => (
-        <div key={`skeleton-group-${groupIndex}`}>
+      {['skeleton-group-1', 'skeleton-group-2', 'skeleton-group-3'].map((groupId) => (
+        <div key={groupId}>
           <div className='mb-3 flex items-center gap-2'>
             <div className='h-3 w-3 animate-pulse rounded-full bg-neutral-200' />
             <div className='h-4 w-20 animate-pulse rounded bg-neutral-200' />
           </div>
-          {Array.from({ length: 2 }, (_, cardIndex) => (
+          {['skeleton-card-1', 'skeleton-card-2'].map((cardId) => (
             <Card
               className='mb-2 border-border/60 bg-surface'
-              key={`skeleton-card-${groupIndex}-${cardIndex}`}
+              key={`${groupId}-${cardId}`}
             >
               <div className='flex items-center gap-4 px-4 py-3'>
                 <div className='w-1.5 shrink-0 self-stretch animate-pulse rounded-lg bg-neutral-200' />

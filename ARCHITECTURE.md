@@ -126,7 +126,8 @@ No service-owned relational tables are defined for frontend in docs/data-diction
 - Sprint 12a Task 4.5 confirmed the current stripped-model isolated-test runtime is fail-closed when the expected environment-local Zitadel user is missing: the frontend can reach the healthy login entry surface, but `user-service` cannot mint the Zitadel-backed session and the UI has no supported session bootstrap path around it.
 - Frontend runtime auth traffic must follow the final split boundary: normal email/password browser identity is returned by `user-service` after Zitadel custom-login finalization, delegated provider continuations may use the Zitadel-managed OIDC/OAuth2 surface at `VITE_AUTH_BASE_URL`, and Cauppo role/session traffic uses user-service active-role create/read/refresh/revoke plus supporting role/session discovery surfaces. The canonical post-login role-selection page route is `/role-picker`; `/select-role` is legacy doc wording only.
 - Repo-root direct-compose parity does not allow cross-environment auth reuse. When Task 2 switches from `development` to `isolated-test`, the frontend must consume the isolated-test auth record on the same shared graph instead of carrying forward development values.
-- The frontend consumes environment-scoped auth values only: the public auth base URL, issuer host, project ID, OIDC client ID, and concrete audience scope or value for the active environment. These values are recorded from manual console setup for that environment's current state and are not shared constants across `development`, `test`, `staging`, and `production`.
+- The frontend consumes environment-scoped auth values only: the runtime environment label (`VITE_APP_ENV`), the public auth base URL, issuer host, project ID, OIDC client ID, the concrete audience value, and the derived audience scope (`VITE_ZITADEL_AUDIENCE_SCOPE`) for the active environment. `VITE_APP_ENV` must identify the active runtime as `development`, `test`, `staging`, or `production`. These values are recorded from manual console setup for that environment's current state and are not shared constants across `development`, `test`, `staging`, and `production`.
+- For `development` and `test`, the frontend must use issued numeric Zitadel client and project IDs, `VITE_ZITADEL_AUDIENCE` must equal the active project ID, and `VITE_ZITADEL_AUDIENCE_SCOPE` must be derived from that same active project ID.
 - Backend-only runtime inputs such as `IAM_LOGIN_CLIENT`, client secrets, PAT file paths, or complement-token wiring artifacts do not participate in frontend startup authority.
 - Role runtime ownership lives upstream: the frontend is only the holder of a Zitadel token set plus an opaque active-role reference; it is never the authority for role context. Legacy selected-role bearer authority and complement-token browser wiring are retired from normal human runtime.
 - Compose-backed browser entry must also fail closed on persisted frontend auth drift. Treat the isolated-test owner handoff as one fail-closed record across `envs/.env.test` `OWNER_E2E_*`, `user-service/tests/fixtures/test-owner-bootstrap.json`, and the live isolated-test Zitadel plus projection state. Any owner storage state under `frontend/e2e/.auth/` is reusable cache only when it still matches that same record exactly; stale persisted owner email, owner subject metadata, or OWNER role-context data are explicit blockers and must not be auto-repaired or silently reused.
@@ -199,7 +200,12 @@ Sprint 22 auth-closure rule: the package uses `IMPLEMENT-FIRST` for auth pages, 
 |---|---|---|
 | VITE_PUBLIC_APP_URL | Yes | Public app origin |
 | VITE_API_BASE_URL | Yes | Base URL for backend REST calls |
+| VITE_APP_ENV | Yes | Frontend runtime environment label; must be one of `development`, `test`, `staging`, or `production` |
 | VITE_AUTH_BASE_URL | Yes | Base URL for the active environment's Zitadel auth surface |
+| VITE_ZITADEL_CLIENT_ID | Yes | Issued browser OIDC client ID for the active environment |
+| VITE_ZITADEL_PROJECT_ID | Yes | Issued Zitadel project ID for the active environment |
+| VITE_ZITADEL_AUDIENCE | Yes | Active environment audience value used for frontend-issued auth requests |
+| VITE_ZITADEL_AUDIENCE_SCOPE | Yes | Active environment audience scope derived from the active Zitadel project ID |
 | VITE_WS_URL | Yes | Notification WebSocket URL |
 | VITE_ANALYTICS_WS_URL | Yes | Analytics WebSocket URL |
 | VITE_TRACE_HEADER | Yes | Trace header name propagated to APIs |
@@ -209,4 +215,4 @@ Sprint 22 auth-closure rule: the package uses `IMPLEMENT-FIRST` for auth pages, 
 Auth environment rule:
 
 1. Frontend auth config must be injected from the target environment's manual console setup for its current state, not copied from another environment.
-2. If a Zitadel environment is rebuilt or recovered, the frontend must consume the re-recorded issuer, project, client, and audience values for that environment before auth flows are considered valid again.
+2. If a Zitadel environment is rebuilt or recovered, the frontend must consume the re-recorded app-environment label, issuer, project, client, audience, and derived audience-scope values for that environment before auth flows are considered valid again.

@@ -14,7 +14,7 @@ interface ImportMetaEnv {
   readonly VITE_TRACE_HEADER: string
   readonly VITE_PWA_NAME: string
   readonly VITE_PWA_SHORT_NAME: string
-  readonly VITE_APP_ENV?: string
+  readonly VITE_APP_ENV: string
 }
 
 interface ImportMeta {

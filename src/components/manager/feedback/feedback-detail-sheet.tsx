@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
-import { type ManagerFeedbackRecord, type ManagerFeedbackStatus } from './feedback-table'
+import type { ManagerFeedbackRecord, ManagerFeedbackStatus } from './feedback-table'
 
 type FeedbackDetailSheetProps = {
   feedback: ManagerFeedbackRecord | null

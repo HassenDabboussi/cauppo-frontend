@@ -400,7 +400,7 @@ const normalizeManagerFeedbackBatchResponse = (
   skippedReason: readNullableString(response.skippedReason),
 })
 
-const toManagerFeedbackListParams = (query?: ManagerFeedbackListQuery | void) => {
+const toManagerFeedbackListParams = (query?: ManagerFeedbackListQuery | undefined) => {
   if (!query) {
     return undefined
   }
@@ -425,7 +425,7 @@ const getManagerFeedbackItemTag = (feedbackId: string) => ({
 
 export const feedbackApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getManagerFeedbackList: builder.query<ManagerFeedbackListResponse, ManagerFeedbackListQuery | void>({
+    getManagerFeedbackList: builder.query<ManagerFeedbackListResponse, ManagerFeedbackListQuery | undefined>({
       query: (query) => ({
         url: FEEDBACK_ENDPOINTS.managerList,
         params: toManagerFeedbackListParams(query),
@@ -443,7 +443,7 @@ export const feedbackApi = baseApi.injectEndpoints({
         normalizeManagerFeedbackDetail(response),
       providesTags: (_result, _error, feedbackId) => [getManagerFeedbackItemTag(feedbackId)],
     }),
-    getManagerFeedbackSummary: builder.query<ManagerFeedbackSummaryResponse, { period?: string } | void>({
+    getManagerFeedbackSummary: builder.query<ManagerFeedbackSummaryResponse, { period?: string } | undefined>({
       query: (query) => ({
         url: managerFeedbackBatchEndpoints.summary,
         params:

@@ -9,6 +9,7 @@ COPY src ./src
 COPY contracts ./contracts
 COPY tests ./tests
 COPY e2e ./e2e
+COPY scripts ./scripts
 
 RUN printf '%s\n' "$FRONTEND_BUILD_VARS" > .env.test
 RUN bun -e "const fs = require('fs'); const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); if (pkg.devDependencies) { delete pkg.devDependencies['@biomejs/biome']; } fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));"

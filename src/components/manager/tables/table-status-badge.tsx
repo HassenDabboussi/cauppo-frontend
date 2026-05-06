@@ -22,10 +22,10 @@ export function TableStatusBadge({ table }: TableStatusBadgeProps) {
         }
 
   return (
-    <span aria-live='polite' role='status'>
+    <output aria-live='polite'>
       <Badge className={badge.className} variant='outline'>
         {badge.label}
       </Badge>
-    </span>
+    </output>
   )
 }

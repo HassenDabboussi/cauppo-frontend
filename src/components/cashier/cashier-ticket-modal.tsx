@@ -46,6 +46,8 @@ type SettlementNotice = {
 	description: string
 }
 
+const cashierTicketSkeletonRows = ['summary', 'items', 'totals'] as const
+
 const formatCurrency = (amount: number | null) =>
 	new Intl.NumberFormat('en-US', {
 		style: 'currency',
@@ -108,8 +110,8 @@ function CashierTicketSkeleton() {
 			</div>
 			<Separator />
 			<div className='space-y-3'>
-				{Array.from({ length: 3 }, (_, index) => (
-					<div className='space-y-2' key={`cashier-ticket-skeleton-${index}`}>
+				{cashierTicketSkeletonRows.map((rowKey) => (
+					<div className='space-y-2' key={rowKey}>
 						<Skeleton className='h-4 w-full' />
 						<Skeleton className='h-4 w-32' />
 					</div>
@@ -208,7 +210,7 @@ export function CashierTicketModal({
 
 		setIsConfirmOpen(false)
 		setSettlementNotice(null)
-	}, [open, order?.id])
+	}, [open])
 
 	const errorMessage = isError
 		? resolveTicketErrorMessage(error, 'Ticket details could not be loaded')

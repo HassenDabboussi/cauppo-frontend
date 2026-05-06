@@ -2,16 +2,16 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { getApiErrorMessage, isApiError } from '@/components/auth/auth-helpers'
-import {
-  type FeedbackBatchAction,
-  type FeedbackBatchResult,
+import type {
+  FeedbackBatchAction,
+  FeedbackBatchResult,
 } from '@/components/manager/feedback/feedback-batch-actions'
-import {
-  type ManagerFeedbackRecord,
-  type ManagerFeedbackStatus,
+import type {
+  ManagerFeedbackRecord,
+  ManagerFeedbackStatus,
 } from '@/components/manager/feedback/feedback-table'
-import {
-  type ManagerFeedbackSummary,
+import type {
+  ManagerFeedbackSummary,
 } from '@/components/manager/feedback/feedback-summary-cards'
 import type { FeedbackStatus } from '@/contracts/rest/feedback.contract'
 import { resolveActiveRoleProtectedRestGateFailure } from '@/lib/active-role-protected-rest'
@@ -456,8 +456,8 @@ export function useManagerFeedbackWorkspace() {
   const [batchResult, setBatchResult] = useState<FeedbackBatchResult | null>(null)
   const [notice, setNotice] = useState<FeedbackWorkspaceNotice>(null)
 
-  const listQuery = useGetManagerFeedbackListQuery()
-  const summaryQuery = useGetManagerFeedbackSummaryQuery()
+  const listQuery = useGetManagerFeedbackListQuery(undefined)
+  const summaryQuery = useGetManagerFeedbackSummaryQuery(undefined)
   const detailQuery = useGetManagerFeedbackDetailQuery(
     isDetailOpen && selectedFeedbackId ? selectedFeedbackId : skipToken,
   )

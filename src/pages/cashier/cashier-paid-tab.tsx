@@ -1,5 +1,6 @@
 import { CheckCircle2, RefreshCcw } from 'lucide-react'
 
+import type { CashierQueueOrder } from '../../../contracts/rest/cashier.contract'
 import {
 	CashierPaidCard,
 	CashierPaidCardSkeleton,
@@ -11,6 +12,7 @@ import { useCashierPaidOrdersQuery } from '@/services/api/cashier-api'
 
 type CashierPaidTabProps = {
 	averageOrderValue: number
+	onViewTicket: (order: CashierQueueOrder) => void
 	paidTodayCount: number
 	totalRevenue: number
 }
@@ -41,6 +43,7 @@ const resolveErrorMessage = (error: unknown, fallback: string) => {
 
 export function CashierPaidTab({
 	averageOrderValue,
+	onViewTicket,
 	paidTodayCount,
 	totalRevenue,
 }: CashierPaidTabProps) {
@@ -60,8 +63,14 @@ export function CashierPaidTab({
 	if (isLoading) {
 		return (
 			<div className='space-y-3'>
-				{Array.from({ length: 5 }, (_, index) => (
-					<CashierPaidCardSkeleton key={`cashier-paid-skeleton-${index}`} />
+				{[
+					'cashier-paid-skeleton-1',
+					'cashier-paid-skeleton-2',
+					'cashier-paid-skeleton-3',
+					'cashier-paid-skeleton-4',
+					'cashier-paid-skeleton-5',
+				].map((skeletonId) => (
+					<CashierPaidCardSkeleton key={skeletonId} />
 				))}
 			</div>
 		)
@@ -107,7 +116,7 @@ export function CashierPaidTab({
 		<div className='space-y-4'>
 			<div className='space-y-3'>
 				{paidOrders.map((order) => (
-					<CashierPaidCard key={order.id} order={order} />
+					<CashierPaidCard key={order.id} onViewTicket={onViewTicket} order={order} />
 				))}
 			</div>
 

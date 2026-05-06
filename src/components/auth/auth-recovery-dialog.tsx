@@ -28,12 +28,12 @@ export function AuthRecoveryDialog() {
   }
 
   return (
-    <div
+    <dialog
       aria-labelledby='auth-recovery-title'
       aria-describedby='auth-recovery-description'
       aria-modal='true'
       className='fixed inset-0 z-50 flex items-center justify-center bg-neutral-dark/45 px-4 backdrop-blur-sm'
-      role='dialog'
+      open
     >
       <div className='w-full max-w-lg rounded-3xl border border-border bg-surface p-6 shadow-lg'>
         <div className='space-y-2'>
@@ -54,6 +54,6 @@ export function AuthRecoveryDialog() {
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }

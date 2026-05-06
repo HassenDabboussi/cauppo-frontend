@@ -46,6 +46,10 @@ export function CashierOrderCard({
 	sessionContextLabel,
 	showInlineSessionChip = false,
 }: CashierOrderCardProps) {
+	const stopTicketActionPropagation = (event: React.MouseEvent<HTMLButtonElement>) => {
+		event.stopPropagation()
+	}
+
 	return (
 		<Card className='relative overflow-hidden rounded-[28px] border-border/70 bg-background/90 shadow-none'>
 			<div className='absolute inset-y-0 left-0 w-1.5 bg-[linear-gradient(180deg,#78864A,#D6B15A)]' />
@@ -104,9 +108,10 @@ export function CashierOrderCard({
 					</div>
 				</div>
 
-				<div className='flex flex-col gap-3 sm:flex-row' onClick={(event) => event.stopPropagation()}>
+				<div className='flex flex-col gap-3 sm:flex-row'>
 					<Button
 						className='min-h-12 gap-2 sm:flex-1'
+						onClickCapture={stopTicketActionPropagation}
 						onClick={() => onViewTicket?.(order)}
 						type='button'
 						variant='outline'
@@ -116,6 +121,7 @@ export function CashierOrderCard({
 					</Button>
 					<Button
 						className='min-h-12 gap-2 bg-[linear-gradient(135deg,#D6B15A,#8A6A20)] text-white hover:opacity-95 sm:flex-1'
+						onClickCapture={stopTicketActionPropagation}
 						onClick={() => onViewTicket?.(order)}
 						type='button'
 					>

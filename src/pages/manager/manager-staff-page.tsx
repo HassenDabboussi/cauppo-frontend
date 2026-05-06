@@ -85,7 +85,7 @@ export function ManagerStaffPage() {
   const [previewAction, setPreviewAction] = useState<PreviewActionState>(null)
   const [pendingCancelInvitationId, setPendingCancelInvitationId] = useState<string | null>(null)
   const [notice, setNotice] = useState<WorkspaceNotice>(null)
-  const managerStaffQuery = useManagerStaffListQuery()
+  const managerStaffQuery = useManagerStaffListQuery(undefined)
   const [createInvitation, { isLoading: isCreatingInvitation }] =
     useCreateManagerStaffInvitationMutation()
   const [resendInvitation] = useResendManagerStaffInvitationMutation()

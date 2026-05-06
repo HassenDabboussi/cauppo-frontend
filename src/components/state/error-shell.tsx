@@ -12,6 +12,9 @@ type RecoverableErrorShellProps = {
   title?: string
 }
 
+const isLocalhostHost = (hostname: string) =>
+  hostname === 'localhost' || hostname.endsWith('.localhost')
+
 export function RecoverableErrorShell({
   message = 'The route shell loaded, but the current page hit an unexpected problem. Retry the request or return to a known route.',
   title = 'Something went wrong',
@@ -21,13 +24,14 @@ export function RecoverableErrorShell({
 
   let resolvedTitle = title
   let resolvedMessage = message
+  const showLocalDiagnostics = isLocalhostHost(window.location.hostname)
 
   if (isRouteErrorResponse(routeError)) {
     if (routeError.status === 403) {
       return <ForbiddenShell />
     }
 
-    if (routeError.status === 404) {
+    if (routeError.status === 404 && !showLocalDiagnostics) {
       return <NotFoundShell />
     }
 
@@ -49,6 +53,11 @@ export function RecoverableErrorShell({
               {resolvedTitle}
             </CardTitle>
             <p className='text-sm text-muted-foreground'>{resolvedMessage}</p>
+            {showLocalDiagnostics && isRouteErrorResponse(routeError) ? (
+              <p className='text-xs text-muted-foreground'>
+                Route response: {routeError.status} {routeError.statusText || 'Unknown status'}
+              </p>
+            ) : null}
           </div>
         </CardHeader>
         <CardContent className='space-y-5'>

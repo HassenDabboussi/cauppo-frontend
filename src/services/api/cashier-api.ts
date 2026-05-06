@@ -67,7 +67,7 @@ const cashierPaidOrdersQueryOptions = {
 
 export const cashierApi = baseApi.injectEndpoints({
 	endpoints: (builder) => ({
-		getCashierOrders: builder.query<CashierOrdersResponse, CashierOrdersQuery | void>({
+		getCashierOrders: builder.query<CashierOrdersResponse, CashierOrdersQuery | undefined>({
 			query: (params) => ({
 				url: CASHIER_ENDPOINTS.collection,
 				params: params?.status ? { status: params.status } : undefined,

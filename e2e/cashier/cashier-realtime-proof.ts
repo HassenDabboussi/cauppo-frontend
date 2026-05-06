@@ -112,6 +112,7 @@ export async function connectNotificationSocket(
 			}
 
 			globalWindow.__cauppoCashierReplaySockets ??= {}
+			const replaySockets = globalWindow.__cauppoCashierReplaySockets
 
 			await new Promise<void>((resolve, reject) => {
 				const socket = new WebSocket(url, protocols)
@@ -120,7 +121,7 @@ export async function connectNotificationSocket(
 					reject(new Error('Timed out while opening the notification websocket.'))
 				}, 20_000)
 
-				globalWindow.__cauppoCashierReplaySockets![key] = {
+				replaySockets[key] = {
 					socket,
 					messages: [],
 				}

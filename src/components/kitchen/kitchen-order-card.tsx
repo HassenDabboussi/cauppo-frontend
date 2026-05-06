@@ -122,6 +122,43 @@ export function KitchenOrderCard({
   const elapsed = useElapsedTimer(timerIso)
   const showElapsedTimer = !isReadyOrder && timerIso !== null
 
+  const cardContent = (
+    <>
+      <div className='flex items-center justify-between px-4 pt-4 pb-2'>
+        <div className='flex items-center gap-3'>
+          <span className='text-[32px] font-bold leading-none text-white/90'>
+            {order.tableNumber}
+          </span>
+        </div>
+        {showElapsedTimer && (
+          <span className='text-xs font-mono text-white/40'>
+            {elapsed}
+          </span>
+        )}
+      </div>
+
+      {hasItems && (
+        <div className='flex flex-col gap-2 px-4 pb-3'>
+          {order.items.map((item) => (
+            <OrderItemRow key={item.id} item={item} />
+          ))}
+        </div>
+      )}
+
+      {helperCopy && (
+        <div className='px-4 pb-2 text-xs font-medium text-emerald-400/80'>
+          {helperCopy}
+        </div>
+      )}
+
+      {'itemCount' in order && !hasItems && (
+        <div className='px-4 pb-3 text-sm text-white/60'>
+          {itemCount} item{itemCount !== 1 ? 's' : ''}
+        </div>
+      )}
+    </>
+  )
+
   return (
     <div
       className={cn(
@@ -136,15 +173,6 @@ export function KitchenOrderCard({
         borderLeftColor: statusColor,
         boxShadow: glow ? '0 0 30px rgba(201, 162, 39, 0.2)' : undefined,
       }}
-      onClick={onClick}
-      role='button'
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onClick?.()
-        }
-      }}
     >
       {/* Next badge */}
       {isNext && (
@@ -153,41 +181,12 @@ export function KitchenOrderCard({
         </div>
       )}
 
-      {/* Header */}
-      <div className='flex items-center justify-between px-4 pt-4 pb-2'>
-        <div className='flex items-center gap-3'>
-          <span className='text-[32px] font-bold leading-none text-white/90'>
-            {order.tableNumber}
-          </span>
-        </div>
-        {showElapsedTimer && (
-          <span className='text-xs font-mono text-white/40'>
-            {elapsed}
-          </span>
-        )}
-      </div>
-
-      {/* Items */}
-      {hasItems && (
-        <div className='flex flex-col gap-2 px-4 pb-3'>
-          {order.items.map((item) => (
-            <OrderItemRow key={item.id} item={item} />
-          ))}
-        </div>
-      )}
-
-      {/* Helper copy */}
-      {helperCopy && (
-        <div className='px-4 pb-2 text-xs font-medium text-emerald-400/80'>
-          {helperCopy}
-        </div>
-      )}
-
-      {/* Completed summary */}
-      {'itemCount' in order && !hasItems && (
-        <div className='px-4 pb-3 text-sm text-white/60'>
-          {itemCount} item{itemCount !== 1 ? 's' : ''}
-        </div>
+      {onClick ? (
+        <button className='flex w-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#1E1E1E]' onClick={onClick} type='button'>
+          {cardContent}
+        </button>
+      ) : (
+        <div>{cardContent}</div>
       )}
 
       {/* Action button */}

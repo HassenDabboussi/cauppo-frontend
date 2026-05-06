@@ -99,8 +99,13 @@ export function CashierAwaitingTab({
 	if (isLoading) {
 		return (
 			<div className='grid gap-4 xl:grid-cols-2'>
-				{Array.from({ length: 4 }, (_, index) => (
-					<CashierOrderCardSkeleton key={`cashier-order-skeleton-${index}`} />
+				{[
+					'cashier-order-skeleton-1',
+					'cashier-order-skeleton-2',
+					'cashier-order-skeleton-3',
+					'cashier-order-skeleton-4',
+				].map((skeletonId) => (
+					<CashierOrderCardSkeleton key={skeletonId} />
 				))}
 			</div>
 		)
@@ -162,7 +167,7 @@ export function CashierAwaitingTab({
 
 				return (
 					<section className='space-y-4' key={entry.key}>
-						<div className='flex flex-wrap items-center gap-2 rounded-[24px] border border-border/70 bg-surface/90 px-4 py-3'>
+						<div className='flex flex-wrap items-center gap-2 rounded-3xl border border-border/70 bg-surface/90 px-4 py-3'>
 							<Badge variant='outline'>{resolveTableLabel(firstOrder)}</Badge>
 							<Badge className='gap-1' variant='secondary'>
 								<Users className='h-3 w-3' />

@@ -255,14 +255,17 @@ export function MenuItemDialog({
             <div className='mt-4 grid gap-3 sm:grid-cols-2'>
               {extras.map((extra) => {
                 const checked = linkedExtraIds.includes(extra.id)
+                const checkboxId = `manager-item-extra-${extra.id}`
 
                 return (
                   <label
                     className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-surface px-3 py-3'
+                    htmlFor={checkboxId}
                     key={extra.id}
                   >
                     <Checkbox
                       checked={checked}
+                      id={checkboxId}
                       onCheckedChange={(value) => {
                         const isChecked = value === true
 

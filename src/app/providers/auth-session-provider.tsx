@@ -230,8 +230,15 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   const [roleHydrationStatus, setRoleHydrationStatus] = useState<RoleHydrationStatus>('idle')
   const [roleResolutionFailure, setRoleResolutionFailure] = useState<'access-lost' | null>(null)
   const hasMountedRef = useRef(false)
+  const isProviderMountedRef = useRef(true)
   const autoEstablishedRoleIdRef = useRef<string | null>(null)
   const lastRoleHydrationSessionKeyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      isProviderMountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (hasMountedRef.current) {
@@ -472,14 +479,12 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
       return
     }
 
-    let isActive = true
-
     setRoleHydrationStatus('loading')
 
     void loadRoles(undefined, false)
       .unwrap()
       .then((response) => {
-        if (!isActive) {
+        if (!isProviderMountedRef.current) {
           return
         }
 
@@ -493,7 +498,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
         setRoleResolutionFailure(null)
       })
       .catch((error) => {
-        if (!isActive) {
+        if (!isProviderMountedRef.current) {
           return
         }
 
@@ -528,16 +533,13 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
           }),
         )
       })
-
-    return () => {
-      isActive = false
-    }
   }, [
     activeRole,
     dispatch,
     isRestoring,
     loadRoles,
     recovery,
+    roleHydrationStatus,
     roleResolutionFailure,
     roles.length,
     tokenSet?.accessToken,

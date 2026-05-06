@@ -5,13 +5,13 @@ import { RegenerateQrDialog } from '@/components/manager/tables/regenerate-qr-di
 import { TableDialog } from '@/components/manager/tables/table-dialog'
 import { TablesEmptyState } from '@/components/manager/tables/tables-empty-state'
 import { TableToolbar } from '@/components/manager/tables/table-toolbar'
-import {
-  type TableDialogErrorState,
-  type TableQrDownloadFormat,
-  type TableQrDownloadSize,
-  type TableWorkspaceDraft,
-  type TableWorkspaceRecord,
-  type TableWorkspaceStatusFilter,
+import type {
+  TableDialogErrorState,
+  TableQrDownloadFormat,
+  TableQrDownloadSize,
+  TableWorkspaceDraft,
+  TableWorkspaceRecord,
+  TableWorkspaceStatusFilter,
 } from '@/components/manager/tables/table-workspace-types'
 import { TablesTable } from '@/components/manager/tables/tables-table'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'

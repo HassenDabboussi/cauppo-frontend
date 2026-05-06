@@ -1,11 +1,13 @@
 import { CheckCircle2, ReceiptText } from 'lucide-react'
 
 import type { CashierQueueOrder } from '../../../contracts/rest/cashier.contract'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 
 type CashierPaidCardProps = {
 	order: CashierQueueOrder
+	onViewTicket: (order: CashierQueueOrder) => void
 }
 
 const formatCurrency = (amount: number) =>
@@ -39,9 +41,9 @@ const resolveTableLabel = (order: CashierQueueOrder) =>
 
 const formatItemCount = (itemCount: number) => `${itemCount} item${itemCount === 1 ? '' : 's'}`
 
-export function CashierPaidCard({ order }: CashierPaidCardProps) {
+export function CashierPaidCard({ order, onViewTicket }: CashierPaidCardProps) {
 	return (
-		<Card className='overflow-hidden rounded-[24px] border-border/70 bg-background/90 shadow-none'>
+		<Card className='overflow-hidden rounded-3xl border-border/70 bg-background/90 shadow-none'>
 			<CardContent className='flex flex-col gap-4 border-l-4 border-l-emerald-500 p-4 sm:flex-row sm:items-center sm:justify-between'>
 				<div className='flex min-w-0 items-center gap-3'>
 					<div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700'>
@@ -65,13 +67,21 @@ export function CashierPaidCard({ order }: CashierPaidCardProps) {
 					</div>
 				</div>
 
-				<div className='flex shrink-0 items-center justify-between gap-4 sm:justify-end'>
+				<div className='flex shrink-0 flex-col gap-3 sm:items-end'>
 					<div className='text-left sm:text-right'>
 						<p className='text-2xl font-semibold tracking-tight text-neutral-dark'>
 							{formatCurrency(order.totalPrice)}
 						</p>
 						<p className='text-sm text-neutral-500'>{formatPaidTime(order.paidAt)}</p>
 					</div>
+					<Button
+						className='min-h-11 rounded-full px-4'
+						onClick={() => onViewTicket(order)}
+						type='button'
+						variant='outline'
+					>
+						View ticket
+					</Button>
 				</div>
 			</CardContent>
 		</Card>
@@ -80,7 +90,7 @@ export function CashierPaidCard({ order }: CashierPaidCardProps) {
 
 export function CashierPaidCardSkeleton() {
 	return (
-		<Card className='overflow-hidden rounded-[24px] border-border/70 bg-background/90 shadow-none'>
+		<Card className='overflow-hidden rounded-3xl border-border/70 bg-background/90 shadow-none'>
 			<CardContent className='flex flex-col gap-4 border-l-4 border-l-neutral-200 p-4 sm:flex-row sm:items-center sm:justify-between'>
 				<div className='flex min-w-0 items-center gap-3'>
 					<Skeleton className='h-11 w-11 rounded-full' />

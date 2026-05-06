@@ -93,19 +93,19 @@ export function CashierDashboardPage() {
 		{
 			label: 'Awaiting payment',
 			value: awaitingPaymentCount.toString(),
-			helper: 'Live queue count from /v1/cashier/orders',
+			helper: 'Orders ready to settle right now',
 			icon: Clock3,
 		},
 		{
 			label: 'Paid today',
 			value: paidTodayCount.toString(),
-			helper: 'Settled-order history is now live in the paid tab',
+			helper: 'Completed settlements recorded this shift',
 			icon: CheckCircle2,
 		},
 		{
 			label: 'Today\'s revenue',
 			value: formatCurrency(totalRevenue),
-			helper: 'Live cashier summary from order-service',
+			helper: 'Gross collected across paid tickets today',
 			icon: BanknoteArrowUp,
 		},
 	] as const
@@ -117,34 +117,32 @@ export function CashierDashboardPage() {
 					<CardContent className='grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_13rem] lg:items-end'>
 						<div className='space-y-4'>
 							<div className='flex flex-wrap items-center gap-2'>
-								<Badge variant='secondary'>CA1 live dashboard</Badge>
-								<Badge variant='outline'>Order-service queue + summary</Badge>
+								<Badge variant='outline'>Live queue and daily totals</Badge>
 								{isRefreshing ? <Badge variant='outline'>Refreshing</Badge> : null}
 							</div>
 							<div className='space-y-2'>
 								<h3 className='text-3xl font-semibold tracking-tight text-neutral-dark'>
-									Payment-first cashier workspace
+									Collect payments and keep service moving
 								</h3>
 								<p className='max-w-2xl text-sm leading-6 text-neutral-600'>
-									Tasks 5 through 7 replace the preview dashboard with live cashier
-									 summary cards, a dynamic awaiting-payment lane, a compact paid-order
-									 history tab, and a receipt-style ticket modal. Settlement
-									 confirmation remains in the next slice.
+									Watch the live settlement queue, confirm payments from the ticket view,
+									 and reopen paid receipts whenever guests need a copy or the counter
+									 needs a quick reconciliation check.
 								</p>
 							</div>
 						</div>
 
-						<div className='rounded-[24px] border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur'>
+						<div className='rounded-3xl border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur'>
 							<div className='flex items-center gap-3'>
 								<div className='flex h-11 w-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#D6B15A,#8A6A20)] text-white shadow-sm'>
 									<CreditCard className='h-5 w-5' />
 								</div>
 								<div>
 									<p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
-										Settlement focus
+										Counter focus
 									</p>
 									<p className='text-sm font-semibold text-neutral-dark'>
-										One queue, one ticket, one pay action
+										Live tickets, paid receipts, one cashier flow
 									</p>
 								</div>
 							</div>
@@ -165,19 +163,19 @@ export function CashierDashboardPage() {
 					</Alert>
 				) : (
 					<Alert className='rounded-[28px] border-amber-200 bg-amber-50/80 shadow-sm'>
-							<AlertTitle>Cashier dashboard is now live</AlertTitle>
+							<AlertTitle>Cashier operations are in sync</AlertTitle>
 						<AlertDescription className='text-amber-900'>
-								The queue, paid-history tab, KPI row, and ticket modal are now backed by
-								 order-service. Settlement confirmation remains in Task 8.
+								Summary cards, payable tickets, and paid-order receipts refresh from the
+								 authoritative cashier endpoints throughout the shift.
 						</AlertDescription>
 					</Alert>
 				)}
 			</section>
 
 			<section className='grid gap-4 md:grid-cols-3'>
-				{isLoadingSummary
-					? Array.from({ length: 3 }, (_, index) => (
-							<Card className='rounded-[24px] border-neutral-200/90 bg-surface/95 shadow-sm' key={`cashier-kpi-skeleton-${index}`}>
+															{isLoadingSummary
+																			? ['cashier-kpi-skeleton-1', 'cashier-kpi-skeleton-2', 'cashier-kpi-skeleton-3'].map((skeletonId) => (
+																											<Card className='rounded-3xl border-neutral-200/90 bg-surface/95 shadow-sm' key={skeletonId}>
 								<CardContent className='space-y-3 p-5'>
 									<Skeleton className='h-4 w-28' />
 									<Skeleton className='h-9 w-24' />
@@ -186,7 +184,7 @@ export function CashierDashboardPage() {
 							</Card>
 						))
 					: liveMetrics.map((metric) => (
-							<Card className='rounded-[24px] border-neutral-200/90 bg-surface/95 shadow-sm' key={metric.label}>
+							<Card className='rounded-3xl border-neutral-200/90 bg-surface/95 shadow-sm' key={metric.label}>
 								<CardContent className='flex items-start justify-between gap-4 p-5'>
 									<div className='space-y-2'>
 										<p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
@@ -209,11 +207,11 @@ export function CashierDashboardPage() {
 				<div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
 					<div>
 						<h3 className='text-xl font-semibold tracking-tight text-neutral-dark'>
-							Cashier dashboard
+							Payment queue
 						</h3>
 						<p className='text-sm text-neutral-500'>
-							Awaiting-payment operations stay primary, while paid-order history now provides a
-							 compact reconciliation lane for completed settlements.
+							Keep awaiting-payment tickets in front and jump to paid receipts when a guest
+							 needs a confirmation copy.
 						</p>
 					</div>
 
@@ -250,6 +248,7 @@ export function CashierDashboardPage() {
 					) : (
 						<CashierPaidTab
 							averageOrderValue={averageOrderValue}
+							onViewTicket={handleTicketOpen}
 							paidTodayCount={paidTodayCount}
 							totalRevenue={totalRevenue}
 						/>

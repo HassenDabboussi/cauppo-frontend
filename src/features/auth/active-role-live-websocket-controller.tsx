@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
@@ -76,6 +76,8 @@ type ActiveRoleLiveSessionSnapshot = {
   accessToken: string | null
   activeRoleSessionRef: string | null
 }
+
+type BaseApiInvalidateTagsInput = Parameters<typeof baseApi.util.invalidateTags>[0]
 
 const notificationApprovedRoleSet = new Set(notificationRealtimeWebSocketApprovedRoles)
 
@@ -321,45 +323,53 @@ export function ActiveRoleLiveWebSocketController(
   const [analyticsReconnectRevision, setAnalyticsReconnectRevision] = useState(0)
   const [notificationReconnectRevision, setNotificationReconnectRevision] = useState(0)
   const activeRoleSessionRef = isRoleReady ? activeRole?.activeRoleSessionRef ?? null : null
+  const selectedRole = isRoleReady ? activeRole?.selectedRole.role ?? null : null
 
   const notificationReconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const analyticsReconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const notificationReconnectDelayRef = useRef(1000)
   const analyticsReconnectDelayRef = useRef(1000)
+  const analyticsReconnectCursor = analyticsReconnectRef.current
+  const notificationReconnectCursor = notificationReconnectRef.current
 
   liveSessionRef.current = {
     accessToken,
     activeRoleSessionRef,
   }
 
+  const invalidateBaseApiTags = useCallback((tags: BaseApiInvalidateTagsInput) => {
+    dispatch(baseApi.util.invalidateTags(tags))
+  }, [dispatch])
+
   useEffect(() => {
+    const notificationStateResetKey = `${activeRoleSessionRef ?? 'none'}:${selectedRole ?? 'none'}`
+
     cashierNotificationStateRef.current = createCashierNotificationState()
     waiterNotificationStateRef.current = createWaiterNotificationState()
-    notificationConnectionCountRef.current = 0
-  }, [activeRoleSessionRef, activeRole?.selectedRole.role])
+    notificationConnectionCountRef.current = notificationStateResetKey ? 0 : 0
+  }, [activeRoleSessionRef, selectedRole])
 
   const plan = useMemo(
     () =>
       resolveLaneBLiveWebSocketPlan({
         pathname: location.pathname,
-        role: isRoleReady ? activeRole?.selectedRole.role : null,
+        role: selectedRole,
         accessToken,
         activeRoleSessionRef,
         analyticsWsUrl: import.meta.env.VITE_ANALYTICS_WS_URL,
         notificationWsUrl: import.meta.env.VITE_WS_URL,
         reconnect: {
-          analytics: analyticsReconnectRef.current,
-          notification: notificationReconnectRef.current,
+          analytics: analyticsReconnectCursor,
+          notification: notificationReconnectCursor,
         },
       }),
     [
       location.pathname,
-      isRoleReady,
-      activeRole?.selectedRole.role,
+      selectedRole,
       accessToken,
       activeRoleSessionRef,
-      analyticsReconnectRevision,
-      notificationReconnectRevision,
+      analyticsReconnectCursor,
+      notificationReconnectCursor,
     ],
   )
 
@@ -392,10 +402,9 @@ export function ActiveRoleLiveWebSocketController(
       notificationConnectionCountRef.current += 1
       notificationReconnectDelayRef.current = 1000
 
-      if (isReconnect && isRoleReady && activeRole?.selectedRole.role === 'CASHIER') {
+      if (isReconnect && isRoleReady && selectedRole === 'CASHIER') {
         // Reconnect must force authoritative convergence even when replay delivery is degraded.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        dispatch(baseApi.util.invalidateTags(createCashierRealtimeRefreshTags() as any))
+        invalidateBaseApiTags(createCashierRealtimeRefreshTags())
       }
     })
 
@@ -432,24 +441,21 @@ export function ActiveRoleLiveWebSocketController(
         notificationReconnectRef.current = reconnectCursor
       }
 
-      if (isRoleReady && activeRole?.selectedRole.role === 'WAITER') {
+      if (isRoleReady && selectedRole === 'WAITER') {
         handleWaiterNotification(parsedMessage, (tags) => {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          dispatch(baseApi.util.invalidateTags(tags as any))
+          invalidateBaseApiTags(tags)
         }, waiterNotificationStateRef.current)
       }
 
-      if (isRoleReady && activeRole?.selectedRole.role === 'CHEF') {
+      if (isRoleReady && selectedRole === 'CHEF') {
         handleKitchenNotification(parsedMessage, (tags) => {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          dispatch(baseApi.util.invalidateTags(tags as any))
+          invalidateBaseApiTags(tags)
         })
       }
 
-      if (isRoleReady && activeRole?.selectedRole.role === 'CASHIER') {
+      if (isRoleReady && selectedRole === 'CASHIER') {
         handleCashierNotification(parsedMessage, (tags) => {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          dispatch(baseApi.util.invalidateTags(tags as any))
+          invalidateBaseApiTags(tags)
         }, cashierNotificationStateRef.current)
       }
     })
@@ -482,7 +488,7 @@ export function ActiveRoleLiveWebSocketController(
       }
       closeSocket(socket, 'notification-cleanup')
     }
-  }, [accessToken, activeRoleSessionRef, dispatch, plan.notification])
+  }, [accessToken, activeRoleSessionRef, dispatch, invalidateBaseApiTags, isRoleReady, plan.notification, selectedRole])
 
   useEffect(() => {
     if (plan.analytics.mode !== 'connect') {

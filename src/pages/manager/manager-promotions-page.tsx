@@ -110,7 +110,9 @@ export function ManagerPromotionsPage() {
   }, [searchValue, statusTab, typeFilter, promotionsWorkspace.promotions])
 
   useEffect(() => {
-    setPage(1)
+    const filterResetKey = `${searchValue}:${statusTab}:${typeFilter}`
+
+    setPage(filterResetKey ? 1 : 1)
   }, [searchValue, statusTab, typeFilter])
 
   const paginatedPromotions = useMemo(() => {
