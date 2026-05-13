@@ -1,37 +1,8 @@
 import { Navigate, createBrowserRouter } from 'react-router-dom'
+import { lazy } from 'react'
 
 import { RecoverableErrorShell } from '@/components/state/error-shell'
 import { NotFoundShell } from '@/components/state/not-found-shell'
-import { ForgotPasswordPage } from '@/pages/auth/forgot-password-page'
-import { LoginPage } from '@/pages/auth/login-page'
-import { RegisterPage } from '@/pages/auth/register-page'
-import { ResetPasswordPage } from '@/pages/auth/reset-password-page'
-import { RolePickerPage } from '@/pages/auth/role-picker-page'
-import { TablePage } from '@/pages/customer/table-page'
-import { HomePage } from '@/pages/home-page'
-import { InvitationLandingPage } from '@/pages/invitations/invitation-landing-page'
-import { CashierDashboardPage } from '@/pages/cashier/cashier-dashboard-page'
-import { ManagerAnalyticsPage } from '@/pages/manager/manager-analytics-page'
-import { ManagerFeedbackPage } from '@/pages/manager/manager-feedback-page'
-import { ManagerMenuPage } from '@/pages/manager/manager-menu-page'
-import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
-import { ManagerPromotionsPage } from '@/pages/manager/manager-promotions-page'
-import { ManagerSettingsPage } from '@/pages/manager/manager-settings-page'
-import { ManagerStaffPage } from '@/pages/manager/manager-staff-page'
-import { ManagerTablesPage } from '@/pages/manager/manager-tables-page'
-import { OwnerAnalyticsPage } from '@/pages/owner/owner-analytics-page'
-import { OwnerFeedbackPage } from '@/pages/owner/owner-feedback-page'
-import { OwnerManagersPage } from '@/pages/owner/owner-managers-page'
-import { OwnerOverviewPage } from '@/pages/owner/owner-overview-page'
-import { OwnerProfilePage } from '@/pages/owner/owner-profile-page'
-import { OwnerRestaurantsPage } from '@/pages/owner/owner-restaurants-page'
-import { OwnerSubscriptionPage } from '@/pages/owner/owner-subscription-page'
-import { OwnerTransferPage } from '@/pages/owner/owner-transfer-page'
-import { KitchenDisplayPage } from '@/pages/kitchen/kitchen-display-page'
-import { WaiterAssistedOrderingPage } from '@/pages/waiter/waiter-assisted-ordering-page'
-import { WaiterDashboardPage } from '@/pages/waiter/waiter-dashboard-page'
-import { WaiterOrdersPage } from '@/pages/waiter/waiter-orders-page'
-import { WaiterProfilePage } from '@/pages/waiter/waiter-profile-page'
 import {
   AppShell,
   AuthRouteShell,
@@ -42,8 +13,199 @@ import {
   OwnerRouteShell,
   WaiterRouteShell,
 } from '@/routes/route-shell'
+import { CustomerProfileShell } from '@/components/customer/customer-profile-shell'
 
 const routeErrorElement = <RecoverableErrorShell />
+
+const HomePage = lazy(() =>
+  import('@/pages/home-page').then(({ HomePage }) => ({ default: HomePage })),
+)
+const ForgotPasswordPage = lazy(() =>
+  import('@/pages/auth/forgot-password-page').then(({ ForgotPasswordPage }) => ({
+    default: ForgotPasswordPage,
+  })),
+)
+const LoginPage = lazy(() =>
+  import('@/pages/auth/login-page').then(({ LoginPage }) => ({ default: LoginPage })),
+)
+const RegisterPage = lazy(() =>
+  import('@/pages/auth/register-page').then(({ RegisterPage }) => ({
+    default: RegisterPage,
+  })),
+)
+const ResetPasswordPage = lazy(() =>
+  import('@/pages/auth/reset-password-page').then(({ ResetPasswordPage }) => ({
+    default: ResetPasswordPage,
+  })),
+)
+const RolePickerPage = lazy(() =>
+  import('@/pages/auth/role-picker-page').then(({ RolePickerPage }) => ({
+    default: RolePickerPage,
+  })),
+)
+const InvitationLandingPage = lazy(() =>
+  import('@/pages/invitations/invitation-landing-page').then(({ InvitationLandingPage }) => ({
+    default: InvitationLandingPage,
+  })),
+)
+const CustomerScannerPage = lazy(() =>
+  import('@/pages/customer/scanner-page').then(({ CustomerScannerPage }) => ({
+    default: CustomerScannerPage,
+  })),
+)
+const CustomerActiveOrderPage = lazy(() =>
+  import('@/pages/customer/active-order-page').then(({ CustomerActiveOrderPage }) => ({
+    default: CustomerActiveOrderPage,
+  })),
+)
+const CustomerOrderFeedbackPage = lazy(() =>
+  import('@/pages/customer/order-feedback-page').then(({ CustomerOrderFeedbackPage }) => ({
+    default: CustomerOrderFeedbackPage,
+  })),
+)
+const CustomerProfileAccountPage = lazy(() =>
+  import('@/pages/customer/profile-account-page').then(({ CustomerProfileAccountPage }) => ({
+    default: CustomerProfileAccountPage,
+  })),
+)
+const CustomerProfileFeedbacksPage = lazy(() =>
+  import('@/pages/customer/profile-feedbacks-page').then(({ CustomerProfileFeedbacksPage }) => ({
+    default: CustomerProfileFeedbacksPage,
+  })),
+)
+const CustomerProfileOrderDetailPage = lazy(() =>
+  import('@/pages/customer/profile-order-detail-page').then(({ CustomerProfileOrderDetailPage }) => ({
+    default: CustomerProfileOrderDetailPage,
+  })),
+)
+const CustomerProfileOrderHistoryPage = lazy(() =>
+  import('@/pages/customer/profile-order-history-page').then(({ CustomerProfileOrderHistoryPage }) => ({
+    default: CustomerProfileOrderHistoryPage,
+  })),
+)
+const CustomerProfileActiveOrdersPage = lazy(() =>
+  import('@/pages/customer/profile-active-orders-page').then(({ CustomerProfileActiveOrdersPage }) => ({
+    default: CustomerProfileActiveOrdersPage,
+  })),
+)
+const CustomerProfilePage = lazy(() =>
+  import('@/pages/customer/profile-page').then(({ CustomerProfilePage }) => ({
+    default: CustomerProfilePage,
+  })),
+)
+const TablePage = lazy(() =>
+  import('@/pages/customer/table-page').then(({ TablePage }) => ({ default: TablePage })),
+)
+const CashierDashboardPage = lazy(() =>
+  import('@/pages/cashier/cashier-dashboard-page').then(({ CashierDashboardPage }) => ({
+    default: CashierDashboardPage,
+  })),
+)
+const ManagerAnalyticsPage = lazy(() =>
+  import('@/pages/manager/manager-analytics-page').then(({ ManagerAnalyticsPage }) => ({
+    default: ManagerAnalyticsPage,
+  })),
+)
+const ManagerFeedbackPage = lazy(() =>
+  import('@/pages/manager/manager-feedback-page').then(({ ManagerFeedbackPage }) => ({
+    default: ManagerFeedbackPage,
+  })),
+)
+const ManagerMenuPage = lazy(() =>
+  import('@/pages/manager/manager-menu-page').then(({ ManagerMenuPage }) => ({
+    default: ManagerMenuPage,
+  })),
+)
+const ManagerOverviewPage = lazy(() =>
+  import('@/pages/manager/manager-overview-page').then(({ ManagerOverviewPage }) => ({
+    default: ManagerOverviewPage,
+  })),
+)
+const ManagerPromotionsPage = lazy(() =>
+  import('@/pages/manager/manager-promotions-page').then(({ ManagerPromotionsPage }) => ({
+    default: ManagerPromotionsPage,
+  })),
+)
+const ManagerSettingsPage = lazy(() =>
+  import('@/pages/manager/manager-settings-page').then(({ ManagerSettingsPage }) => ({
+    default: ManagerSettingsPage,
+  })),
+)
+const ManagerStaffPage = lazy(() =>
+  import('@/pages/manager/manager-staff-page').then(({ ManagerStaffPage }) => ({
+    default: ManagerStaffPage,
+  })),
+)
+const ManagerTablesPage = lazy(() =>
+  import('@/pages/manager/manager-tables-page').then(({ ManagerTablesPage }) => ({
+    default: ManagerTablesPage,
+  })),
+)
+const OwnerAnalyticsPage = lazy(() =>
+  import('@/pages/owner/owner-analytics-page').then(({ OwnerAnalyticsPage }) => ({
+    default: OwnerAnalyticsPage,
+  })),
+)
+const OwnerFeedbackPage = lazy(() =>
+  import('@/pages/owner/owner-feedback-page').then(({ OwnerFeedbackPage }) => ({
+    default: OwnerFeedbackPage,
+  })),
+)
+const OwnerManagersPage = lazy(() =>
+  import('@/pages/owner/owner-managers-page').then(({ OwnerManagersPage }) => ({
+    default: OwnerManagersPage,
+  })),
+)
+const OwnerOverviewPage = lazy(() =>
+  import('@/pages/owner/owner-overview-page').then(({ OwnerOverviewPage }) => ({
+    default: OwnerOverviewPage,
+  })),
+)
+const OwnerProfilePage = lazy(() =>
+  import('@/pages/owner/owner-profile-page').then(({ OwnerProfilePage }) => ({
+    default: OwnerProfilePage,
+  })),
+)
+const OwnerRestaurantsPage = lazy(() =>
+  import('@/pages/owner/owner-restaurants-page').then(({ OwnerRestaurantsPage }) => ({
+    default: OwnerRestaurantsPage,
+  })),
+)
+const OwnerSubscriptionPage = lazy(() =>
+  import('@/pages/owner/owner-subscription-page').then(({ OwnerSubscriptionPage }) => ({
+    default: OwnerSubscriptionPage,
+  })),
+)
+const OwnerTransferPage = lazy(() =>
+  import('@/pages/owner/owner-transfer-page').then(({ OwnerTransferPage }) => ({
+    default: OwnerTransferPage,
+  })),
+)
+const KitchenDisplayPage = lazy(() =>
+  import('@/pages/kitchen/kitchen-display-page').then(({ KitchenDisplayPage }) => ({
+    default: KitchenDisplayPage,
+  })),
+)
+const WaiterAssistedOrderingPage = lazy(() =>
+  import('@/pages/waiter/waiter-assisted-ordering-page').then(({ WaiterAssistedOrderingPage }) => ({
+    default: WaiterAssistedOrderingPage,
+  })),
+)
+const WaiterDashboardPage = lazy(() =>
+  import('@/pages/waiter/waiter-dashboard-page').then(({ WaiterDashboardPage }) => ({
+    default: WaiterDashboardPage,
+  })),
+)
+const WaiterOrdersPage = lazy(() =>
+  import('@/pages/waiter/waiter-orders-page').then(({ WaiterOrdersPage }) => ({
+    default: WaiterOrdersPage,
+  })),
+)
+const WaiterProfilePage = lazy(() =>
+  import('@/pages/waiter/waiter-profile-page').then(({ WaiterProfilePage }) => ({
+    default: WaiterProfilePage,
+  })),
+)
 
 export const appRouter = createBrowserRouter(
   [
@@ -54,11 +216,6 @@ export const appRouter = createBrowserRouter(
       children: [
         {
           index: true,
-          element: <HomePage />,
-          errorElement: routeErrorElement,
-        },
-        {
-          path: 'scanner',
           element: <HomePage />,
           errorElement: routeErrorElement,
         },
@@ -103,8 +260,70 @@ export const appRouter = createBrowserRouter(
           errorElement: routeErrorElement,
           children: [
             {
+              path: 'scanner',
+              element: <CustomerScannerPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'profile',
+              element: <CustomerProfileShell />,
+              errorElement: routeErrorElement,
+              children: [
+                {
+                  index: true,
+                  element: <CustomerProfilePage />,
+                  errorElement: routeErrorElement,
+                },
+                {
+                  path: 'account',
+                  element: <CustomerProfileAccountPage />,
+                  errorElement: routeErrorElement,
+                },
+                {
+                  path: 'active-orders',
+                  element: <CustomerProfileActiveOrdersPage />,
+                  errorElement: routeErrorElement,
+                },
+                {
+                  path: 'orders',
+                  element: <CustomerProfileOrderHistoryPage />,
+                  errorElement: routeErrorElement,
+                },
+                {
+                  path: 'orders/:orderId',
+                  element: <CustomerProfileOrderDetailPage />,
+                  errorElement: routeErrorElement,
+                },
+                {
+                  path: 'feedbacks',
+                  element: <CustomerProfileFeedbacksPage />,
+                  errorElement: routeErrorElement,
+                },
+              ],
+            },
+            {
+              path: 'order/:orderId',
+              element: <CustomerActiveOrderPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'order/:orderId/feedback',
+              element: <CustomerOrderFeedbackPage />,
+              errorElement: routeErrorElement,
+            },
+            {
               path: 'table/:tableId',
-              element: <TablePage />,
+              element: <Navigate replace to='menu' />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'table/:tableId/menu',
+              element: <TablePage view='menu' />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'table/:tableId/cart',
+              element: <TablePage view='cart' />,
               errorElement: routeErrorElement,
             },
           ],

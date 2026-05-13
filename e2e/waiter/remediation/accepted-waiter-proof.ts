@@ -64,7 +64,12 @@ export type AcceptedWaiterProvisioning = {
 
 type LaneReadinessEvidence = {
   blockerCount?: number
+  blockers?: unknown[]
   mailpitReady?: boolean
+  stageResults?: {
+    stackHealth?: boolean
+    realtimeReady?: boolean
+  } | null
   notificationHealth?: {
     status?: string
     checks?: {
@@ -78,6 +83,7 @@ const remediationDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(remediationDirectory, '..', '..', '..', '..')
 const sprint24ReadinessEvidencePath = path.resolve(repoRoot, 'tmp-sprint24-remediation-lane-readiness.json')
 const sprint25ReadinessEvidencePath = path.resolve(repoRoot, 'tmp-sprint25-remediation-lane-readiness.json')
+const sprint27ReadinessEvidencePath = path.resolve(repoRoot, 'tmp-sprint27-customer-lane-readiness.json')
 const mailpitHeaders = {
   Authorization: `Basic ${Buffer.from('mailpit:cauppo-mailpit', 'utf8').toString('base64')}`,
 }
@@ -375,11 +381,28 @@ export function createWaiterTableContextFixture(): WaiterTableContextFixture {
 }
 
 export async function assertSprint24RemediationReplayReady() {
+  if (fs.existsSync(sprint27ReadinessEvidencePath)) {
+    const sprint27Readiness = JSON.parse(
+      fs.readFileSync(sprint27ReadinessEvidencePath, 'utf8'),
+    ) as LaneReadinessEvidence
+    const sprint27BlockerCount = Array.isArray(sprint27Readiness.blockers)
+      ? sprint27Readiness.blockers.length
+      : sprint27Readiness.blockerCount
+
+    if (
+      sprint27BlockerCount === 0 &&
+      sprint27Readiness.stageResults?.stackHealth === true &&
+      sprint27Readiness.notificationHealth?.status !== 'degraded'
+    ) {
+      return
+    }
+  }
+
   const readinessEvidencePath = resolveReplayReadinessEvidencePath()
 
   if (!fs.existsSync(readinessEvidencePath)) {
     throw new Error(
-      `Expected Sprint 24 or Sprint 25 remediation readiness evidence before certification helpers run. Checked ${sprint24ReadinessEvidencePath} and ${sprint25ReadinessEvidencePath}.`,
+      `Expected Sprint 24, Sprint 25, or Sprint 27 readiness evidence before certification helpers run. Checked ${sprint24ReadinessEvidencePath}, ${sprint25ReadinessEvidencePath}, and ${sprint27ReadinessEvidencePath}.`,
     )
   }
 

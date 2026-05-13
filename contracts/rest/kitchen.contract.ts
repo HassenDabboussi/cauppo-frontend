@@ -1,3 +1,5 @@
+import type { SessionParticipationMode } from './menu.contract'
+
 /**
  * CDC Consumer Contract - Kitchen API Responses
  * Producer: order-service
@@ -37,6 +39,30 @@ export type KitchenOrderStatus =
 
 export type ServiceMode = 'WAITER' | 'SELF_SERVICE'
 
+export interface KitchenSessionGroupingMetadata {
+  participationMode?: Extract<SessionParticipationMode, 'SHARED_ORDER'>
+  organizerDisplayName?: string | null
+  tableTotal?: number | null
+  sessionParticipantCount?: number | null
+  participantCount?: number | null
+  participantSections?: ReadonlyArray<KitchenTableOrderParticipantSection>
+}
+
+export interface KitchenTableOrderParticipantSection {
+  participantId: string
+  customerId: string
+  displayName: string
+  role: 'ORGANIZER' | 'PARTICIPANT'
+  subtotal: number
+  lines: ReadonlyArray<{
+    id: string
+    menuItemId: string
+    menuItemName: string
+    quantity: number
+    notes: string | null
+  }>
+}
+
 export interface KitchenOrderItem {
   id: string
   menuItemId: string
@@ -56,7 +82,7 @@ export interface KitchenOrderItem {
 // Queue (ACCEPTED)
 // ------------------------------------------------------------------
 
-export interface KitchenQueueOrder {
+export interface KitchenQueueOrder extends KitchenSessionGroupingMetadata {
   id: string
   status: 'ACCEPTED'
   serviceMode: ServiceMode
@@ -75,7 +101,7 @@ export interface KitchenQueueResponse {
 // Preparing
 // ------------------------------------------------------------------
 
-export interface KitchenPreparingOrder {
+export interface KitchenPreparingOrder extends KitchenSessionGroupingMetadata {
   id: string
   status: 'PREPARING'
   serviceMode: ServiceMode
@@ -96,7 +122,7 @@ export interface KitchenPreparingResponse {
 // Ready
 // ------------------------------------------------------------------
 
-export interface KitchenReadyOrder {
+export interface KitchenReadyOrder extends KitchenSessionGroupingMetadata {
   id: string
   status: 'READY'
   serviceMode: ServiceMode
@@ -116,7 +142,7 @@ export interface KitchenReadyResponse {
 // Completed (SERVED / PAID) — added in Sprint 25 Task 2
 // ------------------------------------------------------------------
 
-export interface KitchenCompletedOrder {
+export interface KitchenCompletedOrder extends KitchenSessionGroupingMetadata {
   id: string
   status: 'SERVED' | 'PAID'
   serviceMode: ServiceMode
@@ -159,6 +185,11 @@ export interface KitchenReadyOrderResponse {
   status: 'READY'
   ready_at: string
 }
+
+export const KITCHEN_CONTRACT_NOTES = [
+  'Kitchen table-order fields expose participant sections for one placed table order. Kitchen queue, prepare, and ready transitions remain order-level actions.',
+  'Kitchen cards may show table/session context and participant sections when tableSessionId is present, but no billing or shared-ledger workflow is introduced.',
+] as const
 
 // ------------------------------------------------------------------
 // Error responses for transition mutations

@@ -27,7 +27,7 @@ const tableContextWithActiveSession = {
     status: 'ACTIVE',
     participantCount: 3,
     organizerName: 'Ahmed Ben Salem',
-    joinOptions: ['SHARED_ORDER', 'INDEPENDENT_ORDER', 'BROWSE_ONLY'],
+    joinOptions: ['SHARED_ORDER', 'BROWSE_ONLY'],
   },
 } satisfies GetTableContextWithActiveSessionSuccessResponse
 
@@ -72,6 +72,7 @@ const menuSuccess = {
             name: 'Summer Special',
             discountType: 'PERCENTAGE',
             discountValue: 20,
+            scope: 'ITEM',
           },
           imageUrl: 'https://cdn.cauppo.app/items/caprese.jpg',
           isAvailable: true,
@@ -168,7 +169,7 @@ describe('GET /v1/tables/{tableId}/context', () => {
         logoImageUrl: 'https://cdn.cauppo.app/logos/spizzala.png',
       },
       activeSession: {
-        joinOptions: ['SHARED_ORDER', 'INDEPENDENT_ORDER', 'BROWSE_ONLY'],
+        joinOptions: ['SHARED_ORDER', 'BROWSE_ONLY'],
       },
     })
   })
@@ -178,18 +179,26 @@ describe('GET /v1/menus/{menuId}', () => {
   it('accepts categories with nested items arrays', () => {
     expect(menuSuccess).toMatchObject({
       id: expect.any(String),
-      categories: expect.any(Array),
+      categories: [
+        {
+          id: expect.any(String),
+          name: 'Appetizers',
+          items: [
+            {
+              id: expect.any(String),
+              name: 'Bruschetta',
+            },
+            {
+              id: 'item-002',
+              promotion: {
+                scope: 'ITEM',
+              },
+            },
+          ],
+        },
+      ],
     })
-
-    expect(menuSuccess.categories[0]).toMatchObject({
-      id: expect.any(String),
-      name: 'Appetizers',
-    })
-    expect(menuSuccess.categories[0].items[0]).toMatchObject({
-      id: expect.any(String),
-      name: 'Bruschetta',
-    })
-    expect(menuSuccess.categories[0].items).toHaveLength(2)
+    expect(menuSuccess.categories).toHaveLength(1)
   })
 })
 

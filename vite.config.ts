@@ -14,7 +14,31 @@ export default defineConfig(({ mode }) => {
             minify: false,
             sourcemap: true,
           }
-        : undefined,
+        : {
+            rollupOptions: {
+              output: {
+                manualChunks(id) {
+                  if (!id.includes('node_modules')) {
+                    return
+                  }
+
+                  if (id.includes('lucide-react')) {
+                    return 'vendor-icons'
+                  }
+
+                  if (id.includes('@radix-ui')) {
+                    return 'vendor-radix'
+                  }
+
+                  if (id.includes('/jsqr/')) {
+                    return 'vendor-qr'
+                  }
+
+                  return 'vendor-core'
+                },
+              },
+            },
+          },
     plugins: [
       react(),
       tailwindcss(),

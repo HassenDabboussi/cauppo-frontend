@@ -1,6 +1,6 @@
 # Frontend ARCHITECTURE.md
-Version: 0.1.11
-Date: 2026-04-26
+Version: 0.1.12
+Date: 2026-05-07
 Language: TypeScript
 Framework: React 19.2.4 + Vite
 
@@ -108,10 +108,10 @@ No service-owned relational tables are defined for frontend in docs/data-diction
 | Service | Purpose | Contract Location |
 |---|---|---|
 | Zitadel | Browser-facing OIDC/OAuth2 authority, issuer and JWKS metadata, and external identity-provider handoff only | SYSTEM_ARCHITECTURE.md §2.3 |
-| user-service | Current Cauppo auth REST plus future active-role session surfaces, profile, staff, owner, subscription, and restaurant management views | SYSTEM_ARCHITECTURE.md §2.3 |
+| user-service | Current Cauppo auth REST plus active-role session surfaces, customer profile, staff, owner, subscription, and restaurant management views | SYSTEM_ARCHITECTURE.md §2.3 |
 | menu-service | Menu browsing, tables, extras, and promotions | docs/api-contracts.md §4 |
-| order-service | Ordering, waiter, kitchen, and cashier flows | docs/api-contracts.md §5 |
-| feedback-service | Feedback submission and review flows | docs/api-contracts.md §3 |
+| order-service | Customer ordering-round flows, customer order reads or writes, waiter, kitchen, and cashier flows | docs/api-contracts.md §5 |
+| feedback-service | Customer feedback submission and history plus manager or owner review flows | docs/api-contracts.md §3 |
 | analytics-service | Manager and owner analytics plus manager live stream | docs/api-contracts.md §6 |
 | notification-service | Unified operational websocket | docs/api-contracts.md §7 |
 
@@ -149,9 +149,35 @@ No service-owned relational tables are defined for frontend in docs/data-diction
 7. The frontend may cache a display-only active-role summary returned by user-service, but route guards and API authorization must depend on user-service-owned session validity, not on locally cached role labels.
 8. On successful Zitadel token refresh, the frontend must call the active-role refresh surface before continuing protected navigation. If token refresh or active-role refresh fails, the frontend must clear both artifacts and return to sign-in or role selection.
 9. On logout or explicit role switch, the frontend must call the active-role revoke surface, clear the local `activeRoleSessionRef`, and then clear the Zitadel token set. Silent retention of role context across logout is forbidden.
-10. OWNER remains excluded from realtime admission. Analytics live WebSocket is `MANAGER`-only, and notification `/v1/ws` admits `WAITER`, `CHEF`, `CASHIER`, and `MANAGER` only.
+10. OWNER remains excluded from realtime admission. Analytics live WebSocket is `MANAGER`-only, and notification `/v1/ws` admits `CUSTOMER`, `WAITER`, `CHEF`, `CASHIER`, and `MANAGER` only.
 11. No frontend code path may synthesize local fallback role claims when the active-role carrier is missing or stale. The only supported fallback is explicit sign-out or re-entry into user-service role selection.
 12. Registration success is a browser redirect to `/login`, not an automatic protected-route landing. Post-login landing remains authoritative and separate from registration completion.
+
+### Sprint 28 Customer Entry Contract
+
+1. `/scanner` is the single customer-entry route and must host both the real camera scanner and the desktop-safe manual entry path on the same page.
+2. The approved manual-entry payload is the canonical Cauppo table target in text form only: a full Cauppo table URL containing `/table/{tableId}` or the raw `tableId` UUID encoded by that QR payload.
+3. The frontend must normalize both scanner-decoded and manually entered values to `tableId` and resolve them through `GET /v1/tables/{tableId}/context`; no separate restaurant-code or table-number lookup flow exists in Sprint 28.
+4. The real scanner path must use actual browser camera capability (`navigator.mediaDevices.getUserMedia`) and a QR decode pipeline that hands the decoded canonical table target into the same resolver used by manual entry.
+5. Scanner is a focused entry surface and must not render persistent table-workspace bottom navigation. It may expose a circular Customer Hub affordance plus the manual fallback.
+6. Compose-backed certification proves the same-page manual path and downstream real-stack journey. Focused frontend browser proof must separately verify camera acquisition, permission-denied or unavailable states, and decoded-target handoff. Physical-device proof is deferred to the later phone lane.
+
+### Sprint 28 Customer Product Flow Authority
+
+1. `docs/customer_app_product_design.md` is the product authority for scanner, table workspace, order tracking, Customer Hub, and ordering-round lifecycle behavior.
+2. The table workspace is menu-first, not session-first. `/table/:tableId/menu` and `/table/:tableId/cart` are first-class protected customer routes, while `/table/:tableId` is a compatibility/default entry route.
+3. If no active ordering round exists, the first diner auto-starts a shared session as organizer and lands directly in menu. If an active ordering round exists, later diners choose shared table order or browse-only once and then land directly in menu.
+4. Shared ordering uses one persistent table cart scoped to `tableId + tableSessionId`. Each shared participant owns their own cart lines, may edit or remove only those lines, and sees participant sections, participant subtotals, and a table total.
+5. `INDEPENDENT_ORDER` and separate per-customer carts/orders inside the same active table session are removed from the intended customer model.
+6. Browse-only diners may browse the menu but cannot add cart lines, mark readiness, submit orders, or block placement.
+7. The table bottom nav contains Hub, Cart, and Scan Again only; Session/Menu are not equal navigation tabs.
+8. The cart action is `Ready to order`, not `Place order`. Participant readiness resets only when that same participant changes their own contribution; the last active shared participant to become ready places one table order atomically.
+9. Placement completes the session and redirects or realtime-updates every attached participant out of the table workspace and into the same confirmation page. No attached participant may remain on `/table/:tableId/menu`, `/table/:tableId/cart`, or another completed table-workspace route after placement.
+10. Confirmation exposes only `Track Order` and guarded `Scan Again to Order More`.
+11. Scan Again from an active table workspace must open a confirmation before navigation. Organizer confirmation calls the order-service end-session mutation and closes the round for everyone; non-organizer confirmation calls the participant-leave mutation and removes only that participant.
+12. Customer Hub is the product framing for the existing `/profile/*` route family until an explicit route rename is approved. Hub must expose Live Now first, order history, feedbacks, account, `Back to table` while an active dining session exists, and a guarded Scan to Order path back to `/scanner` only when scanner access is valid.
+13. Active-order and Customer Hub views must consume `order-service` customer order APIs plus `notification-service /v1/ws`; the frontend must not synthesize aggregate order state locally.
+14. Customer feedback history belongs to `feedback-service`, while customer account/profile data belongs to `user-service`.
 
 ## 9. Coding Standards
 - Components and types use PascalCase; hooks, helpers, and variables use camelCase; route or utility files use kebab-case where practical.
@@ -173,6 +199,9 @@ Frontend verification rules:
 3. Compose-backed frontend verification uses that same env file; host-run and compose-backed are execution modes inside one isolated-test environment, not separate `test-host` or `test-compose` identities.
 4. `e2e/run-playwright.mjs` is the frontend browser entrypoint, but it is not the orchestration authority.
 5. Sprint 12a Task 1 retired the old repo-root verifier and removed bootstrap or seed prerequisites from the approved startup model. Task 2 defines the successor minimal direct-compose verification authority.
+6. Sprint 27 scanner verification is split intentionally: the compose-backed certification lane proves same-page manual entry end to end on the real isolated-test stack, while focused browser coverage proves the actual camera integration and the shared resolver path.
+7. A rendered scanner shell or route-existence-only proof is insufficient; frontend verification must show `getUserMedia` start or explicit permission failure together with decoded-target handoff into the table-context resolver.
+8. Sprint 28 customer verification must prove URL-driven menu/cart refresh and back behavior, scanner-to-hub and hub-to-scanner navigation, first-diner auto-start, later-diner one-time participation, and Customer Hub Live Now behavior.
 
 ### Task Mode Classification Guide
 | Scenario | Task Mode | Rationale |

@@ -20,7 +20,6 @@ import { PostAuthResolutionShell } from '@/components/auth/post-auth-resolution-
 import { ActiveRoleLiveWebSocketController } from '@/features/auth/active-role-live-websocket-controller'
 import { useLogout } from '@/hooks/use-logout'
 import { ForbiddenShell } from '@/components/state/forbidden-shell'
-import { LoadingShell } from '@/components/state/loading-shell'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -101,7 +100,7 @@ function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
   const returnToPath = `${location.pathname}${location.search}${location.hash}`
 
   if (!isInitialized) {
-    return <LoadingShell />
+    return null
   }
 
   if (postAuthResolution.state === 'role-picker') {
@@ -156,7 +155,7 @@ export function AuthRouteShell() {
   const returnToPath = (location.state as RouteIntentState | null)?.returnToPath ?? null
 
   if (!isInitialized) {
-    return <LoadingShell />
+    return null
   }
 
   if (postAuthResolution.state === 'signed-out') {

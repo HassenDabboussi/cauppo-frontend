@@ -1,4 +1,4 @@
-import { Eye, LogOut, RefreshCw, ShoppingBag, UtensilsCrossed } from 'lucide-react'
+import { Eye, ShoppingBag, UtensilsCrossed } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -16,16 +16,19 @@ import type {
 import { cn } from '@/lib/utils'
 
 type SessionViewPanelProps = {
+  activeOrderId?: string | null
   activeSession: ActiveTableSession
   actionError?: string | null
+  canManageSharedCart?: boolean
   participantRole?: TableSessionParticipantRole | null
   sessionDetail: GetTableSessionSuccessResponse
+  onOpenCart?: () => void
   onOpenMenu: () => void
+  onOpenOrder?: () => void
 }
 
 const participationModeLabels: Record<SessionParticipationMode, string> = {
   BROWSE_ONLY: 'Browsing',
-  INDEPENDENT_ORDER: 'Independent',
   SHARED_ORDER: 'Shared',
 }
 
@@ -56,16 +59,23 @@ function getInitials(value: string) {
 }
 
 export function SessionViewPanel({
+  activeOrderId,
   activeSession,
   actionError,
+  canManageSharedCart = false,
   participantRole,
   sessionDetail,
+  onOpenCart,
   onOpenMenu,
+  onOpenOrder,
 }: SessionViewPanelProps) {
   const participantCount = sessionDetail.tableSession.participantCount
   const myMode = sessionDetail.tableSession.myParticipationMode
-  const independentOrder = sessionDetail.orders.independent[0] ?? null
-  const sharedOrder = sessionDetail.orders.shared
+  const sharedCart = sessionDetail.sharedCart
+  const placedOrder = sessionDetail.placedOrder
+  const mySection = sharedCart.participants.find((participant) =>
+    participant.lines.some((line) => line.canEdit),
+  )
 
   return (
     <div className='pb-6'>
@@ -156,7 +166,8 @@ export function SessionViewPanel({
           <Alert className='border-neutral-200 bg-neutral-50'>
             <Eye aria-hidden='true' className='size-4 text-neutral-400' />
             <AlertDescription className='text-xs text-neutral-500'>
-              You&apos;re browsing only. Order submission will be available in a future update.
+              You&apos;re browsing only. Menu access stays open, but order submission remains locked
+              until you join in an ordering mode.
             </AlertDescription>
           </Alert>
         ) : null}
@@ -173,37 +184,36 @@ export function SessionViewPanel({
                 </p>
               </div>
               <p className='text-xs text-neutral-500'>
-                {sharedOrder
-                  ? `${sharedOrder.itemCount} item${sharedOrder.itemCount === 1 ? '' : 's'} in the shared order · ${formatPrice(sharedOrder.totalPrice)}`
-                  : 'The shared order is still empty in this session.'}
+                {`${sharedCart.participants.reduce((sum, section) => sum + section.lines.reduce((lineSum, line) => lineSum + line.quantity, 0), 0)} item${sharedCart.participants.reduce((sum, section) => sum + section.lines.reduce((lineSum, line) => lineSum + line.quantity, 0), 0) === 1 ? '' : 's'} in the shared cart · ${formatPrice(sharedCart.tableTotal)}`}
               </p>
+              {mySection ? (
+                <p className='text-xs text-neutral-500'>
+                  Your section is {mySection.ready ? 'ready' : 'not ready'} ·{' '}
+                  {formatPrice(mySection.subtotal)}
+                </p>
+              ) : null}
+              {placedOrder ? (
+                <Button className='w-full' onClick={onOpenOrder} type='button' variant='outline'>
+                  Track placed table order
+                </Button>
+              ) : null}
+              {canManageSharedCart ? (
+                <Button className='w-full' onClick={onOpenCart} type='button' variant='outline'>
+                  Open shared cart
+                </Button>
+              ) : (
+                <p className='text-xs text-neutral-500'>
+                  Each diner can edit their own shared-cart lines before marking ready.
+                </p>
+              )}
             </CardContent>
           </Card>
         ) : null}
 
-        {myMode === 'INDEPENDENT_ORDER' ? (
-          independentOrder ? (
-            <Card className='border border-neutral-200 bg-surface shadow-sm'>
-              <CardContent className='space-y-2 p-4'>
-                <div className='flex items-center justify-between gap-3'>
-                  <p className='text-sm font-medium text-neutral-dark'>Your independent order</p>
-                  <Badge className='border-0 bg-primary/10 text-xs text-primary'>
-                    {independentOrder.status}
-                  </Badge>
-                </div>
-                <p className='text-xs text-neutral-500'>
-                  {independentOrder.itemCount} item{independentOrder.itemCount === 1 ? '' : 's'} ·{' '}
-                  {formatPrice(independentOrder.totalPrice)}
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <Alert>
-              <AlertDescription className='text-xs text-neutral-500'>
-                You&apos;re set to order independently once ordering opens in a later sprint.
-              </AlertDescription>
-            </Alert>
-          )
+        {activeOrderId && myMode === 'SHARED_ORDER' ? (
+          <Button className='w-full' onClick={onOpenOrder} type='button' variant='outline'>
+            Track active order
+          </Button>
         ) : null}
 
         <div className='space-y-2 pb-4'>
@@ -215,22 +225,12 @@ export function SessionViewPanel({
             <UtensilsCrossed aria-hidden='true' className='size-4' />
             Open Menu
           </Button>
-          <Button className='h-11 w-full gap-2' disabled type='button' variant='outline'>
-            <RefreshCw aria-hidden='true' className='size-4' />
-            Change Participation
-          </Button>
-          <Button
-            className='h-10 w-full gap-2 text-red-500 hover:bg-red-50 hover:text-red-700'
-            disabled
-            type='button'
-            variant='ghost'
-          >
-            <LogOut aria-hidden='true' className='size-4' />
-            Leave Session
-          </Button>
-          <p className='text-center text-xs text-neutral-400'>
-            Session mutations beyond joining remain deferred in Sprint 8.
-          </p>
+          {onOpenCart ? (
+            <Button className='h-11 w-full gap-2' onClick={onOpenCart} type='button' variant='outline'>
+              <ShoppingBag aria-hidden='true' className='size-4' />
+              Open Cart
+            </Button>
+          ) : null}
         </div>
       </div>
     </div>

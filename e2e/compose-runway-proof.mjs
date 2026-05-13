@@ -1163,7 +1163,7 @@ function buildCurrentAuthLoginBlocker(loginProbe) {
 }
 
 /** @param {ProbeHttpOptions} options */
-async function probeHttp({
+export async function probeHttp({
   url,
   method = 'GET',
   headers,

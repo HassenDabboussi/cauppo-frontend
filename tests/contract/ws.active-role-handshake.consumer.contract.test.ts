@@ -140,7 +140,7 @@ describe('CDC Consumer Contract - Frontend active-role-only websocket handshake 
     expect(CONTRACT_NOTES).toMatch(/query-param JWT carryover/i)
   })
 
-  it('defines notification /v1/ws as a manager or staff-only active-role-only handshake without widening audiences or leaking auth into query params', () => {
+  it('defines notification /v1/ws as a customer and staff active-role-only handshake without leaking auth into query params', () => {
     expect(notificationRealtimeWebSocketHandshakeContract).toMatchObject({
       path: notificationRealtimeWebSocketPath,
       audience: notificationRealtimeWebSocketAudience,
@@ -148,11 +148,17 @@ describe('CDC Consumer Contract - Frontend active-role-only websocket handshake 
       ownerExcluded: true,
       queryBearerAllowed: false,
       queryActiveRoleAllowed: false,
-      approvedRoles: ['WAITER', 'CHEF', 'CASHIER', 'MANAGER'],
+      approvedRoles: ['CUSTOMER', 'WAITER', 'CHEF', 'CASHIER', 'MANAGER'],
       heartbeatRevalidation: activeRoleWebSocketHeartbeatRevalidationContract,
     })
 
-    expect(notificationRealtimeWebSocketApprovedRoles).toEqual(['WAITER', 'CHEF', 'CASHIER', 'MANAGER'])
+    expect(notificationRealtimeWebSocketApprovedRoles).toEqual([
+      'CUSTOMER',
+      'WAITER',
+      'CHEF',
+      'CASHIER',
+      'MANAGER',
+    ])
 
     const handshakeResult = buildNotificationRealtimeWebSocketHandshake({
       wsUrl: 'wss://api.cauppo.app/not-the-live-path?token=legacy&activeRoleSessionRef=legacy',
@@ -190,8 +196,8 @@ describe('CDC Consumer Contract - Frontend active-role-only websocket handshake 
     expect(url.searchParams.has('activeRoleSessionRef')).toBe(false)
   })
 
-  it('keeps notification active-role-only scope restricted to approved manager and staff audiences only', () => {
-    expect(notificationRealtimeWebSocketApprovedRoles).not.toContain('CUSTOMER')
+  it('keeps notification active-role-only scope aligned to customer and staff audiences while preserving owner exclusion', () => {
+    expect(notificationRealtimeWebSocketApprovedRoles).toContain('CUSTOMER')
     expect(notificationRealtimeWebSocketApprovedRoles).not.toContain('OWNER')
 
     expect(
@@ -202,9 +208,8 @@ describe('CDC Consumer Contract - Frontend active-role-only websocket handshake 
         role: 'CUSTOMER',
       }),
     ).toMatchObject({
-      allowed: false,
+      allowed: true,
       audience: notificationRealtimeWebSocketAudience,
-      failureCode: 'WEBSOCKET_AUTH_MISMATCH',
       contract: notificationRealtimeWebSocketHandshakeContract,
     })
   })

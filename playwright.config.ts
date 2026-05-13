@@ -1,6 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
 import { playwrightHarnessEnv } from './e2e/test-env.js'
+import { sprint27CustomerCertificationSpecs } from './e2e/sprint27-customer-certification-plan.js'
+import { sprint28CustomerProductCertificationSpecs } from './e2e/sprint28-customer-product-certification-plan.js'
+import { sprint29TableOrderingCertificationSpecs } from './e2e/sprint29-table-ordering-certification-plan.js'
 
 const phase3ProofLaneEnabled = process.env.CAUPPO_PLAYWRIGHT_PHASE3_PROOF === 'true'
 const sprint18Phase4ProofLaneEnabled =
@@ -15,6 +18,12 @@ const sprint25RemediationCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT25_REMEDIATION_CERTIFICATION === 'true'
 const sprint26CashierCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT26_CASHIER_CERTIFICATION === 'true'
+const sprint27CustomerCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT27_CUSTOMER_CERTIFICATION === 'true'
+const sprint28CustomerProductCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT28_CUSTOMER_PRODUCT_CERTIFICATION === 'true'
+const sprint29TableOrderingCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT29_TABLE_ORDERING_CERTIFICATION === 'true'
 const phase3ProofSpecs = ['phase-3-auth-bootstrap.spec.ts', 'phase-3-auth-fail-closed.spec.ts']
 const sprint18Phase4ProofSpecs = [
   'sprint-18-phase-4-lane-a.spec.ts',
@@ -68,7 +77,10 @@ const dedicatedProofLaneEnabled =
   finalAuthCertificationLaneEnabled ||
   sprint24RemediationCertificationLaneEnabled ||
   sprint25RemediationCertificationLaneEnabled ||
-  sprint26CashierCertificationLaneEnabled
+  sprint26CashierCertificationLaneEnabled ||
+  sprint27CustomerCertificationLaneEnabled ||
+  sprint28CustomerProductCertificationLaneEnabled ||
+  sprint29TableOrderingCertificationLaneEnabled
 const dedicatedProofSpecs = phase3ProofLaneEnabled
   ? phase3ProofSpecs
   : sprint18Phase4ProofLaneEnabled
@@ -83,7 +95,13 @@ const dedicatedProofSpecs = phase3ProofLaneEnabled
             ? sprint25RemediationCertificationSpecs
             : sprint26CashierCertificationLaneEnabled
               ? sprint26CashierCertificationSpecs
-          : []
+              : sprint27CustomerCertificationLaneEnabled
+                ? sprint27CustomerCertificationSpecs
+                : sprint28CustomerProductCertificationLaneEnabled
+                  ? sprint28CustomerProductCertificationSpecs
+                  : sprint29TableOrderingCertificationLaneEnabled
+                    ? sprint29TableOrderingCertificationSpecs
+                    : []
 
 export default defineConfig({
   testDir: './e2e',
@@ -97,6 +115,9 @@ export default defineConfig({
         ...sprint24RemediationCertificationSpecs,
         ...sprint25RemediationCertificationSpecs,
         ...sprint26CashierCertificationSpecs,
+        ...sprint27CustomerCertificationSpecs,
+        ...sprint28CustomerProductCertificationSpecs,
+        ...sprint29TableOrderingCertificationSpecs,
       ],
   testMatch: dedicatedProofLaneEnabled ? dedicatedProofSpecs : undefined,
   timeout: dedicatedProofLaneEnabled ? 240_000 : undefined,

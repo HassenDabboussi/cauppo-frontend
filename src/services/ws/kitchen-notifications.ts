@@ -41,7 +41,9 @@ const parseKitchenOrderEvent = (parsedMessage: unknown): KitchenOrderEvent | nul
   } else if (routingKey === 'order.status_changed') {
     const data = isRecord(parsedMessage.data) ? parsedMessage.data : {}
     const newStatus = isNonEmptyString(data.newStatus) ? data.newStatus : ''
-    if (newStatus === 'PREPARING') {
+    if (newStatus === 'ACCEPTED') {
+      eventType = 'order.queued'
+    } else if (newStatus === 'PREPARING') {
       eventType = 'order.preparing'
     } else if (newStatus === 'READY') {
       eventType = 'order.ready'

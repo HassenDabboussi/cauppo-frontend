@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 
 import type {
 	CashierQueueOrder,
+	CashierTableOrderParticipantSection,
 	CashierTicketItem,
 	CashierTicketResponse,
 } from '../../../contracts/rest/cashier.contract'
@@ -97,6 +98,48 @@ function CashierTicketRow({ item }: { item: CashierTicketItem }) {
 					<span>{item.notes}</span>
 				</p>
 			) : null}
+		</div>
+	)
+}
+
+function CashierParticipantSections({
+	sections,
+}: {
+	sections: ReadonlyArray<CashierTableOrderParticipantSection>
+}) {
+	if (sections.length === 0) {
+		return null
+	}
+
+	return (
+		<div className='space-y-3 rounded-3xl border border-border/70 bg-surface/70 px-4 py-3 font-sans'>
+			<p className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
+				Participant sections
+			</p>
+			<div className='space-y-2'>
+				{sections.map((section) => (
+					<div className='rounded-2xl bg-white px-3 py-2' key={section.participantId}>
+						<div className='flex items-center justify-between gap-3'>
+							<div>
+								<p className='text-sm font-semibold text-neutral-dark'>{section.displayName}</p>
+								<p className='text-[11px] uppercase tracking-[0.14em] text-neutral-400'>
+									{section.role.toLowerCase()}
+								</p>
+							</div>
+							<p className='text-sm font-semibold text-neutral-dark'>{formatCurrency(section.subtotal)}</p>
+						</div>
+						{section.lines.length > 0 ? (
+							<div className='mt-2 space-y-1 text-xs text-neutral-500'>
+								{section.lines.map((line) => (
+									<p key={line.id}>
+										{line.quantity ?? 0}x {line.name}
+									</p>
+								))}
+							</div>
+						) : null}
+					</div>
+				))}
+			</div>
 		</div>
 	)
 }
@@ -218,6 +261,7 @@ export function CashierTicketModal({
 	const authoritativeStatus = ticket?.status ?? order?.status ?? null
 	const isAlreadyPaid = authoritativeStatus === 'PAID'
 	const canSettle = Boolean(order && ticket && cashierActorId && !isAlreadyPaid && !isLoading && !isPaying)
+	const tableTotal = ticket?.tableTotal ?? ticket?.total ?? order?.tableTotal ?? order?.totalPrice ?? null
 
 	const handleSettlement = async () => {
 		if (!order) {
@@ -353,6 +397,8 @@ export function CashierTicketModal({
 										))}
 									</div>
 
+									<CashierParticipantSections sections={ticket.participantSections ?? []} />
+
 									<Separator />
 
 									<div className='space-y-3 text-sm text-neutral-dark'>
@@ -365,9 +411,9 @@ export function CashierTicketModal({
 											<span>{formatCurrency(ticket.discount)}</span>
 										</div>
 										<div className='rounded-3xl bg-neutral-dark px-4 py-4 text-white'>
-											<p className='text-[11px] uppercase tracking-[0.18em] text-white/70'>Total</p>
+											<p className='text-[11px] uppercase tracking-[0.18em] text-white/70'>Table total</p>
 											<p className='mt-2 text-5xl font-extrabold tracking-tight'>
-												{formatCurrency(ticket.total)}
+												{formatCurrency(tableTotal)}
 											</p>
 										</div>
 									</div>

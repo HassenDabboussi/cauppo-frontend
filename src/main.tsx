@@ -50,7 +50,11 @@ async function bootstrap() {
     return
   }
 
-  createRoot(rootElement!).render(
+  if (!rootElement) {
+    throw new Error('Root element #root was not found')
+  }
+
+  createRoot(rootElement).render(
     <StrictMode>
       <AppProviders>
         <App />
@@ -60,9 +64,5 @@ async function bootstrap() {
 }
 
 void frontendAuthConfig
-
-if (!rootElement) {
-  throw new Error('Root element #root was not found')
-}
 
 void bootstrap()

@@ -1,16 +1,15 @@
 import { Buffer } from 'node:buffer'
 
-import { type Browser, type Page, expect } from '@playwright/test'
+import { type Browser, type Page, expect, request as playwrightRequest } from '@playwright/test'
 
 import { OWNER_ENDPOINTS } from '../../contracts/rest/owner.contract'
 import {
   ensureOwnerRestaurantExists,
   restoreOwnerRoute,
 } from '../owner-auth'
-import { readStoredAuthSession } from '../phase-3-auth-proof'
+import { readStoredAuthSession, waitForApiResponse } from '../phase-3-auth-proof'
 import { playwrightHarnessEnv } from '../test-env.js'
 import {
-  clearSprint23AcceptedManagerState,
   persistSprint23AcceptedManagerState,
   readSprint23AcceptedManagerMetadata,
   type Sprint23AcceptedManagerMetadata,
@@ -23,6 +22,30 @@ type OwnerRestaurantListItem = {
 
 type OwnerRestaurantListResponse = {
   restaurants: ReadonlyArray<OwnerRestaurantListItem>
+}
+
+type OwnerRestaurantManager = {
+  createdAt?: string
+  email: string
+  isActive: boolean
+  lastLoginAt?: string | null
+  updatedAt?: string
+}
+
+type OwnerRestaurantManagersResponse = {
+  managers: ReadonlyArray<OwnerRestaurantManager>
+}
+
+type OwnerManagerInvitation = {
+  createdAt: string
+  email: string
+  expiresAt: string
+  role: string
+  status: string
+}
+
+type OwnerInvitationListResponse = {
+  invitations: ReadonlyArray<OwnerManagerInvitation>
 }
 
 export type ManagerInviteFixture = {
@@ -40,6 +63,9 @@ export type AcceptedManagerProvisioning = {
   token: string
 }
 
+const acceptedManagerPassword = 'Task15Invite123!'
+const acceptedManagerEmailPattern = /^sprint23-owner-manager-.*@test\.local$/i
+
 const mailpitHeaders = {
   Authorization: `Basic ${Buffer.from('mailpit:cauppo-mailpit', 'utf8').toString('base64')}`,
 }
@@ -54,8 +80,63 @@ function buildManagerInviteFixture(): ManagerInviteFixture {
     firstName,
     lastName,
     name: `${firstName} ${lastName}`,
-    password: 'Task15Invite123!',
+    password: acceptedManagerPassword,
   }
+}
+
+function resolveTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return 0
+  }
+
+  const parsed = Date.parse(value)
+
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function collectRecoverableAcceptedManagerEmails(
+  managers: ReadonlyArray<OwnerRestaurantManager>,
+  invitations: ReadonlyArray<OwnerManagerInvitation>,
+) {
+  const candidateRanks = new Map<string, number>()
+
+  for (const manager of managers) {
+    if (!manager.isActive || !acceptedManagerEmailPattern.test(manager.email)) {
+      continue
+    }
+
+    candidateRanks.set(
+      manager.email,
+      Math.max(
+        candidateRanks.get(manager.email) ?? 0,
+        resolveTimestamp(manager.lastLoginAt) ||
+          resolveTimestamp(manager.updatedAt) ||
+          resolveTimestamp(manager.createdAt),
+      ),
+    )
+  }
+
+  for (const invitation of invitations) {
+    if (
+      invitation.role !== 'MANAGER' ||
+      invitation.status !== 'ACCEPTED' ||
+      !acceptedManagerEmailPattern.test(invitation.email)
+    ) {
+      continue
+    }
+
+    candidateRanks.set(
+      invitation.email,
+      Math.max(
+        candidateRanks.get(invitation.email) ?? 0,
+        resolveTimestamp(invitation.createdAt) || resolveTimestamp(invitation.expiresAt),
+      ),
+    )
+  }
+
+  return [...candidateRanks.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .map(([email]) => email)
 }
 
 function responsePathEndsWith(url: string, endpoint: string): boolean {
@@ -203,6 +284,144 @@ async function selectRestaurantScope(page: Page, restaurantName: string) {
   await expect(page.getByRole('button', { name: 'Invite Manager', exact: true })).toBeEnabled()
 }
 
+async function createOwnerApiContext(page: Page) {
+  const storedSession = await readStoredAuthSession(page)
+
+  if (!storedSession.activeRole) {
+    throw new Error('Owner recovery expected an active owner role before reading manager fixtures.')
+  }
+
+  if (storedSession.activeRole.selectedRole.role !== 'OWNER') {
+    throw new Error(
+      `Owner recovery expected OWNER active role, received ${storedSession.activeRole.selectedRole.role}.`,
+    )
+  }
+
+  return playwrightRequest.newContext({
+    baseURL: playwrightHarnessEnv.baseURL,
+    extraHTTPHeaders: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${storedSession.tokenSet.accessToken}`,
+      'X-Cauppo-Active-Role': storedSession.activeRole.activeRoleSessionRef,
+    },
+    storageState: undefined,
+  })
+}
+
+async function tryRecoverAcceptedManagerStateFromExistingAccount(
+  browser: Browser,
+  email: string,
+  restaurantId: string,
+  restaurantName: string,
+) {
+  const inviteeContext = await browser.newContext({ serviceWorkers: 'block' })
+  const inviteePage = await inviteeContext.newPage()
+
+  try {
+    await inviteePage.goto('/login', { waitUntil: 'domcontentloaded' })
+    await expect(inviteePage.getByLabel(/Email/i)).toBeVisible({ timeout: 10_000 })
+    await inviteePage.getByLabel(/Email/i).fill(email)
+    await inviteePage.getByLabel(/^Password/i).fill(acceptedManagerPassword)
+
+    const loginResponsePromise = inviteePage.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname.endsWith('/v1/auth/login'),
+      { timeout: 15_000 },
+    )
+    await expect(
+      inviteePage.getByRole('button', { name: 'Continue to secure sign in', exact: true }),
+    ).toBeVisible({ timeout: 10_000 })
+    await inviteePage.getByRole('button', { name: 'Continue to secure sign in', exact: true }).click()
+
+    const loginResponse = await loginResponsePromise
+
+    if (loginResponse.status() !== 200) {
+      return null
+    }
+
+    await waitForAcceptedManagerRolePicker(inviteePage)
+
+    const storedSession = await readStoredAuthSession(inviteePage)
+
+    if (storedSession.user?.email !== email) {
+      throw new Error(
+        `Recovered accepted manager session belongs to ${storedSession.user?.email ?? 'unknown'} instead of ${email}.`,
+      )
+    }
+
+    const recoveredRoles = storedSession.roles.map((role) => role.role).sort()
+
+    expect(recoveredRoles).toEqual(['CUSTOMER', 'MANAGER'])
+
+    await persistSprint23AcceptedManagerState(inviteePage, {
+      managerEmail: email,
+      restaurantId,
+      restaurantName,
+    })
+
+    return readSprint23AcceptedManagerMetadata()
+  } catch {
+    return null
+  } finally {
+    await inviteeContext.close().catch(() => {})
+  }
+}
+
+async function recoverAcceptedManagerRolePickerState(
+  browser: Browser,
+  page: Page,
+  workerStorageState: string,
+) {
+  const restaurants = await navigateToOwnerManagers(page, workerStorageState)
+  const ownerApiContext = await createOwnerApiContext(page)
+
+  try {
+    const acceptedInvitationsResponse = await ownerApiContext.get(`/api${OWNER_ENDPOINTS.invitations}`, {
+      params: {
+        limit: '200',
+        page: '1',
+        status: 'ACCEPTED',
+      },
+    })
+
+    const acceptedInvitations = acceptedInvitationsResponse.status() === 200
+      ? ((await acceptedInvitationsResponse.json()) as OwnerInvitationListResponse).invitations ?? []
+      : []
+
+    for (const restaurant of restaurants) {
+      const managersResponse = await ownerApiContext.get(
+        `/api${OWNER_ENDPOINTS.restaurantManagers(restaurant.id)}`,
+      )
+
+      expect(managersResponse.status()).toBe(200)
+
+      const managersBody = (await managersResponse.json()) as OwnerRestaurantManagersResponse
+      const candidateEmails = collectRecoverableAcceptedManagerEmails(
+        managersBody.managers ?? [],
+        acceptedInvitations.filter((invitation) => invitation.contextId === restaurant.id),
+      ).slice(0, 3)
+
+      for (const candidateEmail of candidateEmails) {
+        const recoveredMetadata = await tryRecoverAcceptedManagerStateFromExistingAccount(
+          browser,
+          candidateEmail,
+          restaurant.id,
+          restaurant.name,
+        )
+
+        if (recoveredMetadata) {
+          return recoveredMetadata
+        }
+      }
+    }
+  } finally {
+    await ownerApiContext.dispose().catch(() => {})
+  }
+
+  return null
+}
+
 async function completeInvitationRegistration(
   page: Page,
   inviteFixture: ManagerInviteFixture,
@@ -219,7 +438,37 @@ async function completeInvitationRegistration(
   await page.getByRole('checkbox', { name: /terms of service/i }).click()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'Create account', exact: true }).waitFor()
-  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+
+  let registerResponse = null
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const registerResponsePromise = waitForApiResponse(page, 'POST', /\/v1\/auth\/register$/)
+
+    await page.getByRole('button', { name: 'Create account', exact: true }).click()
+
+    registerResponse = await registerResponsePromise
+
+    if (registerResponse.status() === 201) {
+      break
+    }
+
+    if (registerResponse.status() !== 429 || attempt === 4) {
+      break
+    }
+
+    const retryAfterHeader = await registerResponse.headerValue('retry-after')
+    const retryAfterSeconds = Number.parseInt(retryAfterHeader ?? '', 10)
+    const retryDelayMs = Number.isFinite(retryAfterSeconds)
+      ? Math.max(retryAfterSeconds, 1) * 1000
+      : (attempt + 1) * 10_000
+
+    await page.waitForTimeout(retryDelayMs)
+  }
+
+  expect(
+    registerResponse?.status(),
+    `Accepted manager invitation registration failed at ${registerResponse?.url() ?? 'unknown endpoint'}`,
+  ).toBe(201)
 
   await expect
     .poll(() => new URL(page.url()).pathname, { timeout: 60_000 })
@@ -311,8 +560,6 @@ export async function provisionAcceptedManagerRolePickerState(
   page: Page,
   workerStorageState: string,
 ): Promise<AcceptedManagerProvisioning> {
-  clearSprint23AcceptedManagerState()
-
   const inviteFixture = buildManagerInviteFixture()
   const restaurants = await navigateToOwnerManagers(page, workerStorageState)
   const selectedRestaurant = restaurants[0]
@@ -440,6 +687,16 @@ export async function ensureAcceptedManagerRolePickerState(
 
   if (existingMetadata) {
     return existingMetadata
+  }
+
+  const recoveredMetadata = await recoverAcceptedManagerRolePickerState(
+    browser,
+    page,
+    workerStorageState,
+  )
+
+  if (recoveredMetadata) {
+    return recoveredMetadata
   }
 
   return (await provisionAcceptedManagerRolePickerState(browser, page, workerStorageState)).metadata

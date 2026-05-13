@@ -8,6 +8,7 @@ import type {
   InvitationValidationAvailableResponse,
   InvitationValidationUnavailableResponse,
 } from './invitations.contract'
+import type { SessionParticipationMode } from './menu.contract'
 
 export const CASHIER_ENDPOINTS = {
   collection: '/v1/cashier/orders',
@@ -23,6 +24,30 @@ export type CashierQueueStatus = 'SERVED' | 'READY'
 export type CashierHistoryStatus = 'PAID'
 
 export type CashierVisibleOrderStatus = CashierQueueStatus | CashierHistoryStatus
+
+export interface CashierSessionGroupingMetadata {
+  participationMode?: Extract<SessionParticipationMode, 'SHARED_ORDER'>
+  organizerDisplayName?: string | null
+  tableTotal?: number | null
+  sessionParticipantCount?: number | null
+  participantCount?: number | null
+  participantSections?: ReadonlyArray<CashierTableOrderParticipantSection>
+}
+
+export interface CashierTableOrderParticipantSection {
+  participantId: string
+  customerId: string
+  displayName: string
+  role: 'ORGANIZER' | 'PARTICIPANT'
+  subtotal: number
+  lines: ReadonlyArray<{
+    id: string
+    menuItemId: string
+    name: string
+    quantity: number | null
+    lineTotal: number | null
+  }>
+}
 
 export interface CashierOrdersQuery {
   status?: 'PAID'
@@ -53,7 +78,7 @@ export type CashierInvitationPostAcceptanceOutcome =
   | AuthCashierDirectLandingOutcome
   | AuthPostLoginRolePickerOutcome
 
-export interface CashierQueueOrder {
+export interface CashierQueueOrder extends CashierSessionGroupingMetadata {
   id: string
   status: CashierVisibleOrderStatus
   serviceMode: CashierServiceMode
@@ -87,7 +112,7 @@ export interface CashierTicketItem {
   notes: string
 }
 
-export interface CashierTicketResponse {
+export interface CashierTicketResponse extends CashierSessionGroupingMetadata {
   id: string
   status: CashierVisibleOrderStatus
   serviceMode: CashierServiceMode
@@ -127,6 +152,7 @@ export const CASHIER_CONTRACT_NOTES = [
   'GET /v1/cashier/orders omits status for the current cashier queue and uses status=PAID for paid-history reads; Sprint 26 does not introduce a second history endpoint.',
   'WAITER restaurants expose SERVED orders to cashier, SELF_SERVICE restaurants expose READY orders to cashier, and both settle to PAID.',
   'POST /v1/cashier/orders/{orderId}/pay remains the canonical v0.1 whole-order settlement mutation with request body { paid_by: string }.',
+  'Cashier table-order fields expose one payable table order with participant sections and table total; payment remains one whole order at a time.',
   'The authenticated cashier actor, the paid_by request field, the pay response, and downstream order.paid producer planning must stay aligned to the same cashier identity.',
   'GET /v1/cashier/summary returns deterministic zero values rather than nulls when no orders are awaiting payment or collected today.',
 ] as const

@@ -7,6 +7,7 @@ import type {
   KitchenReadyOrder,
   KitchenCompletedOrder,
   KitchenOrderItem,
+  KitchenTableOrderParticipantSection,
 } from '../../../contracts/rest/kitchen.contract'
 import { usePrepareOrderMutation, useReadyOrderMutation } from '@/services/api/kitchen-api'
 import { cn } from '@/lib/utils'
@@ -51,6 +52,43 @@ function ModalItemRow({ item }: { item: KitchenOrderItem }) {
   )
 }
 
+function ParticipantSections({
+  sections,
+}: {
+  sections: ReadonlyArray<KitchenTableOrderParticipantSection>
+}) {
+  if (sections.length === 0) {
+    return null
+  }
+
+  return (
+    <div className='mt-4 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3'>
+      <h4 className='mb-2 text-xs font-bold uppercase tracking-wider text-gray-500'>
+        Participant sections
+      </h4>
+      <div className='space-y-2'>
+        {sections.map((section) => (
+          <div className='rounded-lg bg-white px-3 py-2' key={section.participantId}>
+            <div className='flex items-center justify-between gap-3'>
+              <p className='font-semibold text-gray-900'>{section.displayName}</p>
+              <p className='text-xs uppercase tracking-wider text-gray-400'>{section.role.toLowerCase()}</p>
+            </div>
+            {section.lines.length > 0 ? (
+              <div className='mt-1 space-y-1 text-sm text-gray-500'>
+                {section.lines.map((line) => (
+                  <p key={line.id}>
+                    {line.quantity}x {line.menuItemName}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailModalProps) {
   const [prepareOrder, { isLoading: isPreparing }] = usePrepareOrderMutation()
   const [readyOrder, { isLoading: isMarkingReady }] = useReadyOrderMutation()
@@ -75,6 +113,7 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
 
   const status = STATUS_CONFIG[order.status] ?? { label: order.status, color: 'text-gray-400', bg: 'bg-gray-500/20' }
   const hasItems = 'items' in order && order.items.length > 0
+  const participantSections = order.participantSections ?? []
 
   const handleAction = () => {
     if (order.status === 'ACCEPTED') {
@@ -142,6 +181,8 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
               ))}
             </div>
           )}
+
+          <ParticipantSections sections={participantSections} />
 
           {/* Notes */}
           {hasItems && order.items.some((i) => i.notes) && (

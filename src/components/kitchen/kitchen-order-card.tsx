@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Flame } from 'lucide-react'
+import { Flame, Link2, Users2 } from 'lucide-react'
 
 import type {
   KitchenOrderItem,
@@ -7,8 +7,10 @@ import type {
   KitchenPreparingOrder,
   KitchenReadyOrder,
   KitchenCompletedOrder,
+  KitchenTableOrderParticipantSection,
 } from '../../../contracts/rest/kitchen.contract'
 import { cn } from '@/lib/utils'
+import { formatOrderGroupLabel, formatParticipantCount } from '@/lib/order-grouping-display'
 
 type KitchenOrder =
   | KitchenQueueOrder
@@ -92,6 +94,45 @@ function OrderItemRow({ item }: { item: KitchenOrderItem }) {
   )
 }
 
+function ParticipantSections({
+  sections,
+}: {
+  sections: ReadonlyArray<KitchenTableOrderParticipantSection>
+}) {
+  if (sections.length === 0) {
+    return null
+  }
+
+  return (
+    <div className='space-y-2 px-4 pb-3'>
+      <p className='text-[10px] font-bold uppercase tracking-[0.12em] text-white/40'>
+        Participant sections
+      </p>
+      <div className='space-y-1.5'>
+        {sections.map((section) => (
+          <div className='rounded-lg bg-white/5 px-2.5 py-2' key={section.participantId}>
+            <div className='flex items-center justify-between gap-2'>
+              <p className='truncate text-xs font-bold text-white/80'>{section.displayName}</p>
+              <p className='shrink-0 text-[10px] uppercase tracking-[0.12em] text-white/40'>
+                {section.role.toLowerCase()}
+              </p>
+            </div>
+            {section.lines.length > 0 ? (
+              <div className='mt-1 space-y-0.5 text-xs text-white/55'>
+                {section.lines.map((line) => (
+                  <p className='truncate' key={line.id}>
+                    {line.quantity}x {line.menuItemName}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function KitchenOrderCard({
   order,
   statusColor,
@@ -111,6 +152,9 @@ export function KitchenOrderCard({
   const itemCount = hasItems ? order.items.length : ('itemCount' in order ? order.itemCount : 0)
 
   const isReadyOrder = order.status === 'READY'
+  const groupLabel = formatOrderGroupLabel(order)
+  const participantCountLabel = formatParticipantCount(order)
+  const participantSections = order.participantSections ?? []
 
   const timerIso =
     'preparing_started_at' in order
@@ -137,6 +181,28 @@ export function KitchenOrderCard({
         )}
       </div>
 
+      {order.tableSessionId || groupLabel || participantCountLabel ? (
+        <div className='flex flex-wrap gap-1.5 px-4 pb-2 text-[10px] font-bold uppercase tracking-[0.12em]'>
+          {order.tableSessionId ? (
+            <span className='inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-1 text-white/70'>
+              <Link2 className='h-3 w-3' />
+              Session
+            </span>
+          ) : null}
+          {groupLabel ? (
+            <span className='rounded-full bg-primary/20 px-2 py-1 text-primary-foreground/90'>
+              {groupLabel}
+            </span>
+          ) : null}
+          {participantCountLabel ? (
+            <span className='inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-1 text-amber-300'>
+              <Users2 className='h-3 w-3' />
+              {participantCountLabel}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
       {hasItems && (
         <div className='flex flex-col gap-2 px-4 pb-3'>
           {order.items.map((item) => (
@@ -144,6 +210,8 @@ export function KitchenOrderCard({
           ))}
         </div>
       )}
+
+      <ParticipantSections sections={participantSections} />
 
       {helperCopy && (
         <div className='px-4 pb-2 text-xs font-medium text-emerald-400/80'>

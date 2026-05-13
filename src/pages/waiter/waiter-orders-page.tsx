@@ -18,9 +18,17 @@ import {
   useGetWaiterStatsQuery,
 } from '@/services/api/waiter-api'
 import { getWaiterHistorySince } from '../../../contracts/rest/waiter-history.contract'
-import type { WaiterOrderSummary } from '@/contracts/rest/waiter-orders.contract'
+import type {
+  StaffTableOrderParticipantSection,
+  WaiterOrderSummary,
+} from '@/contracts/rest/waiter-orders.contract'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  formatCurrency,
+  formatOrderGroupLabel,
+  formatParticipantCount,
+} from '@/lib/order-grouping-display'
 
 const STATUS_SORT_ORDER: Record<string, number> = {
   READY: 0,
@@ -113,11 +121,7 @@ export function WaiterOrdersPage() {
     }
   }
 
-  if (isLoading) {
-    return <OrdersSkeleton />
-  }
-
-  if (isError || !ordersData) {
+  if (isError) {
     return (
       <div className='flex min-h-[40vh] flex-col items-center justify-center text-center'>
         <ClipboardList className='mb-3 h-10 w-10 text-red-300' />
@@ -131,7 +135,8 @@ export function WaiterOrdersPage() {
     )
   }
 
-  const sortedOrders = [...ordersData.orders].sort(
+  const data = ordersData ?? { orders: [], counts: { active: 0, completed: 0 } }
+  const sortedOrders = [...data.orders].sort(
     (a, b) =>
       (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99),
   )
@@ -162,7 +167,7 @@ export function WaiterOrdersPage() {
           <p className='mt-1 text-sm text-neutral-500'>
             {tab === 'completed'
               ? 'Completed orders history'
-              : `${ordersData.counts.active} active, ${ordersData.counts.completed} completed`}
+              : `${data.counts.active} active, ${data.counts.completed} completed`}
           </p>
         </div>
         <div className='flex gap-2'>
@@ -175,7 +180,7 @@ export function WaiterOrdersPage() {
             onClick={() => setTab('active')}
             type='button'
           >
-            Active{ordersData ? ` (${ordersData.counts.active})` : ''}
+            Active{` (${data.counts.active})`}
           </button>
           <button
             className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
@@ -186,7 +191,7 @@ export function WaiterOrdersPage() {
             onClick={() => setTab('completed')}
             type='button'
           >
-            Completed{ordersData ? ` (${ordersData.counts.completed})` : ''}
+            Completed{` (${data.counts.completed})`}
           </button>
         </div>
       </div>
@@ -291,6 +296,9 @@ function OrderCard({
   const isAcceptBusy = acceptingOrderId === order.id && isAccepting
   const isServeBusy = servingOrderId === order.id && isServing
   const config = STATUS_CONFIG[order.status]
+  const groupLabel = formatOrderGroupLabel(order)
+  const participantCountLabel = formatParticipantCount(order)
+  const tableTotal = order.tableTotal ?? order.totalPrice
 
   const elapsedText =
     order.elapsedMinutes != null
@@ -343,7 +351,24 @@ function OrderCard({
                   <config.icon className='h-3 w-3' />
                   {config.label}
                 </span>
+                {groupLabel ? (
+                  <span className='rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-primary'>
+                    {groupLabel}
+                  </span>
+                ) : null}
+                {participantCountLabel ? (
+                  <span className='rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-neutral-600'>
+                    {participantCountLabel}
+                  </span>
+                ) : null}
               </div>
+            </div>
+
+            <div className='hidden shrink-0 text-right sm:block'>
+              <p className='text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-400'>
+                Table total
+              </p>
+              <p className='text-sm font-bold text-neutral-dark'>{formatCurrency(tableTotal)}</p>
             </div>
 
             <ChevronDown
@@ -447,6 +472,12 @@ function OrderDetail({ order }: { order: WaiterOrderSummary }) {
           <p className='font-medium text-neutral-dark'>{order.serviceMode}</p>
         </div>
         <div>
+          <span className='text-xs text-neutral-400'>Table Total</span>
+          <p className='font-medium text-neutral-dark'>
+            {formatCurrency(order.tableTotal ?? order.totalPrice)}
+          </p>
+        </div>
+        <div>
           <span className='text-xs text-neutral-400'>Session</span>
           <p className='font-medium text-neutral-dark'>
             {order.tableSessionId
@@ -455,6 +486,8 @@ function OrderDetail({ order }: { order: WaiterOrderSummary }) {
           </p>
         </div>
       </div>
+
+      <ParticipantSections sections={order.participantSections ?? []} />
 
       <div className='flex items-center gap-2 rounded-lg border border-neutral-100 bg-neutral-50 px-3 py-2'>
         <div className='flex items-center gap-1'>
@@ -495,6 +528,48 @@ function OrderDetail({ order }: { order: WaiterOrderSummary }) {
       >
         View full details →
       </Link>
+    </div>
+  )
+}
+
+function ParticipantSections({
+  sections,
+}: {
+  sections: ReadonlyArray<StaffTableOrderParticipantSection>
+}) {
+  if (sections.length === 0) {
+    return null
+  }
+
+  return (
+    <div className='space-y-2 rounded-xl border border-neutral-100 bg-white px-3 py-3'>
+      <p className='text-xs font-semibold uppercase tracking-[0.14em] text-neutral-400'>
+        Participant sections
+      </p>
+      <div className='space-y-2'>
+        {sections.map((section) => (
+          <div className='rounded-lg bg-neutral-50 px-3 py-2' key={section.participantId}>
+            <div className='flex items-center justify-between gap-3'>
+              <div>
+                <p className='text-sm font-semibold text-neutral-dark'>{section.displayName}</p>
+                <p className='text-[11px] uppercase tracking-[0.12em] text-neutral-400'>
+                  {section.role.toLowerCase()}
+                </p>
+              </div>
+              <p className='text-sm font-semibold text-neutral-dark'>{formatCurrency(section.subtotal)}</p>
+            </div>
+            {section.lines.length > 0 ? (
+              <div className='mt-2 space-y-1 text-xs text-neutral-500'>
+                {section.lines.map((line) => (
+                  <p key={line.id}>
+                    {line.quantity}x {line.menuItemName}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -543,23 +618,22 @@ function ActiveOrdersList({
                 {groupedOrders[status].length}
               </span>
             </div>
-            <div className='space-y-2'>
+            <div className='space-y-3'>
               {groupedOrders[status].map((order) => (
-                <div key={order.id}>
-                  <OrderCard
-                    acceptingOrderId={acceptingOrderId}
-                    expandedOrderId={expandedOrderId}
-                    isAccepting={isAccepting}
-                    isServing={isServing}
-                    onAccept={onAccept}
-                    onServe={onServe}
-                    onToggleExpand={onToggleExpand}
-                    order={order}
-                    servingOrderId={servingOrderId}
-                    waiterActionLabel={waiterActionLabel}
-                    waiterActionsEnabled={waiterActionsEnabled}
-                  />
-                </div>
+                <OrderCard
+                  acceptingOrderId={acceptingOrderId}
+                  expandedOrderId={expandedOrderId}
+                  isAccepting={isAccepting}
+                  isServing={isServing}
+                  key={order.id}
+                  onAccept={onAccept}
+                  onServe={onServe}
+                  onToggleExpand={onToggleExpand}
+                  order={order}
+                  servingOrderId={servingOrderId}
+                  waiterActionLabel={waiterActionLabel}
+                  waiterActionsEnabled={waiterActionsEnabled}
+                />
               ))}
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
-import { RouterProvider, createMemoryRouter } from 'react-router-dom'
+import { Navigate, RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
@@ -19,7 +19,13 @@ import { LoginPage } from '@/pages/auth/login-page'
 import { TablePage } from '@/pages/customer/table-page'
 import { AppShell, AuthRouteShell, CustomerRouteShell } from '@/routes/route-shell'
 import { baseApi } from '@/services/api/base-api'
-import { type AuthState, authReducer, clearCredentials } from '@/store/auth-slice'
+import {
+  type AuthState,
+  authReducer,
+  clearCredentials,
+  createInitialAuthEntryState,
+  createInitialAuthRoutingState,
+} from '@/store/auth-slice'
 
 const authApiMocks = vi.hoisted(() => ({
   useLogoutMutation: vi.fn(() => [vi.fn(), { isLoading: false }] as const),
@@ -48,7 +54,7 @@ vi.mock('@/pages/customer/table-page', async (importOriginal) => {
 
   return {
     ...actual,
-    TablePage: () => {
+    TablePage: ({ view }: { view: 'cart' | 'menu' }) => {
       if (routeMockState.tablePageMode === 'throw') {
         throw new Error('Simulated customer route outage')
       }
@@ -62,7 +68,7 @@ vi.mock('@/pages/customer/table-page', async (importOriginal) => {
         )
       }
 
-      return <ActualTablePage />
+      return <ActualTablePage view={view} />
     },
   }
 })
@@ -117,7 +123,17 @@ const routeObjects = [
         children: [
           {
             path: 'table/:tableId',
-            element: <TablePage />,
+            element: <Navigate replace to='menu' />,
+            errorElement: routeErrorElement,
+          },
+          {
+            path: 'table/:tableId/menu',
+            element: <TablePage view='menu' />,
+            errorElement: routeErrorElement,
+          },
+          {
+            path: 'table/:tableId/cart',
+            element: <TablePage view='cart' />,
             errorElement: routeErrorElement,
           },
         ],
@@ -150,12 +166,39 @@ function createRole(role: AuthRole, contextName: string | null): RolePayload {
 }
 
 function createAuthState(role: AuthRole, contextName: string | null): AuthState {
+  const selectedRole = createRole(role, contextName)
+
   return {
-    token: `access-token-for-${role.toLowerCase()}`,
-    refreshToken: `refresh-token-for-${role.toLowerCase()}`,
-    tempToken: null,
-    roles: [createRole(role, contextName)],
+    tokenSet: {
+      accessToken: `access-token-for-${role.toLowerCase()}`,
+      refreshToken: `refresh-token-for-${role.toLowerCase()}`,
+      idToken: `id-token-for-${role.toLowerCase()}`,
+      tokenType: 'Bearer',
+      scope: 'openid profile email',
+      accessTokenExpiresAt: '2099-01-01T00:00:00Z',
+    },
+    binding: {
+      clientId: 'test-client',
+      issuer: 'https://zitadel.cauppo.test',
+      sid: `sid-${role.toLowerCase()}`,
+      subject: `user-${role.toLowerCase()}`,
+      authTime: '2026-05-11T00:00:00.000Z',
+      sessionExpiresAt: '2099-01-01T01:00:00.000Z',
+      refreshExpiresAt: '2099-01-02T00:00:00.000Z',
+    },
+    roles: [selectedRole],
+    activeRole: {
+      activeRoleSessionRef: `active-role-session-ref-${role.toLowerCase()}`,
+      sessionVersion: 1,
+      selectedRole,
+      createdAt: '2026-05-11T00:00:00.000Z',
+      idleExpiresAt: '2099-01-01T01:00:00.000Z',
+      absoluteExpiresAt: '2099-01-02T00:00:00.000Z',
+    },
     user: createUser(role),
+    entry: createInitialAuthEntryState(),
+    recovery: null,
+    routing: createInitialAuthRoutingState(),
     isInitialized: true,
   }
 }
@@ -184,14 +227,16 @@ function createMyRolesResponse(
 function persistAuthSession(authState?: AuthState) {
   clearAuthSession()
 
-  if (!authState?.token || !authState.refreshToken || !authState.user) {
+  if (!authState?.tokenSet || !authState.user) {
     return
   }
 
   saveAuthSession({
-    refreshToken: authState.refreshToken,
+    tokenSet: authState.tokenSet,
+    binding: authState.binding,
     roles: authState.roles,
     user: authState.user,
+    activeRole: authState.activeRole,
   })
 }
 
@@ -206,11 +251,14 @@ function renderRoute(initialEntry: string, authState?: AuthState) {
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
     preloadedState: {
       auth: authState ?? {
-        token: null,
-        refreshToken: null,
-        tempToken: null,
+        tokenSet: null,
+        binding: null,
         roles: [],
+        activeRole: null,
         user: null,
+        entry: createInitialAuthEntryState(),
+        recovery: null,
+        routing: createInitialAuthRoutingState(),
         isInitialized: true,
       },
     },
@@ -284,7 +332,7 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
   it('clears stale protected route content and redirects to /login after a refresh failure clears credentials', async () => {
     routeMockState.tablePageMode = 'protected'
 
-    const { router, store } = renderRoute('/table/table-42', createAuthState('CUSTOMER', null))
+    const { router, store } = renderRoute('/table/table-42/menu', createAuthState('CUSTOMER', null))
 
     expect(
       await screen.findByRole('heading', { name: /customer table experience/i }),
@@ -293,14 +341,14 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
 
     await act(async () => {
       store.dispatch(clearCredentials())
-      await router.navigate('/table/table-42')
+      await router.navigate('/table/table-42/menu')
     })
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login')
     })
 
-    expect(screen.getByRole('heading', { name: /welcome to cauppo/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
     expect(screen.queryByText(/stale protected table state/i)).not.toBeInTheDocument()
   })
 
@@ -319,7 +367,7 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
   it('shows a recoverable error shell for a failing customer route and redirects authenticated navigation away from /login', async () => {
     routeMockState.tablePageMode = 'throw'
 
-    const { router } = renderRoute('/table/table-42', createAuthState('CUSTOMER', null))
+    const { router } = renderRoute('/table/table-42/menu', createAuthState('CUSTOMER', null))
 
     expect(
       await screen.findByRole('heading', { name: /something went wrong/i }),
@@ -332,10 +380,10 @@ describe('session expiry, recoverable error, and 404 route behaviors', () => {
     })
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/')
+      expect(router.state.location.pathname).toBe('/scanner')
     })
 
-    expect(screen.queryByRole('heading', { name: /welcome to cauppo/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /welcome back/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/simulated customer route outage/i)).not.toBeInTheDocument()
   })
 })

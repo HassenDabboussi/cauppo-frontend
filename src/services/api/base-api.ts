@@ -296,6 +296,14 @@ const isMissingActiveRoleContinuation = (endpoint: string, error: ApiError) =>
   error.status === 404 &&
   error.code === 'SESSION_NOT_FOUND'
 
+const isActiveRoleSessionAuthFailure = (error: ApiError) => {
+  if (error.status !== 401 && error.status !== 403) {
+    return false
+  }
+
+  return error.message.toLowerCase().includes('active role session')
+}
+
 const applyLoginRecovery = (api: Parameters<BaseQueryFn>[1]) => {
   api.dispatch(clearCredentials())
   api.dispatch(setRecoveryState({ recovery: loginRecoveryState() }))
@@ -357,15 +365,20 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (
       const liveGateFailure = resolveActiveRoleProtectedRestGateFailure(normalizedError)
 
       if (isAuthRequestStillCurrent(api, authRequestSnapshot)) {
-        if (requiresActiveRoleCarrier && normalizedError.status === 401) {
+        if (
+          requiresActiveRoleCarrier &&
+          (isActiveRoleSessionAuthFailure(normalizedError) ||
+            isMissingActiveRoleContinuation(endpoint, normalizedError))
+        ) {
+          applyActiveRoleRecovery(api)
+        } else if (requiresActiveRoleCarrier && normalizedError.status === 401) {
           applyLoginRecovery(api)
         } else if (
           requiresActiveRoleCarrier &&
           !liveGateFailure &&
-          (normalizedError.status === 403 ||
-            isMissingActiveRoleContinuation(endpoint, normalizedError))
+          normalizedError.status === 403
         ) {
-          applyActiveRoleRecovery(api)
+          // Protected feature-level authorization failures must not clear auth state.
         }
       }
 
@@ -408,6 +421,9 @@ export const baseApi = createApi({
     'WaiterStats',
     'KitchenOrders',
     'KitchenStats',
+    'CustomerProfile',
+    'CustomerOrders',
+    'CustomerFeedback',
   ],
   endpoints: () => ({}),
 })

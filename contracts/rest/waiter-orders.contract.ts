@@ -1,3 +1,23 @@
+import type { SessionParticipationMode } from './menu.contract'
+
+export interface StaffTableOrderParticipantLine {
+  id: string
+  menuItemId: string
+  menuItemName: string
+  quantity: number
+  notes: string | null
+  lineTotal: number
+}
+
+export interface StaffTableOrderParticipantSection {
+  participantId: string
+  customerId: string
+  displayName: string
+  role: 'ORGANIZER' | 'PARTICIPANT'
+  subtotal: number
+  lines: ReadonlyArray<StaffTableOrderParticipantLine>
+}
+
 export const WAITER_ORDERS_ENDPOINTS = {
   accept: (orderId: string) => `/v1/orders/${encodeURIComponent(orderId)}/accept`,
   collection: '/v1/waiter/orders',
@@ -15,7 +35,13 @@ export interface WaiterOrderSummary {
   createdAt: string
   completedAt: string | null
   totalPrice: number
+  tableTotal?: number | null
   elapsedMinutes: number | null
+  participationMode?: Extract<SessionParticipationMode, 'SHARED_ORDER'>
+  organizerDisplayName?: string | null
+  sessionParticipantCount?: number | null
+  participantCount?: number | null
+  participantSections?: ReadonlyArray<StaffTableOrderParticipantSection>
 }
 
 export interface WaiterOrdersCounts {
@@ -47,6 +73,12 @@ export interface WaiterStatsResponse {
   occupiedTables: number
   todayRevenue: number
 }
+
+export const WAITER_ORDERS_CONTRACT_NOTES = [
+  'Waiter reads expose one placed table order with participant sections, participant subtotals, organizer context, and table total.',
+  'Waiter accept and serve actions remain order-level mutations on the one table order.',
+  'Same-waiter acceptance is not enforced by this contract; related table-session orders may be accepted by different waiters.',
+] as const
 
 export interface WaiterAcceptOrderResponse {
   id: string

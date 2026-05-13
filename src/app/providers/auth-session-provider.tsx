@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 
+import { LoadingShell } from '@/components/state/loading-shell'
 import type { AuthRole } from '@/contracts/rest/auth.contract'
 import {
   createAccessLostHydrationOutcome,
@@ -654,7 +655,12 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   )
 
   if (isRestoring) {
-    return <div aria-hidden='true' className='min-h-screen bg-background' />
+    return (
+      <LoadingShell
+        description='Restoring your secure session and confirming the approved workspace.'
+        title='Restoring your session'
+      />
+    )
   }
 
   return (

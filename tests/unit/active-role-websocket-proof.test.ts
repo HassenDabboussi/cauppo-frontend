@@ -106,6 +106,7 @@ describe('active role websocket access rules', () => {
   it('keeps the audience role maps explicit for downstream websocket tasks', () => {
     expect(activeRoleWebSocketAllowedRolesByAudience['analytics-manager-live']).toEqual(['MANAGER'])
     expect(activeRoleWebSocketAllowedRolesByAudience['notification-realtime']).toEqual([
+      'CUSTOMER',
       'WAITER',
       'CHEF',
       'CASHIER',
@@ -113,7 +114,7 @@ describe('active role websocket access rules', () => {
     ])
   })
 
-  it('keeps the /v1/ws path explicitly blocked for CUSTOMER audiences', () => {
+  it('admits CUSTOMER audiences on the canonical /v1/ws realtime path', () => {
     expect(
       buildNotificationRealtimeWebSocketHandshake({
         wsUrl: 'wss://api.cauppo.app/v1/ws',
@@ -122,16 +123,21 @@ describe('active role websocket access rules', () => {
         role: 'CUSTOMER',
       }),
     ).toEqual({
-      allowed: false,
+      allowed: true,
       audience: notificationRealtimeWebSocketAudience,
-      failureCode: 'WEBSOCKET_AUTH_MISMATCH',
-      reconnectPolicy: 'refresh-active-role',
-      retryable: false,
       contract: notificationRealtimeWebSocketHandshakeContract,
+      handshake: {
+        url: 'wss://api.cauppo.app/v1/ws',
+        protocols: [
+          activeRoleWebSocketProtocol,
+          'cauppo.bearer.header.payload.signature',
+          'cauppo.active-role.active-role-session-ref-customer',
+        ],
+      },
     })
   })
 
-  it.each(['WAITER', 'CHEF', 'CASHIER', 'MANAGER'] as const)(
+  it.each(['CUSTOMER', 'WAITER', 'CHEF', 'CASHIER', 'MANAGER'] as const)(
     'builds the /v1/ws live active-role carrier for approved %s audiences',
     (role) => {
       const result = buildNotificationRealtimeWebSocketHandshake({

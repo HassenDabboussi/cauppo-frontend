@@ -11,7 +11,7 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0
 
 export type WaiterOrderEvent = {
-  type: 'ORDER_PLACED' | 'ORDER_ACCEPTED' | 'ORDER_READY'
+  type: 'ORDER_PLACED' | 'ORDER_ACCEPTED' | 'ORDER_PREPARING' | 'ORDER_READY'
   routingKey: string
   restaurantId: string
   orderId: string
@@ -55,6 +55,8 @@ const parseWaiterOrderEvent = (parsedMessage: unknown): WaiterOrderEvent | null 
     const newStatus = isRecord(data) ? (data as Record<string, unknown>).newStatus : undefined
     if (newStatus === 'ACCEPTED') {
       eventType = 'ORDER_ACCEPTED'
+    } else if (newStatus === 'PREPARING') {
+      eventType = 'ORDER_PREPARING'
     } else if (newStatus === 'READY') {
       eventType = 'ORDER_READY'
     }

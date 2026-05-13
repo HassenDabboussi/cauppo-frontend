@@ -36,6 +36,10 @@ import {
   handleWaiterNotification,
 } from '@/services/ws/waiter-notifications'
 import { handleKitchenNotification } from '@/services/ws/kitchen-notifications'
+import {
+  createCustomerNotificationState,
+  handleCustomerNotification,
+} from '@/services/ws/customer-notifications'
 import { baseApi } from '@/services/api/base-api'
 import { waiterOrderTags } from '@/services/api/waiter-api'
 import { clearActiveRole, setRecoveryState } from '@/store/auth-slice'
@@ -308,12 +312,15 @@ export function ActiveRoleLiveWebSocketController(
 ) {
   const dispatch = useAppDispatch()
   const location = useLocation()
+  const pathnameRef = useRef(location.pathname)
+  pathnameRef.current = location.pathname
   const { accessToken, activeRole, isRoleReady } = useAuthSession()
   const analyticsSocketRef = useRef<WebSocket | null>(null)
   const notificationSocketRef = useRef<WebSocket | null>(null)
   const analyticsReconnectRef = useRef<ActiveRoleWebSocketReconnectCursor | null>(null)
   const notificationReconnectRef = useRef<ActiveRoleWebSocketReconnectCursor | null>(null)
   const cashierNotificationStateRef = useRef(createCashierNotificationState())
+  const customerNotificationStateRef = useRef(createCustomerNotificationState())
   const waiterNotificationStateRef = useRef(createWaiterNotificationState())
   const notificationConnectionCountRef = useRef(0)
   const liveSessionRef = useRef<ActiveRoleLiveSessionSnapshot>({
@@ -345,14 +352,19 @@ export function ActiveRoleLiveWebSocketController(
     const notificationStateResetKey = `${activeRoleSessionRef ?? 'none'}:${selectedRole ?? 'none'}`
 
     cashierNotificationStateRef.current = createCashierNotificationState()
+    customerNotificationStateRef.current = createCustomerNotificationState()
     waiterNotificationStateRef.current = createWaiterNotificationState()
     notificationConnectionCountRef.current = notificationStateResetKey ? 0 : 0
   }, [activeRoleSessionRef, selectedRole])
 
   const plan = useMemo(
-    () =>
-      resolveLaneBLiveWebSocketPlan({
-        pathname: location.pathname,
+    () => {
+      // Reconnect revisions intentionally invalidate this memo so close timers rebuild a socket with the latest cursor refs.
+      void analyticsReconnectRevision
+      void notificationReconnectRevision
+
+      return resolveLaneBLiveWebSocketPlan({
+        pathname: pathnameRef.current,
         role: selectedRole,
         accessToken,
         activeRoleSessionRef,
@@ -362,13 +374,15 @@ export function ActiveRoleLiveWebSocketController(
           analytics: analyticsReconnectCursor,
           notification: notificationReconnectCursor,
         },
-      }),
+      })
+    },
     [
-      location.pathname,
       selectedRole,
       accessToken,
       activeRoleSessionRef,
+      analyticsReconnectRevision,
       analyticsReconnectCursor,
+      notificationReconnectRevision,
       notificationReconnectCursor,
     ],
   )
@@ -457,6 +471,12 @@ export function ActiveRoleLiveWebSocketController(
         handleCashierNotification(parsedMessage, (tags) => {
           invalidateBaseApiTags(tags)
         }, cashierNotificationStateRef.current)
+      }
+
+      if (isRoleReady && selectedRole === 'CUSTOMER') {
+        handleCustomerNotification(parsedMessage, (tags) => {
+          invalidateBaseApiTags(tags)
+        }, customerNotificationStateRef.current)
       }
     })
 

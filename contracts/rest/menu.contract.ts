@@ -1,12 +1,25 @@
+import type {
+  CustomerPlacedTableOrderSummary,
+  CustomerSharedCartSnapshot,
+} from './customer-session.contract'
 import type { CanonicalErrorResponse } from './error.contract'
 
 export type RestaurantServiceMode = 'WAITER' | 'SELF_SERVICE'
 
-export type SessionParticipationMode = 'SHARED_ORDER' | 'INDEPENDENT_ORDER' | 'BROWSE_ONLY'
+export type SessionParticipationMode = 'SHARED_ORDER' | 'BROWSE_ONLY'
 
 export type TableSessionStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
 
 export type TableSessionParticipantRole = 'ORGANIZER' | 'PARTICIPANT'
+
+export type TableSessionClosureReason =
+  | 'ORDER_PLACED'
+  | 'EXPIRED_EMPTY'
+  | 'ALL_PARTICIPANTS_LEFT'
+  | 'ORGANIZER_SCAN_AGAIN'
+  | 'PARTICIPANT_LEFT'
+
+export type TableOrderParticipationMode = Extract<SessionParticipationMode, 'SHARED_ORDER'>
 
 export type SessionOrderStatus =
   | 'PENDING'
@@ -18,6 +31,8 @@ export type SessionOrderStatus =
   | 'CANCELLED'
 
 export type PromotionDiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FIXED_PRICE'
+
+export type PromotionScope = 'ITEM' | 'ORDER'
 
 export interface TableContextTable {
   id: string
@@ -40,6 +55,11 @@ export interface ActiveTableSession {
   participantCount: number
   organizerName: string
   joinOptions: ReadonlyArray<SessionParticipationMode>
+  createdAt?: string
+  lastActivityAt?: string
+  completedAt?: string | null
+  cancelledAt?: string | null
+  closureReason?: TableSessionClosureReason | null
 }
 
 export interface TableSessionSummary {
@@ -49,32 +69,39 @@ export interface TableSessionSummary {
   status: TableSessionStatus
   participantCount: number
   myParticipationMode: SessionParticipationMode
+  createdAt?: string
+  lastActivityAt?: string
+  completedAt?: string | null
+  cancelledAt?: string | null
+  closureReason?: TableSessionClosureReason | null
 }
 
 export interface TableSessionParticipant {
   id: string
   role: TableSessionParticipantRole
   participationMode: SessionParticipationMode
+  displayName?: string | null
+  ready?: boolean
 }
 
-export interface SharedSessionOrderSummary {
+export interface TableOrderParticipantLineSummary {
   id: string
-  status: SessionOrderStatus
-  totalPrice: number
-  itemCount: number
+  menuItemId: string
+  menuItemName?: string
+  quantity: number
+  notes?: string | null
+  selectedExtras?: ReadonlyArray<string>
+  lineTotal: number
 }
 
-export interface IndependentSessionOrderSummary {
-  id: string
-  status: SessionOrderStatus
-  placedByDisplayName: string
-  totalPrice: number
-  itemCount: number
-}
-
-export interface TableSessionOrdersSnapshot {
-  shared: SharedSessionOrderSummary | null
-  independent: ReadonlyArray<IndependentSessionOrderSummary>
+export interface TableOrderParticipantSection {
+  participantId: string
+  customerId: string
+  displayName: string
+  role: TableSessionParticipantRole
+  ready?: boolean
+  subtotal: number
+  lines: ReadonlyArray<TableOrderParticipantLineSummary>
 }
 
 export interface GetTableContextRequest {
@@ -133,7 +160,7 @@ export interface JoinTableSessionRequest {
     tableSessionId: string
   }
   body: {
-    participationMode: SessionParticipationMode
+    participationMode: Extract<SessionParticipationMode, 'SHARED_ORDER' | 'BROWSE_ONLY'>
   }
 }
 
@@ -144,6 +171,25 @@ export interface JoinTableSessionSuccessResponse {
     participantCount: number
   }
   participant: TableSessionParticipant
+}
+
+export interface LeaveTableSessionRequest {
+  headers: {
+    authorization: string
+  }
+  params: {
+    tableSessionId: string
+  }
+}
+
+export interface LeaveTableSessionSuccessResponse {
+  tableSessionId: string
+  status: TableSessionStatus
+  participant: {
+    role: TableSessionParticipantRole
+    leftAt: string
+  }
+  effect: 'PARTICIPANT_LEFT_SELF' | 'SESSION_ENDED_FOR_ALL'
 }
 
 export interface GetTableSessionRequest {
@@ -157,7 +203,8 @@ export interface GetTableSessionRequest {
 
 export interface GetTableSessionSuccessResponse {
   tableSession: TableSessionSummary
-  orders: TableSessionOrdersSnapshot
+  sharedCart: CustomerSharedCartSnapshot
+  placedOrder: CustomerPlacedTableOrderSummary | null
 }
 
 export interface MenuExtra {
@@ -171,6 +218,7 @@ export interface MenuPromotion {
   name: string
   discountType: PromotionDiscountType
   discountValue: number
+  scope: PromotionScope
 }
 
 export interface MenuItemSummary {
@@ -262,9 +310,10 @@ export type MenuErrorResponse = CanonicalErrorResponse
 export const CONTRACT_NOTES = [
   'GET /v1/tables/{tableId}/context uses table, restaurant, and menuId at the top level; joinOptions belongs inside activeSession when a session exists.',
   'The no-active-session example in docs/api-contracts.md omits activeSession, but the documented response fields and Sprint 8 design spec treat the branch as activeSession: null.',
-  'POST /v1/customer/table-sessions only creates organizer-led shared sessions; independent and browse-only choices without an existing session remain read-only menu entry states in Sprint 8.',
+  'POST /v1/customer/table-sessions only creates shared sessions for the first diner; later diners may join shared ordering or browse only.',
   'POST /v1/customer/table-sessions/{tableSessionId}/participants only guarantees tableSession.id, tableSession.status, and tableSession.participantCount in its response; callers must keep using context.activeSession.id as the canonical join target.',
-  'GET /v1/customer/table-sessions/{tableSessionId} is the source for tableSession.myParticipationMode while organizerName and joinOptions remain on the table-context response.',
+  'POST /v1/customer/table-sessions/{tableSessionId}/leave is the confirmed Scan Again lifecycle mutation; organizer exits end the session for everyone while participant exits remove only that participant.',
+  'GET /v1/customer/table-sessions/{tableSessionId} is the source for tableSession.myParticipationMode, shared-cart participant sections, readiness state, and placed table-order context.',
   "GET /v1/menus/{menuId} is a top-level menu payload with categories already expanded; the task summary's menu wrapper and featuredItems collection are not present in the API baseline.",
   'GET /v1/menus/{menuId}/items/{itemId} returns the item document directly, not an item wrapper object.',
   "GET /v1/menus/{menuId}/search returns query, results, and total; the task summary's items array name does not match the API baseline.",

@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { AuthSessionProvider } from '@/app/providers/auth-session-provider'
 import { LoginPage } from '@/pages/auth/login-page'
+import { CustomerScannerPage } from '@/pages/customer/scanner-page'
 import { CashierDashboardPage } from '@/pages/cashier/cashier-dashboard-page'
 import { TablePage } from '@/pages/customer/table-page'
 import { ManagerOverviewPage } from '@/pages/manager/manager-overview-page'
@@ -40,7 +41,11 @@ vi.stubGlobal(
 
 const protectedRoutes = [
   {
-    path: '/table/table-42',
+    path: '/scanner',
+    protectedText: /scan your table qr/i,
+  },
+  {
+    path: '/table/table-42/menu',
     protectedText: /browse menu only/i,
   },
   {
@@ -70,8 +75,20 @@ const routeObjects = [
         element: <CustomerRouteShell />,
         children: [
           {
+            path: 'scanner',
+            element: <CustomerScannerPage />,
+          },
+          {
             path: 'table/:tableId',
-            element: <TablePage />,
+            element: <TablePage view='menu' />,
+          },
+          {
+            path: 'table/:tableId/menu',
+            element: <TablePage view='menu' />,
+          },
+          {
+            path: 'table/:tableId/cart',
+            element: <TablePage view='cart' />,
           },
         ],
       },

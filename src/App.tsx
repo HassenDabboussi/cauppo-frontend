@@ -1,10 +1,14 @@
+import { Suspense } from 'react'
 import { RouterProvider } from 'react-router-dom'
 
-import { LoadingShell } from '@/components/state/loading-shell'
 import { appRouter } from '@/routes/app-router'
 
 function App() {
-  return <RouterProvider fallbackElement={<LoadingShell />} router={appRouter} />
+  return (
+    <Suspense fallback={null}>
+      <RouterProvider fallbackElement={null} router={appRouter} />
+    </Suspense>
+  )
 }
 
 export default App

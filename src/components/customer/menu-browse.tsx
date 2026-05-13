@@ -2,6 +2,7 @@ import { Search, Sparkles, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useState } from 'react'
 
 import { MenuItemSheet } from '@/components/customer/menu-item-sheet'
+import type { DraftCartItem } from '@/components/customer/menu-item-sheet'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,9 +22,13 @@ import { cn } from '@/lib/utils'
 import { useGetMenuQuery, useSearchMenuQuery } from '@/services/api/table-api'
 
 type MenuBrowseProps = {
-  hasSessionView: boolean
+  canOrder: boolean
+  cartItemCount: number
+  cartTotal: number
   menuId: string
-  onViewSession: () => void
+  onAddToCart: (item: DraftCartItem) => Promise<void>
+  onOpenCart: () => void
+  participantRole?: 'ORGANIZER' | 'PARTICIPANT' | null
   restaurantName: string
   serviceMode: RestaurantServiceMode
   sessionMode: SessionParticipationMode | null
@@ -101,11 +106,7 @@ function serviceModeLabel(value: RestaurantServiceMode) {
 
 function sessionModeLabel(value: SessionParticipationMode | null) {
   if (value === 'SHARED_ORDER') {
-    return 'Shared session'
-  }
-
-  if (value === 'INDEPENDENT_ORDER') {
-    return 'Independent browse'
+    return 'Shared table order'
   }
 
   if (value === 'BROWSE_ONLY') {
@@ -116,9 +117,13 @@ function sessionModeLabel(value: SessionParticipationMode | null) {
 }
 
 export function MenuBrowse({
-  hasSessionView,
+  canOrder,
+  cartItemCount,
+  cartTotal,
   menuId,
-  onViewSession,
+  onAddToCart,
+  onOpenCart,
+  participantRole,
   restaurantName,
   serviceMode,
   sessionMode,
@@ -128,6 +133,7 @@ export function MenuBrowse({
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const deferredSearch = useDeferredValue(search.trim())
   const searchIsActive = deferredSearch.length >= 2
+  const hasConfiguredMenu = Boolean(menuId && menuId !== 'null')
 
   const {
     data: menu,
@@ -136,7 +142,12 @@ export function MenuBrowse({
     isFetching: isMenuFetching,
     isLoading: isMenuLoading,
     refetch: refetchMenu,
-  } = useGetMenuQuery({ menuId })
+  } = useGetMenuQuery(
+    { menuId },
+    {
+      skip: !hasConfiguredMenu,
+    },
+  )
 
   const {
     data: searchResults,
@@ -151,7 +162,7 @@ export function MenuBrowse({
       q: deferredSearch,
     },
     {
-      skip: !searchIsActive,
+      skip: !hasConfiguredMenu || !searchIsActive,
     },
   )
 
@@ -184,6 +195,9 @@ export function MenuBrowse({
 
   const isBrowseOnly = sessionMode === 'BROWSE_ONLY'
   const showLoadingState = isMenuLoading || (isMenuFetching && !menu)
+  const isMenuUnavailable =
+    !hasConfiguredMenu ||
+    (typeof menuError === 'object' && menuError !== null && 'status' in menuError && menuError.status === 404)
 
   return (
     <div className='flex min-h-[calc(100vh-8rem)] flex-col bg-background'>
@@ -205,8 +219,9 @@ export function MenuBrowse({
             ) : null}
             <Input
               className='h-10 pl-9 pr-10'
+              disabled={isMenuUnavailable}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder='Search menu…'
+              placeholder={isMenuUnavailable ? 'Menu unavailable' : 'Search menu…'}
               value={search}
             />
             {search ? (
@@ -257,11 +272,6 @@ export function MenuBrowse({
                 {serviceModeLabel(serviceMode)} · {sessionModeLabel(sessionMode)}
               </p>
             </div>
-            {hasSessionView ? (
-              <Button onClick={onViewSession} size='sm' type='button' variant='outline'>
-                View session
-              </Button>
-            ) : null}
           </div>
         </div>
 
@@ -269,8 +279,19 @@ export function MenuBrowse({
           <div className='mx-4'>
             <Alert className='border-accent/30 bg-accent/10'>
               <AlertDescription className='text-xs text-neutral-dark'>
-                You&apos;re in browse-only mode. Order submission will be available in a future
-                update.
+                Browse only: you can read the menu without placing an order.
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : null}
+
+        {sessionMode === 'SHARED_ORDER' ? (
+          <div className='mx-4'>
+            <Alert>
+              <AlertDescription className='text-xs text-neutral-500'>
+                {participantRole === 'ORGANIZER'
+                  ? 'Shared table order: add your items, then mark yourself ready when done.'
+                  : 'Shared table order: add your items, then mark yourself ready when done.'}
               </AlertDescription>
             </Alert>
           </div>
@@ -297,7 +318,20 @@ export function MenuBrowse({
           </div>
         ) : null}
 
-        {isMenuError ? (
+        {isMenuUnavailable && !showLoadingState ? (
+          <div className='px-4 pb-6'>
+            <Card className='border border-dashed border-neutral-200 bg-surface shadow-none'>
+              <CardContent className='space-y-2 p-6 text-center'>
+                <p className='text-sm font-medium text-neutral-dark'>This table does not have a menu yet</p>
+                <p className='text-xs text-neutral-500'>
+                  Ask the restaurant team to assign a menu before ordering can begin.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        ) : null}
+
+        {isMenuError && !isMenuUnavailable ? (
           <div className='px-4 pb-6'>
             <Alert variant='destructive'>
               <AlertDescription>
@@ -312,7 +346,7 @@ export function MenuBrowse({
           </div>
         ) : null}
 
-        {!isMenuError && isSearchError ? (
+        {!isMenuError && !isMenuUnavailable && isSearchError ? (
           <div className='px-4'>
             <Alert>
               <AlertDescription className='text-xs text-neutral-500'>
@@ -324,7 +358,7 @@ export function MenuBrowse({
           </div>
         ) : null}
 
-        {!isMenuError && !showLoadingState && searchIsActive && visibleItems.length === 0 ? (
+        {!isMenuError && !isMenuUnavailable && !showLoadingState && searchIsActive && visibleItems.length === 0 ? (
           <div className='px-4 pb-6'>
             <Card className='border border-dashed border-neutral-200 bg-surface shadow-none'>
               <CardContent className='space-y-3 p-6 text-center'>
@@ -347,7 +381,7 @@ export function MenuBrowse({
           </div>
         ) : null}
 
-        {!isMenuError && !showLoadingState && visibleItems.length > 0 ? (
+        {!isMenuError && !isMenuUnavailable && !showLoadingState && visibleItems.length > 0 ? (
           <div className='grid grid-cols-2 gap-3 px-4 pb-6'>
             {visibleItems.map((item) => (
               <Button
@@ -392,12 +426,12 @@ export function MenuBrowse({
                     </span>
                     <div
                       aria-hidden='true'
-                      className={cn(
-                        'flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold',
-                        isBrowseOnly
-                          ? 'cursor-not-allowed bg-neutral-200 text-neutral-300'
-                          : 'bg-primary text-white',
-                      )}
+                        className={cn(
+                          'flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                          !canOrder
+                            ? 'cursor-not-allowed bg-neutral-200 text-neutral-300'
+                            : 'bg-primary text-white',
+                        )}
                     >
                       +
                     </div>
@@ -422,7 +456,9 @@ export function MenuBrowse({
       </div>
 
       <MenuItemSheet
+        canOrder={canOrder}
         menuId={menuId}
+        onAddToCart={onAddToCart}
         onOpenChange={(open) => {
           if (!open) {
             setSelectedItemId(null)
@@ -431,6 +467,24 @@ export function MenuBrowse({
         selectedItemId={selectedItemId}
         sessionMode={sessionMode}
       />
+
+      {cartItemCount > 0 ? (
+        <div className='pointer-events-none fixed inset-x-0 bottom-20 z-40 px-4'>
+          <div className='mx-auto w-full max-w-md'>
+            <Button
+              className='pointer-events-auto h-14 w-full justify-between rounded-full px-5 shadow-lg'
+              onClick={onOpenCart}
+              type='button'
+            >
+              <span className='flex items-center gap-2'>
+                <Badge className='border-0 bg-white/15 text-white'>{cartItemCount}</Badge>
+                View cart
+              </span>
+              <span>{formatPrice(cartTotal)}</span>
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

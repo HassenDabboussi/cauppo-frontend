@@ -13,7 +13,19 @@ import type {
   GetTableSessionSuccessResponse,
   JoinTableSessionRequest,
   JoinTableSessionSuccessResponse,
+  LeaveTableSessionRequest,
+  LeaveTableSessionSuccessResponse,
 } from '../../../contracts/rest/menu.contract'
+import type {
+  CustomerSharedCartAddLineRequest,
+  CustomerSharedCartMutationResponse,
+  CustomerSharedCartResponse,
+  CustomerSharedCartUpdateLineRequest,
+} from '../../../contracts/rest/customer-cart.contract'
+import type {
+  UpdateCustomerSessionReadinessRequest,
+  UpdateCustomerSessionReadinessSuccessResponse,
+} from '../../../contracts/rest/customer-session.contract'
 import { baseApi } from '@/services/api/base-api'
 
 type CreateTableSessionArgs = CreateTableSessionRequest['body']
@@ -23,6 +35,32 @@ type JoinTableSessionArgs = JoinTableSessionRequest['params'] &
   JoinTableSessionRequest['body'] & {
     tableId: string
   }
+type LeaveTableSessionArgs = LeaveTableSessionRequest['params'] & {
+  tableId?: string
+}
+type GetSharedCartArgs = CustomerSharedCartAddLineRequest['params'] & {
+  tableId?: string
+}
+type AddSharedCartLineArgs = CustomerSharedCartAddLineRequest['params'] &
+  CustomerSharedCartAddLineRequest['body'] & {
+    tableId?: string
+  }
+type UpdateSharedCartLineArgs = CustomerSharedCartUpdateLineRequest['params'] &
+  CustomerSharedCartUpdateLineRequest['body'] & {
+    tableId?: string
+  }
+type DeleteSharedCartLineArgs = CustomerSharedCartUpdateLineRequest['params'] & {
+  tableId?: string
+}
+type UpdateTableSessionReadinessArgs = UpdateCustomerSessionReadinessRequest['params'] &
+  UpdateCustomerSessionReadinessRequest['body'] & {
+    tableId?: string
+  }
+
+const tableSessionTags = (tableSessionId: string, tableId?: string) => [
+  { type: 'Table' as const, id: `session:${tableSessionId}` },
+  ...(tableId ? [{ type: 'Table' as const, id: tableId }] : []),
+]
 
 export const tableApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -46,6 +84,9 @@ export const tableApi = baseApi.injectEndpoints({
       providesTags: (result, _error, { tableSessionId }) => [
         { type: 'Table', id: `session:${tableSessionId}` },
         ...(result ? [{ type: 'Table' as const, id: result.tableSession.tableId }] : []),
+        ...(result?.placedOrder
+          ? [{ type: 'CustomerOrders' as const, id: result.placedOrder.id }]
+          : []),
       ],
     }),
     createTableSession: builder.mutation<CreateTableSessionSuccessResponse, CreateTableSessionArgs>(
@@ -73,6 +114,72 @@ export const tableApi = baseApi.injectEndpoints({
         { type: 'Table', id: tableId },
         { type: 'Table', id: `session:${tableSessionId}` },
         ...(result ? [{ type: 'Table' as const, id: `session:${result.tableSession.id}` }] : []),
+      ],
+    }),
+    leaveTableSession: builder.mutation<LeaveTableSessionSuccessResponse, LeaveTableSessionArgs>({
+      query: ({ tableSessionId }) => ({
+        method: 'POST',
+        url: `/v1/customer/table-sessions/${tableSessionId}/leave`,
+      }),
+      invalidatesTags: (result, _error, { tableId, tableSessionId }) => [
+        { type: 'Table', id: `session:${tableSessionId}` },
+        ...(tableId ? [{ type: 'Table' as const, id: tableId }] : []),
+        ...(result ? [{ type: 'Table' as const, id: `session:${result.tableSessionId}` }] : []),
+      ],
+    }),
+    getSharedCart: builder.query<CustomerSharedCartResponse, GetSharedCartArgs>({
+      query: ({ tableSessionId }) =>
+        `/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+      providesTags: (_result, _error, { tableId, tableSessionId }) =>
+        tableSessionTags(tableSessionId, tableId),
+    }),
+    addSharedCartLine: builder.mutation<CustomerSharedCartMutationResponse, AddSharedCartLineArgs>({
+      query: ({ tableId: _tableId, tableSessionId, ...body }) => ({
+        body,
+        method: 'POST',
+        url: `/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+      }),
+      invalidatesTags: (_result, _error, { tableId, tableSessionId }) =>
+        tableSessionTags(tableSessionId, tableId),
+    }),
+    updateSharedCartLine: builder.mutation<
+      CustomerSharedCartMutationResponse,
+      UpdateSharedCartLineArgs
+    >({
+      query: ({ lineId, tableId: _tableId, tableSessionId, ...body }) => ({
+        body,
+        method: 'PATCH',
+        url: `/v1/customer/table-sessions/${tableSessionId}/shared-cart/lines/${lineId}`,
+      }),
+      invalidatesTags: (_result, _error, { tableId, tableSessionId }) =>
+        tableSessionTags(tableSessionId, tableId),
+    }),
+    deleteSharedCartLine: builder.mutation<
+      CustomerSharedCartMutationResponse,
+      DeleteSharedCartLineArgs
+    >({
+      query: ({ lineId, tableSessionId }) => ({
+        method: 'DELETE',
+        url: `/v1/customer/table-sessions/${tableSessionId}/shared-cart/lines/${lineId}`,
+      }),
+      invalidatesTags: (_result, _error, { tableId, tableSessionId }) =>
+        tableSessionTags(tableSessionId, tableId),
+    }),
+    updateTableSessionReadiness: builder.mutation<
+      UpdateCustomerSessionReadinessSuccessResponse,
+      UpdateTableSessionReadinessArgs
+    >({
+      query: ({ ready, tableId: _tableId, tableSessionId }) => ({
+        body: { ready },
+        method: 'POST',
+        url: `/v1/customer/table-sessions/${tableSessionId}/readiness`,
+      }),
+      invalidatesTags: (result, _error, { tableId, tableSessionId }) => [
+        { type: 'Table', id: `session:${tableSessionId}` },
+        ...(tableId ? [{ type: 'Table' as const, id: tableId }] : []),
+        ...(result?.placedOrder
+          ? [{ type: 'CustomerOrders' as const, id: result.placedOrder.id }]
+          : []),
       ],
     }),
     getMenu: builder.query<GetMenuSuccessResponse, GetMenuRequest['params']>({
@@ -105,7 +212,10 @@ export const tableApi = baseApi.injectEndpoints({
 })
 
 export const {
+  useAddSharedCartLineMutation,
   useCreateTableSessionMutation,
+  useDeleteSharedCartLineMutation,
+  useGetSharedCartQuery,
   useGetMenuItemQuery,
   useGetMenuQuery,
   useGetTableSessionQuery,
@@ -113,5 +223,8 @@ export const {
   useLazyGetMenuQuery,
   useLazyGetTableContextQuery,
   useJoinTableSessionMutation,
+  useLeaveTableSessionMutation,
   useSearchMenuQuery,
+  useUpdateSharedCartLineMutation,
+  useUpdateTableSessionReadinessMutation,
 } = tableApi

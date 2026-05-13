@@ -70,4 +70,35 @@ describe('waiter notifications', () => {
 
     window.removeEventListener(WAITER_ORDER_TOAST_EVENT, toastListener)
   })
+
+  it('invalidates waiter list state for session-linked table order changes', () => {
+    const invalidateTags = vi.fn()
+    const state = createWaiterNotificationState()
+
+    handleWaiterNotification(
+      {
+        type: 'order_update',
+        routingKey: 'order.status_changed',
+        restaurantId: 'restaurant-1',
+        eventId: 'evt-waiter-table-order-accepted-1',
+        occurredAt: '2026-05-11T12:20:00Z',
+        data: {
+          orderId: 'order-1',
+          tableNumber: '12',
+          tableSessionId: 'session-1',
+          participationMode: 'SHARED_ORDER',
+          newStatus: 'ACCEPTED',
+        },
+      },
+      invalidateTags,
+      state,
+    )
+
+    expect(invalidateTags).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'WaiterOrders', id: 'LIST' }),
+        expect.objectContaining({ type: 'WaiterStats', id: 'CURRENT' }),
+      ]),
+    )
+  })
 })
