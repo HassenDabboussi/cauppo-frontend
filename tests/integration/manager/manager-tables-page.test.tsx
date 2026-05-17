@@ -200,7 +200,10 @@ describe('manager tables page', () => {
   it('opens edit mode and blocks duplicate table numbers before the save call leaves the page', async () => {
     const user = userEvent.setup()
     const workspace = createWorkspaceMock({
-      tables: [createTable(), createTable({ id: 'table-2', number: 'Booth 2', location: 'Terrace' })],
+      tables: [
+        createTable(),
+        createTable({ id: 'table-2', number: 'Booth 2', location: 'Terrace' }),
+      ],
     })
 
     managerTablesWorkspaceMocks.useManagerTablesWorkspace.mockReturnValue(workspace)
@@ -277,8 +280,6 @@ describe('manager tables page', () => {
     await user.click(screen.getByText(/^regenerate qr$/i))
 
     expect(await screen.findByText(/physical replacement required/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/old printed codes should be treated as obsolete/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/old printed codes should be treated as obsolete/i)).toBeInTheDocument()
   })
 })

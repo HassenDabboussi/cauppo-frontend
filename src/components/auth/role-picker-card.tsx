@@ -1,6 +1,4 @@
-import {
-  Loader2,
-} from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import { getRoleScopeLabel } from '@/components/auth/auth-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'

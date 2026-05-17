@@ -21,9 +21,7 @@ describe('Gate B retirement-preparation consumer contract', () => {
 
   it('red: normal isolated-test browser runtime does not depend on PAT-backed login-client artifacts', () => {
     expect(isolatedTestEnv).not.toMatch(/^IAM_LOGIN_CLIENT=/m)
-    expect(isolatedTestEnv).not.toMatch(
-      /^USER_SERVICE_ZITADEL_LOGIN_CLIENT_PAT_FILE=/m,
-    )
+    expect(isolatedTestEnv).not.toMatch(/^USER_SERVICE_ZITADEL_LOGIN_CLIENT_PAT_FILE=/m)
     expect(composeFile).not.toContain('zitadel-isolated-test-state-guard:')
     expect(composeFile).not.toContain('IAM_LOGIN_CLIENT: ${IAM_LOGIN_CLIENT}')
     expect(composeFile).not.toContain(

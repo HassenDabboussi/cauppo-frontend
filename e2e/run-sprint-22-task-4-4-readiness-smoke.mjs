@@ -46,7 +46,9 @@ function findResetUrl(message) {
   const candidates = [message?.Text, message?.HTML, message?.Snippet]
     .filter((value) => typeof value === 'string' && value.length > 0)
     .join(' ')
-  const match = candidates.match(/https?:\/\/[^\s"<>)]*(?:\/reset-password[^\s"<>)]*|[?&](?:token|code)=[^\s"<>)]*)/i)
+  const match = candidates.match(
+    /https?:\/\/[^\s"<>)]*(?:\/reset-password[^\s"<>)]*|[?&](?:token|code)=[^\s"<>)]*)/i,
+  )
 
   return match ? match[0] : null
 }
@@ -75,9 +77,7 @@ function summarizeMailpitMessages(messages, recipientEmail) {
     id: message?.ID ?? null,
     subject: message?.Subject ?? null,
     created: message?.Created ?? null,
-    to: Array.isArray(message?.To)
-      ? message.To.map((recipient) => recipient?.Address ?? null)
-      : [],
+    to: Array.isArray(message?.To) ? message.To.map((recipient) => recipient?.Address ?? null) : [],
     matchesRecipient:
       Array.isArray(message?.To) &&
       message.To.some((recipient) => recipient?.Address === recipientEmail),
@@ -225,7 +225,10 @@ async function main() {
     pushStep(steps, {
       step: 'reset-validate',
       status: validate.status,
-      ok: validate.status === 200 && validate.json?.valid === true && validate.json?.provider === 'zitadel',
+      ok:
+        validate.status === 200 &&
+        validate.json?.valid === true &&
+        validate.json?.provider === 'zitadel',
       response: validate.json,
     })
 

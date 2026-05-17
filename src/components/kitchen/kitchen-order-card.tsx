@@ -75,20 +75,14 @@ function OrderItemRow({ item }: { item: KitchenOrderItem }) {
           <span className='rounded bg-white/10 px-1.5 py-0.5 text-xs font-bold text-white/80'>
             {item.quantity}x
           </span>
-          <span className='truncate text-sm font-medium text-white/90'>
-            {item.menuItemName}
-          </span>
+          <span className='truncate text-sm font-medium text-white/90'>{item.menuItemName}</span>
         </div>
         {item.selectedExtras.length > 0 && (
           <p className='mt-0.5 truncate text-xs text-white/50'>
             {item.selectedExtras.map((e) => e.name).join(', ')}
           </p>
         )}
-        {item.notes && (
-          <p className='mt-0.5 text-xs italic text-amber-400/80'>
-            "{item.notes}"
-          </p>
-        )}
+        {item.notes && <p className='mt-0.5 text-xs italic text-amber-400/80'>"{item.notes}"</p>}
       </div>
     </div>
   )
@@ -149,7 +143,7 @@ export function KitchenOrderCard({
   const [isEntering] = useState(true)
 
   const hasItems = 'items' in order && order.items.length > 0
-  const itemCount = hasItems ? order.items.length : ('itemCount' in order ? order.itemCount : 0)
+  const itemCount = hasItems ? order.items.length : 'itemCount' in order ? order.itemCount : 0
 
   const isReadyOrder = order.status === 'READY'
   const groupLabel = formatOrderGroupLabel(order)
@@ -174,11 +168,7 @@ export function KitchenOrderCard({
             {order.tableNumber}
           </span>
         </div>
-        {showElapsedTimer && (
-          <span className='text-xs font-mono text-white/40'>
-            {elapsed}
-          </span>
-        )}
+        {showElapsedTimer && <span className='text-xs font-mono text-white/40'>{elapsed}</span>}
       </div>
 
       {order.tableSessionId || groupLabel || participantCountLabel ? (
@@ -214,9 +204,7 @@ export function KitchenOrderCard({
       <ParticipantSections sections={participantSections} />
 
       {helperCopy && (
-        <div className='px-4 pb-2 text-xs font-medium text-emerald-400/80'>
-          {helperCopy}
-        </div>
+        <div className='px-4 pb-2 text-xs font-medium text-emerald-400/80'>{helperCopy}</div>
       )}
 
       {'itemCount' in order && !hasItems && (
@@ -250,7 +238,11 @@ export function KitchenOrderCard({
       )}
 
       {onClick ? (
-        <button className='flex w-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#1E1E1E]' onClick={onClick} type='button'>
+        <button
+          className='flex w-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#1E1E1E]'
+          onClick={onClick}
+          type='button'
+        >
           {cardContent}
         </button>
       ) : (

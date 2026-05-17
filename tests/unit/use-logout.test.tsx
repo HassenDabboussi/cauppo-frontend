@@ -102,7 +102,7 @@ describe('useLogout', () => {
       await result.current.logout()
     })
 
-  expect(mocks.dispatch).toHaveBeenCalledWith(baseApi.util.resetApiState())
+    expect(mocks.dispatch).toHaveBeenCalledWith(baseApi.util.resetApiState())
     expect(mocks.dispatch).toHaveBeenCalledWith(clearCredentials())
     expect(window.localStorage.getItem('cauppo_auth_v1')).toBeNull()
     expect(mocks.beginPkceLogout).not.toHaveBeenCalled()

@@ -16,7 +16,10 @@ import {
 } from '../../contracts/rest/manager-settings.contract'
 import { MANAGER_MENU_ENDPOINTS } from '../../contracts/rest/manager-menu.contract'
 import { MANAGER_TABLE_ENDPOINTS } from '../../contracts/rest/manager-table.contract'
-import type { GetMenuSuccessResponse, GetTableContextSuccessResponse } from '../../contracts/rest/menu.contract'
+import type {
+  GetMenuSuccessResponse,
+  GetTableContextSuccessResponse,
+} from '../../contracts/rest/menu.contract'
 import {
   assertNoOwnerRuntimeFailures,
   attachOwnerRuntimeCollectors,
@@ -114,8 +117,12 @@ async function restoreAcceptedManagerRolePickerState(
     try {
       await managerPage.goto('/role-picker')
       await expect(managerPage).toHaveURL(/\/role-picker$/)
-      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({ timeout: 20_000 })
-      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({ timeout: 20_000 })
+      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({
+        timeout: 20_000,
+      })
 
       const managerSession = await readStoredAuthSession(managerPage)
 
@@ -126,7 +133,9 @@ async function restoreAcceptedManagerRolePickerState(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -147,9 +156,7 @@ async function restoreAcceptedManagerRolePickerState(
   )
 }
 
-async function createApiContext(
-  page: Page,
-): Promise<APIRequestContext> {
+async function createApiContext(page: Page): Promise<APIRequestContext> {
   const session = await readStoredAuthSession(page)
 
   if (!session.activeRole) {
@@ -191,12 +198,15 @@ function getExpectedOrderStatus(serviceMode: ManagerServiceMode) {
 }
 
 async function ensureOrderableMenuItem(managerApiContext: APIRequestContext) {
-  const createdCategoryResponse = await managerApiContext.post(`/api${MANAGER_MENU_ENDPOINTS.categories}`, {
-    data: {
-      name: `Sprint 23 settings menu proof ${Date.now()}`,
-      sortOrder: 1,
+  const createdCategoryResponse = await managerApiContext.post(
+    `/api${MANAGER_MENU_ENDPOINTS.categories}`,
+    {
+      data: {
+        name: `Sprint 23 settings menu proof ${Date.now()}`,
+        sortOrder: 1,
+      },
     },
-  })
+  )
   expect([200, 201]).toContain(createdCategoryResponse.status())
   const createdCategoryBody = (await createdCategoryResponse.json()) as Record<string, unknown>
   const categoryId = expectNonEmptyString(createdCategoryBody.id, 'Created proof menu category id')
@@ -239,7 +249,9 @@ async function createOrderProbe(
 
   await customerPage.goto(`/table/${tableId}`)
   await expect.poll(() => new URL(customerPage.url()).pathname).toBe(`/table/${tableId}`)
-  await expect(customerPage.getByRole('button', { name: /Start Shared Session/i })).toBeVisible({ timeout: 20_000 })
+  await expect(customerPage.getByRole('button', { name: /Start Shared Session/i })).toBeVisible({
+    timeout: 20_000,
+  })
 
   const createSessionResponse = await customerApiContext.post('/api/v1/customer/table-sessions', {
     data: {
@@ -268,20 +280,27 @@ async function createOrderProbe(
   if (!firstAvailableItem) {
     await ensureOrderableMenuItem(managerApiContext)
     await expect
-      .poll(async () => {
-        const refreshedMenuResponse = await customerApiContext.get(`/api/v1/menus/${tableContextBody.menuId}`)
-        if (refreshedMenuResponse.status() !== 200) {
-          return false
-        }
+      .poll(
+        async () => {
+          const refreshedMenuResponse = await customerApiContext.get(
+            `/api/v1/menus/${tableContextBody.menuId}`,
+          )
+          if (refreshedMenuResponse.status() !== 200) {
+            return false
+          }
 
-        const refreshedMenuBody = (await refreshedMenuResponse.json()) as GetMenuSuccessResponse
-        return refreshedMenuBody.categories
-          .flatMap((category) => category.items)
-          .some((item) => item.isAvailable)
-      }, { timeout: 20_000 })
+          const refreshedMenuBody = (await refreshedMenuResponse.json()) as GetMenuSuccessResponse
+          return refreshedMenuBody.categories
+            .flatMap((category) => category.items)
+            .some((item) => item.isAvailable)
+        },
+        { timeout: 20_000 },
+      )
       .toBe(true)
 
-    const refreshedMenuResponse = await customerApiContext.get(`/api/v1/menus/${tableContextBody.menuId}`)
+    const refreshedMenuResponse = await customerApiContext.get(
+      `/api/v1/menus/${tableContextBody.menuId}`,
+    )
     expect(refreshedMenuResponse.status()).toBe(200)
     menuBody = (await refreshedMenuResponse.json()) as GetMenuSuccessResponse
     firstAvailableItem = menuBody.categories
@@ -365,7 +384,10 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
 
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     managerApiContext = await createApiContext(managerPage)
@@ -385,7 +407,9 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
 
     await managerPage.goto('/manager/settings')
     await expect.poll(() => new URL(managerPage.url()).pathname).toBe('/manager/settings')
-    await expect(managerPage.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(managerPage.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
 
     const [restaurantReadResponse, serviceModeReadResponse] = await Promise.all([
       restaurantReadResponsePromise,
@@ -394,13 +418,18 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
     expectReadOk(restaurantReadResponse, 'Manager settings restaurant read')
     expectReadOk(serviceModeReadResponse, 'Manager settings service-mode read')
 
-    const restaurantBeforeResponse = await managerApiContext.get(`/api${MANAGER_RESTAURANT_ENDPOINTS.restaurant}`)
-    const serviceModeBeforeResponse = await managerApiContext.get(`/api${MANAGER_RESTAURANT_ENDPOINTS.serviceMode}`)
+    const restaurantBeforeResponse = await managerApiContext.get(
+      `/api${MANAGER_RESTAURANT_ENDPOINTS.restaurant}`,
+    )
+    const serviceModeBeforeResponse = await managerApiContext.get(
+      `/api${MANAGER_RESTAURANT_ENDPOINTS.serviceMode}`,
+    )
     expect(restaurantBeforeResponse.status()).toBe(200)
     expect(serviceModeBeforeResponse.status()).toBe(200)
 
     let restaurantBefore = (await restaurantBeforeResponse.json()) as ManagerRestaurantRecord
-    const serviceModeBefore = (await serviceModeBeforeResponse.json()) as ManagerRestaurantServiceModeState
+    const serviceModeBefore =
+      (await serviceModeBeforeResponse.json()) as ManagerRestaurantServiceModeState
     originalServiceMode = serviceModeBefore.serviceMode
 
     const baselineOpeningHours = {
@@ -423,11 +452,13 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
         `/api${MANAGER_RESTAURANT_ENDPOINTS.restaurant}`,
         {
           data: {
-            address: restaurantBefore.address?.trim() || `Sprint 23 proof address ${Date.now()}, Tunis`,
+            address:
+              restaurantBefore.address?.trim() || `Sprint 23 proof address ${Date.now()}, Tunis`,
             description: restaurantBefore.description ?? '',
-            name: restaurantBefore.name.trim().length >= 2
-              ? restaurantBefore.name
-              : `Sprint 23 proof restaurant ${Date.now()}`,
+            name:
+              restaurantBefore.name.trim().length >= 2
+                ? restaurantBefore.name
+                : `Sprint 23 proof restaurant ${Date.now()}`,
             openingHours: baselineOpeningHours,
             phone: restaurantBefore.phone?.trim() || '+21671000000',
           },
@@ -441,7 +472,8 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
         `/api${MANAGER_RESTAURANT_ENDPOINTS.restaurant}`,
       )
       expect(normalizedRestaurantReadbackResponse.status()).toBe(200)
-      restaurantBefore = (await normalizedRestaurantReadbackResponse.json()) as ManagerRestaurantRecord
+      restaurantBefore =
+        (await normalizedRestaurantReadbackResponse.json()) as ManagerRestaurantRecord
 
       expect(restaurantBefore.name.trim().length).toBeGreaterThanOrEqual(2)
       expect(restaurantBefore.phone?.trim().length ?? 0).toBeGreaterThan(0)
@@ -456,8 +488,12 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
 
       await managerPage.reload()
       const restaurantReloadResponse = await restaurantReloadResponsePromise
-      expectReadOk(restaurantReloadResponse, 'Manager settings restaurant reload after normalization')
-      const restaurantReloadBody = (await restaurantReloadResponse.json()) as ManagerRestaurantRecord
+      expectReadOk(
+        restaurantReloadResponse,
+        'Manager settings restaurant reload after normalization',
+      )
+      const restaurantReloadBody =
+        (await restaurantReloadResponse.json()) as ManagerRestaurantRecord
 
       expect(restaurantReloadBody.name.trim().length).toBeGreaterThanOrEqual(2)
       expect(restaurantReloadBody.phone?.trim().length ?? 0).toBeGreaterThan(0)
@@ -475,7 +511,10 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
 
     await selectRole(customerPage, /CUSTOMER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CUSTOMER')
 
     customerApiContext = await createApiContext(customerPage)
@@ -543,13 +582,31 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
     try {
       identitySaveResponse = await identitySaveResponsePromise
     } catch (error) {
-      const alertMessages = await managerPage.getByRole('alert').allInnerTexts().catch(() => [])
-      const fieldErrors = await managerPage.locator('p.text-red-600').allInnerTexts().catch(() => [])
+      const alertMessages = await managerPage
+        .getByRole('alert')
+        .allInnerTexts()
+        .catch(() => [])
+      const fieldErrors = await managerPage
+        .locator('p.text-red-600')
+        .allInnerTexts()
+        .catch(() => [])
       const inputSnapshot = await Promise.all([
-        managerPage.locator('#manager-settings-name').inputValue().catch(() => ''),
-        managerPage.locator('#manager-settings-phone').inputValue().catch(() => ''),
-        managerPage.locator('#manager-settings-address').inputValue().catch(() => ''),
-        managerPage.locator('#manager-settings-opening-hours').inputValue().catch(() => ''),
+        managerPage
+          .locator('#manager-settings-name')
+          .inputValue()
+          .catch(() => ''),
+        managerPage
+          .locator('#manager-settings-phone')
+          .inputValue()
+          .catch(() => ''),
+        managerPage
+          .locator('#manager-settings-address')
+          .inputValue()
+          .catch(() => ''),
+        managerPage
+          .locator('#manager-settings-opening-hours')
+          .inputValue()
+          .catch(() => ''),
       ])
 
       throw new Error(
@@ -565,12 +622,17 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
 
     expectReadOk(identitySaveResponse, 'Manager settings identity write')
     await expect(
-      managerPage.getByText(/restaurant identity details were saved to the live manager settings contract/i),
+      managerPage.getByText(
+        /restaurant identity details were saved to the live manager settings contract/i,
+      ),
     ).toBeVisible({ timeout: 20_000 })
 
-    const restaurantAfterIdentityResponse = await managerApiContext.get(`/api${MANAGER_RESTAURANT_ENDPOINTS.restaurant}`)
+    const restaurantAfterIdentityResponse = await managerApiContext.get(
+      `/api${MANAGER_RESTAURANT_ENDPOINTS.restaurant}`,
+    )
     expect(restaurantAfterIdentityResponse.status()).toBe(200)
-    const restaurantAfterIdentity = (await restaurantAfterIdentityResponse.json()) as ManagerRestaurantRecord
+    const restaurantAfterIdentity =
+      (await restaurantAfterIdentityResponse.json()) as ManagerRestaurantRecord
     expect(restaurantAfterIdentity.name).toBe(updatedName)
     expect(restaurantAfterIdentity.description).toBe(updatedDescription)
     expect(restaurantAfterIdentity.address).toBe(updatedAddress)
@@ -579,7 +641,8 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
 
     const targetServiceMode: ManagerServiceMode =
       serviceModeBefore.serviceMode === 'WAITER' ? 'SELF_SERVICE' : 'WAITER'
-    const targetServiceModeLabel = targetServiceMode === 'WAITER' ? 'Waiter service' : 'Self-service'
+    const targetServiceModeLabel =
+      targetServiceMode === 'WAITER' ? 'Waiter service' : 'Self-service'
     const targetOperationalText =
       targetServiceMode === 'WAITER'
         ? /new orders stay in the waiter queue first/i
@@ -601,20 +664,29 @@ test('Sprint 23 Task 15.11 red phase: accepted manager can change restaurant set
 
     const serviceModeSaveResponse = await serviceModeSaveResponsePromise
     expectReadOk(serviceModeSaveResponse, 'Manager service-mode write')
-    const serviceModeWriteBody = (await serviceModeSaveResponse.json()) as ManagerRestaurantServiceModeState
+    const serviceModeWriteBody =
+      (await serviceModeSaveResponse.json()) as ManagerRestaurantServiceModeState
     expect(serviceModeWriteBody.serviceMode).toBe(targetServiceMode)
     expect(serviceModeWriteBody.previousMode).toBe(serviceModeBefore.serviceMode)
     await expect(managerPage.getByText(/service mode saved/i)).toBeVisible({ timeout: 20_000 })
     await expect(
-      managerPage.getByText(/the new service mode now applies to future orders while in-flight work stays on its current path/i),
+      managerPage.getByText(
+        /the new service mode now applies to future orders while in-flight work stays on its current path/i,
+      ),
     ).toBeVisible({ timeout: 20_000 })
 
-    const serviceModeAfterResponse = await managerApiContext.get(`/api${MANAGER_RESTAURANT_ENDPOINTS.serviceMode}`)
+    const serviceModeAfterResponse = await managerApiContext.get(
+      `/api${MANAGER_RESTAURANT_ENDPOINTS.serviceMode}`,
+    )
     expect(serviceModeAfterResponse.status()).toBe(200)
-    const serviceModeAfter = (await serviceModeAfterResponse.json()) as ManagerRestaurantServiceModeState
+    const serviceModeAfter =
+      (await serviceModeAfterResponse.json()) as ManagerRestaurantServiceModeState
     expect(serviceModeAfter.serviceMode).toBe(targetServiceMode)
 
-    const secondProbeTable = await ensureProofTable(managerApiContext, 'Sprint 23 service mode proof')
+    const secondProbeTable = await ensureProofTable(
+      managerApiContext,
+      'Sprint 23 service mode proof',
+    )
     const afterOrder = await createOrderProbe(
       managerApiContext,
       customerPage,

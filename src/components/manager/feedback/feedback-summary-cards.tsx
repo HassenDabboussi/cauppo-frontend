@@ -34,8 +34,12 @@ export function FeedbackSummaryCards({ summary }: FeedbackSummaryCardsProps) {
             </div>
             <div>
               <p className='text-sm text-neutral-500'>Average rating</p>
-              <p className='text-2xl font-semibold text-neutral-dark'>{summary.averageRating.toFixed(1)}</p>
-              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>{summary.periodLabel}</p>
+              <p className='text-2xl font-semibold text-neutral-dark'>
+                {summary.averageRating.toFixed(1)}
+              </p>
+              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>
+                {summary.periodLabel}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -48,7 +52,9 @@ export function FeedbackSummaryCards({ summary }: FeedbackSummaryCardsProps) {
             <div>
               <p className='text-sm text-neutral-500'>Needs triage</p>
               <p className='text-2xl font-semibold text-neutral-dark'>{summary.submittedCount}</p>
-              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>New submissions</p>
+              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>
+                New submissions
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -61,7 +67,9 @@ export function FeedbackSummaryCards({ summary }: FeedbackSummaryCardsProps) {
             <div>
               <p className='text-sm text-neutral-500'>Reviewed</p>
               <p className='text-2xl font-semibold text-neutral-dark'>{summary.readCount}</p>
-              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>Ready to archive</p>
+              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>
+                Ready to archive
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -74,7 +82,9 @@ export function FeedbackSummaryCards({ summary }: FeedbackSummaryCardsProps) {
             <div>
               <p className='text-sm text-neutral-500'>Archived</p>
               <p className='text-2xl font-semibold text-neutral-dark'>{summary.archivedCount}</p>
-              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>Retained for follow-up</p>
+              <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>
+                Retained for follow-up
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -89,7 +99,8 @@ export function FeedbackSummaryCards({ summary }: FeedbackSummaryCardsProps) {
                 <h2 className='text-lg font-semibold text-neutral-dark'>Rating distribution</h2>
               </div>
               <p className='text-sm text-neutral-500'>
-                Keep the queue grounded in sentiment while triage stays centered on status transitions.
+                Keep the queue grounded in sentiment while triage stays centered on status
+                transitions.
               </p>
             </div>
 
@@ -100,7 +111,10 @@ export function FeedbackSummaryCards({ summary }: FeedbackSummaryCardsProps) {
 
           <div className='space-y-3'>
             {summary.distribution.map((entry) => (
-              <div className='grid grid-cols-[3rem_minmax(0,1fr)_4rem] items-center gap-3' key={entry.rating}>
+              <div
+                className='grid grid-cols-[3rem_minmax(0,1fr)_4rem] items-center gap-3'
+                key={entry.rating}
+              >
                 <div className='flex items-center gap-1 text-sm font-medium text-neutral-dark'>
                   <span>{entry.rating}</span>
                   <Star className='h-3.5 w-3.5 fill-primary/80 text-primary' aria-hidden='true' />

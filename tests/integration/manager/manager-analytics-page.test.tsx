@@ -161,7 +161,9 @@ function createQueryResult<T>(overrides: Partial<QueryResult<T>> = {}): QueryRes
 }
 
 function mockStatsByArgs(
-  resolver: (args: typeof skipToken | Record<string, string>) => typeof weekStatsFixture | undefined,
+  resolver: (
+    args: typeof skipToken | Record<string, string>,
+  ) => typeof weekStatsFixture | undefined,
 ) {
   analyticsApiMocks.useGetManagerStatsQuery.mockImplementation(
     (args: typeof skipToken | Record<string, string>) =>

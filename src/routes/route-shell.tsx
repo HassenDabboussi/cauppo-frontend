@@ -1,12 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
-import {
-  Navigate,
-  Outlet,
-  useLocation,
-  useNavigate,
-  type NavigateFunction,
-} from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
 
 import { useAuthSession } from '@/app/providers/auth-session-provider'
 import {
@@ -89,13 +83,8 @@ function useRouteGuard(requiredRole: AuthRole) {
 
 function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
   const location = useLocation()
-  const {
-    forbiddenDescription,
-    isAllowed,
-    isAuthenticated,
-    isInitialized,
-    isRoleReady,
-  } = useRouteGuard(requiredRole)
+  const { forbiddenDescription, isAllowed, isAuthenticated, isInitialized, isRoleReady } =
+    useRouteGuard(requiredRole)
   const { postAuthResolution } = useAuthSession()
   const returnToPath = `${location.pathname}${location.search}${location.hash}`
 
@@ -180,7 +169,9 @@ export function AuthRouteShell() {
   }
 
   if (postAuthResolution.state === 'role-picker') {
-    return <Navigate replace state={returnToPath ? { returnToPath } : undefined} to='/role-picker' />
+    return (
+      <Navigate replace state={returnToPath ? { returnToPath } : undefined} to='/role-picker' />
+    )
   }
 
   return <AuthRouteResolutionGate returnToPath={returnToPath} />
@@ -189,12 +180,7 @@ export function AuthRouteShell() {
 function AuthRouteResolutionGate({ returnToPath }: RouteIntentState) {
   const navigate = useNavigate()
   const { logout, isLoggingOut } = useLogout()
-  const {
-    clearRecoveryNotice,
-    isAuthenticated,
-    isRoleReady,
-    postAuthResolution,
-  } = useAuthSession()
+  const { clearRecoveryNotice, isAuthenticated, isRoleReady, postAuthResolution } = useAuthSession()
 
   if (postAuthResolution.state === 'direct-land' && isRoleReady && postAuthResolution.destination) {
     return (

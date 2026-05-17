@@ -29,12 +29,26 @@ export const resolveSprint29CustomerCredentials = (
 ): Sprint28CustomerCredentials => {
   const envByRole = {
     primary: {
-      email: process.env.CAUPPO_SPRINT29_CUSTOMER_EMAIL ?? process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ?? process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT29_CUSTOMER_PASSWORD ?? process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ?? process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT29_CUSTOMER_EMAIL ??
+        process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ??
+        process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT29_CUSTOMER_PASSWORD ??
+        process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ??
+        process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ??
+        '',
     },
     secondary: {
-      email: process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL ?? process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD ?? process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL ??
+        process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD ??
+        process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ??
+        '',
     },
     third: {
       email: process.env.CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL ?? '',
@@ -44,8 +58,14 @@ export const resolveSprint29CustomerCredentials = (
 
   const credentials = envByRole[role]
 
-  expect(credentials.email, `Sprint 29 ${role} customer email must come from Phase A readiness.`).toBeTruthy()
-  expect(credentials.password, `Sprint 29 ${role} customer password must come from Phase A readiness.`).toBeTruthy()
+  expect(
+    credentials.email,
+    `Sprint 29 ${role} customer email must come from Phase A readiness.`,
+  ).toBeTruthy()
+  expect(
+    credentials.password,
+    `Sprint 29 ${role} customer password must come from Phase A readiness.`,
+  ).toBeTruthy()
 
   return credentials
 }
@@ -63,9 +83,7 @@ export const createSprint29CustomerSession = async (
   const page = await context.newPage()
 
   await completeAppOwnedLogin(page, credentials)
-  await expect
-    .poll(async () => new URL(page.url()).pathname, { timeout: 60_000 })
-    .toBe('/scanner')
+  await expect.poll(async () => new URL(page.url()).pathname, { timeout: 60_000 }).toBe('/scanner')
 
   const session = await readStoredAuthSession(page)
 
@@ -101,10 +119,7 @@ export const disposeSprint29CustomerSession = async (session: {
   await session.context.close().catch(() => {})
 }
 
-export const createSprint29TableFixture = async (
-  browser: Browser,
-  label: string,
-) => {
+export const createSprint29TableFixture = async (browser: Browser, label: string) => {
   const manager = await createSprint28ManagerSession(browser)
 
   await ensureServiceMode(manager.apiContext, 'WAITER')

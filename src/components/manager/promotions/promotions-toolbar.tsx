@@ -58,7 +58,8 @@ export function PromotionsToolbar({
               Promotions control lane
             </div>
             <p className='max-w-3xl text-sm leading-relaxed text-neutral-500'>
-              Search existing campaigns, narrow by delivery type, and manage live promotion reads and write actions.
+              Search existing campaigns, narrow by delivery type, and manage live promotion reads
+              and write actions.
             </p>
           </div>
 
@@ -68,7 +69,10 @@ export function PromotionsToolbar({
           </Button>
         </div>
 
-        <Tabs onValueChange={(value) => onStatusTabChange(value as PromotionWorkspaceStatusTab)} value={statusTab}>
+        <Tabs
+          onValueChange={(value) => onStatusTabChange(value as PromotionWorkspaceStatusTab)}
+          value={statusTab}
+        >
           <TabsList className='flex h-auto w-full flex-wrap justify-start gap-2 rounded-2xl border border-neutral-200 bg-background p-2'>
             {statusTabs.map((tab) => (
               <TabsTrigger

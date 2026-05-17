@@ -65,16 +65,12 @@ export function OverviewKpiGrid({ overview, isLoading, state }: OverviewKpiGridP
       {cards.map((card) => {
         const Icon = card.icon
         const stateValue =
-          state === 'forbidden'
-            ? 'Restricted'
-            : state === 'empty'
-              ? 'No data yet'
-              : card.value
+          state === 'forbidden' ? 'Restricted' : state === 'empty' ? 'No data yet' : card.value
         const stateDescription =
           state === 'forbidden'
             ? 'Active role access is missing for this restaurant overview.'
             : state === 'empty'
-              ? 'Waiting for today\'s first service events.'
+              ? "Waiting for today's first service events."
               : state === 'stale'
                 ? 'Delayed snapshot from fallback storage.'
                 : state === 'partial-failure'
@@ -98,7 +94,9 @@ export function OverviewKpiGrid({ overview, isLoading, state }: OverviewKpiGridP
                   {isLoading ? (
                     <Skeleton className='h-9 w-28 bg-neutral-200' />
                   ) : (
-                    <p className='text-3xl font-bold tracking-tight text-neutral-dark'>{stateValue}</p>
+                    <p className='text-3xl font-bold tracking-tight text-neutral-dark'>
+                      {stateValue}
+                    </p>
                   )}
                   {isLoading ? (
                     <Skeleton className='h-4 w-24 bg-neutral-200' />

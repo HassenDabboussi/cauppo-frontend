@@ -44,9 +44,7 @@ const kitchenQueueOrderFixture = {
       notes: 'Extra cheese',
       itemPrice: 12.0,
       extrasPrice: 2.0,
-      selectedExtras: [
-        { id: 'extra-001', name: 'Olives', price: 1.0 },
-      ],
+      selectedExtras: [{ id: 'extra-001', name: 'Olives', price: 1.0 }],
     },
   ],
 } satisfies KitchenQueueOrder

@@ -103,10 +103,7 @@ export const handleKitchenNotification = (
 
   switch (event.type) {
     case 'order.queued':
-      tags.push(
-        { type: 'KitchenOrders', id: 'QUEUE' },
-        { type: 'KitchenStats', id: 'CURRENT' },
-      )
+      tags.push({ type: 'KitchenOrders', id: 'QUEUE' }, { type: 'KitchenStats', id: 'CURRENT' })
       break
     case 'order.preparing':
       tags.push(

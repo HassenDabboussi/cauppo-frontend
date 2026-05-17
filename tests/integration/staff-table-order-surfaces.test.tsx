@@ -55,7 +55,16 @@ const tableWaiterOrder = {
       displayName: 'Mina',
       role: 'ORGANIZER' as const,
       subtotal: 20,
-      lines: [{ id: 'line-mina-1', menuItemId: 'menu-pizza', menuItemName: 'Pizza', quantity: 1, notes: null, lineTotal: 20 }],
+      lines: [
+        {
+          id: 'line-mina-1',
+          menuItemId: 'menu-pizza',
+          menuItemName: 'Pizza',
+          quantity: 1,
+          notes: null,
+          lineTotal: 20,
+        },
+      ],
     },
     {
       participantId: 'participant-rafi',
@@ -63,7 +72,16 @@ const tableWaiterOrder = {
       displayName: 'Rafi',
       role: 'PARTICIPANT' as const,
       subtotal: 12,
-      lines: [{ id: 'line-rafi-1', menuItemId: 'menu-pasta', menuItemName: 'Pasta', quantity: 1, notes: null, lineTotal: 12 }],
+      lines: [
+        {
+          id: 'line-rafi-1',
+          menuItemId: 'menu-pasta',
+          menuItemName: 'Pasta',
+          quantity: 1,
+          notes: null,
+          lineTotal: 12,
+        },
+      ],
     },
   ],
 }
@@ -92,7 +110,9 @@ const cashierTableOrder: CashierQueueOrder = {
       displayName: 'Mina',
       role: 'ORGANIZER',
       subtotal: 20,
-      lines: [{ id: 'line-mina-1', menuItemId: 'menu-pizza', name: 'Pizza', quantity: 1, lineTotal: 20 }],
+      lines: [
+        { id: 'line-mina-1', menuItemId: 'menu-pizza', name: 'Pizza', quantity: 1, lineTotal: 20 },
+      ],
     },
     {
       participantId: 'participant-rafi',
@@ -100,7 +120,9 @@ const cashierTableOrder: CashierQueueOrder = {
       displayName: 'Rafi',
       role: 'PARTICIPANT',
       subtotal: 12,
-      lines: [{ id: 'line-rafi-1', menuItemId: 'menu-pasta', name: 'Pasta', quantity: 1, lineTotal: 12 }],
+      lines: [
+        { id: 'line-rafi-1', menuItemId: 'menu-pasta', name: 'Pasta', quantity: 1, lineTotal: 12 },
+      ],
     },
   ],
 }
@@ -116,7 +138,13 @@ describe('staff table-order surfaces', () => {
       { isLoading: false },
     ])
     waiterApiMocks.useGetWaiterStatsQuery.mockReturnValue({
-      data: { serviceMode: 'WAITER', activeOrders: 2, completedToday: 0, occupiedTables: 1, todayRevenue: 0 },
+      data: {
+        serviceMode: 'WAITER',
+        activeOrders: 2,
+        completedToday: 0,
+        occupiedTables: 1,
+        todayRevenue: 0,
+      },
       isError: false,
       isLoading: false,
     })
@@ -175,7 +203,15 @@ describe('staff table-order surfaces', () => {
                 displayName: 'Mina',
                 role: 'ORGANIZER',
                 subtotal: 20,
-                lines: [{ id: 'line-mina-1', menuItemId: 'menu-pizza', menuItemName: 'Pizza', quantity: 1, notes: null }],
+                lines: [
+                  {
+                    id: 'line-mina-1',
+                    menuItemId: 'menu-pizza',
+                    menuItemName: 'Pizza',
+                    quantity: 1,
+                    notes: null,
+                  },
+                ],
               },
             ],
             items: [

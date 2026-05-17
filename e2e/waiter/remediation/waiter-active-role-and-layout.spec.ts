@@ -156,7 +156,9 @@ async function createCustomerApiContext(page: Page): Promise<APIRequestContext> 
   const session = await readStoredAuthSession(page)
 
   if (!session.activeRole) {
-    throw new Error('Active-role session was not established before authenticated customer-path setup.')
+    throw new Error(
+      'Active-role session was not established before authenticated customer-path setup.',
+    )
   }
 
   return playwrightRequest.newContext({
@@ -230,10 +232,7 @@ async function ensureOrderableMenuItem(
   )
   expect([200, 201]).toContain(createdCategoryResponse.status())
   const createdCategoryBody = (await createdCategoryResponse.json()) as Record<string, unknown>
-  const categoryId = expectNonEmptyString(
-    createdCategoryBody.id,
-    'Created proof menu category id',
-  )
+  const categoryId = expectNonEmptyString(createdCategoryBody.id, 'Created proof menu category id')
 
   const itemName = `Sprint 24 active-role item ${proofSuffix}`
   const createdItemResponse = await managerApiContext.post(`/api${MANAGER_MENU_ENDPOINTS.items}`, {
@@ -275,14 +274,9 @@ async function createWaiterTableSession(customerApiContext: APIRequestContext, t
 
   expect([200, 201]).toContain(createSessionResponse.status())
 
-  const createSessionBody = JSON.parse(
-    createSessionRawBody,
-  ) as CreateTableSessionProbeResponse
+  const createSessionBody = JSON.parse(createSessionRawBody) as CreateTableSessionProbeResponse
 
-  return expectNonEmptyString(
-    createSessionBody.tableSession?.id,
-    'Created proof table session id',
-  )
+  return expectNonEmptyString(createSessionBody.tableSession?.id, 'Created proof table session id')
 }
 
 async function addItemToCart(page: Page, itemName: string) {
@@ -333,7 +327,10 @@ test('waiter assisted ordering carries the active role and waiter routes stay av
   try {
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     const managerApiContext = await createActiveRoleApiContext(managerPage)
@@ -351,7 +348,10 @@ test('waiter assisted ordering carries the active role and waiter routes stay av
 
     await selectRole(customerPage, /CUSTOMER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CUSTOMER')
 
     const customerApiContext = await createCustomerApiContext(customerPage)
@@ -368,7 +368,10 @@ test('waiter assisted ordering carries the active role and waiter routes stay av
 
       await selectWaiterRole(waiterPage)
       await expect
-        .poll(async () => (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null)
+        .poll(
+          async () =>
+            (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null,
+        )
         .toBe('WAITER')
 
       const waiterSession = await readStoredAuthSession(waiterPage)
@@ -464,9 +467,9 @@ test('waiter assisted ordering carries the active role and waiter routes stay av
         await expect(
           loadingPage.getByText(`Table ${proofTable.number}`, { exact: true }),
         ).toBeVisible({ timeout: 20_000 })
-        await expect(
-          loadingPage.getByText('Checking mode', { exact: true }).first(),
-        ).toBeVisible({ timeout: 20_000 })
+        await expect(loadingPage.getByText('Checking mode', { exact: true }).first()).toBeVisible({
+          timeout: 20_000,
+        })
 
         releaseStatsRequest?.()
       } finally {

@@ -29,10 +29,7 @@ export function KitchenDisplayPage() {
         <KitchenReadyPanel onSelectOrder={setSelectedOrder} />
         <KitchenCompletionPanel onSelectOrder={setSelectedOrder} />
       </div>
-      <KitchenOrderDetailModal
-        order={selectedOrder}
-        onClose={() => setSelectedOrder(null)}
-      />
+      <KitchenOrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
     </>
   )
 }

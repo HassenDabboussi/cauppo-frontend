@@ -128,8 +128,7 @@ export const tableApi = baseApi.injectEndpoints({
       ],
     }),
     getSharedCart: builder.query<CustomerSharedCartResponse, GetSharedCartArgs>({
-      query: ({ tableSessionId }) =>
-        `/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+      query: ({ tableSessionId }) => `/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
       providesTags: (_result, _error, { tableId, tableSessionId }) =>
         tableSessionTags(tableSessionId, tableId),
     }),

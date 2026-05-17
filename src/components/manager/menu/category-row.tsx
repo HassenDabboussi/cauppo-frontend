@@ -23,7 +23,13 @@ function getPublishBadgeClass(state: MenuWorkspaceCategorySummary['publishState'
   }
 }
 
-export function CategoryRow({ category, isSelected, onDelete, onEdit, onSelect }: CategoryRowProps) {
+export function CategoryRow({
+  category,
+  isSelected,
+  onDelete,
+  onEdit,
+  onSelect,
+}: CategoryRowProps) {
   const isDeleteBlocked = category.itemCount > 0
 
   return (
@@ -44,7 +50,10 @@ export function CategoryRow({ category, isSelected, onDelete, onEdit, onSelect }
           <div className='flex flex-wrap items-center gap-2'>
             <p className='truncate text-sm font-semibold text-neutral-dark'>{category.name}</p>
             {!category.isActive ? (
-              <Badge className='border-neutral-300 bg-neutral-100 text-neutral-600' variant='outline'>
+              <Badge
+                className='border-neutral-300 bg-neutral-100 text-neutral-600'
+                variant='outline'
+              >
                 Hidden
               </Badge>
             ) : null}
@@ -60,7 +69,12 @@ export function CategoryRow({ category, isSelected, onDelete, onEdit, onSelect }
         </button>
 
         <div className='flex shrink-0 items-center gap-2'>
-          <Button aria-label={`Edit ${category.name}`} onClick={() => onEdit(category.id)} type='button' variant='outline'>
+          <Button
+            aria-label={`Edit ${category.name}`}
+            onClick={() => onEdit(category.id)}
+            type='button'
+            variant='outline'
+          >
             Edit
           </Button>
           <Button

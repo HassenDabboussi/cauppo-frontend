@@ -40,7 +40,10 @@ function getOrderGroupLabel(order: CustomerOrderSummary) {
 }
 
 export function CustomerProfileActiveOrdersPage() {
-  const { data, isLoading, isError, error } = useGetCustomerOrdersQuery({ tab: 'active', limit: 20 })
+  const { data, isLoading, isError, error } = useGetCustomerOrdersQuery({
+    tab: 'active',
+    limit: 20,
+  })
   const { activeWorkspace, exitDialog, requestScanToOrder } = useCustomerSessionExit()
 
   if (isLoading) {
@@ -70,7 +73,9 @@ export function CustomerProfileActiveOrdersPage() {
             <div className='space-y-1'>
               <h2 className='text-lg font-semibold text-neutral-dark'>Live Now</h2>
               <p className='text-sm font-medium text-neutral-700'>No live orders right now.</p>
-              <p className='text-sm text-neutral-500'>Scan a table to start ordering or check back here after placing an order.</p>
+              <p className='text-sm text-neutral-500'>
+                Scan a table to start ordering or check back here after placing an order.
+              </p>
             </div>
             <Button onClick={requestScanToOrder} type='button'>
               Scan to Order
@@ -92,9 +97,13 @@ export function CustomerProfileActiveOrdersPage() {
   return (
     <div className='space-y-4'>
       <div>
-        <p className='text-xs font-semibold uppercase tracking-[0.18em] text-primary'>Customer Hub</p>
+        <p className='text-xs font-semibold uppercase tracking-[0.18em] text-primary'>
+          Customer Hub
+        </p>
         <h2 className='text-2xl font-semibold text-neutral-dark'>Live Now</h2>
-        <p className='text-sm text-neutral-500'>Track active orders by table visit while each order remains its own record.</p>
+        <p className='text-sm text-neutral-500'>
+          Track active orders by table visit while each order remains its own record.
+        </p>
       </div>
       {data.orders.map((order) => (
         <Card className='overflow-hidden border-l-4 border-l-primary shadow-sm' key={order.id}>
@@ -103,7 +112,8 @@ export function CustomerProfileActiveOrdersPage() {
               <div className='flex min-w-0 items-start gap-3'>
                 <div className='flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
                   {(() => {
-                    const Icon = statusIconMap[order.status as keyof typeof statusIconMap] ?? Utensils
+                    const Icon =
+                      statusIconMap[order.status as keyof typeof statusIconMap] ?? Utensils
 
                     return (
                       <Icon
@@ -115,14 +125,21 @@ export function CustomerProfileActiveOrdersPage() {
                 </div>
                 <div className='min-w-0 space-y-2'>
                   <div>
-                    <p className='truncate text-sm font-semibold text-neutral-dark'>{order.restaurantName}</p>
+                    <p className='truncate text-sm font-semibold text-neutral-dark'>
+                      {order.restaurantName}
+                    </p>
                     <p className='text-xs text-neutral-500'>
-                      Order #{order.id.slice(-6).toUpperCase()} · {formatRelativeTime(order.createdAt)}
+                      Order #{order.id.slice(-6).toUpperCase()} ·{' '}
+                      {formatRelativeTime(order.createdAt)}
                     </p>
                   </div>
                   <div className='flex flex-wrap gap-2 text-xs text-neutral-600'>
-                    <span className='rounded-full bg-neutral-100 px-2 py-1'>{order.tableNumber}</span>
-                    <span className='rounded-full bg-primary/10 px-2 py-1 text-primary'>{getOrderGroupLabel(order)}</span>
+                    <span className='rounded-full bg-neutral-100 px-2 py-1'>
+                      {order.tableNumber}
+                    </span>
+                    <span className='rounded-full bg-primary/10 px-2 py-1 text-primary'>
+                      {getOrderGroupLabel(order)}
+                    </span>
                     {order.participantCount ? (
                       <span className='inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-1'>
                         <Users2 aria-hidden='true' className='size-3' />
@@ -131,10 +148,13 @@ export function CustomerProfileActiveOrdersPage() {
                     ) : null}
                   </div>
                   <p className='text-xs text-neutral-500'>
-                    {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · ${order.totalPrice.toFixed(2)}
+                    {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · $
+                    {order.totalPrice.toFixed(2)}
                   </p>
                   {order.organizerDisplayName ? (
-                    <p className='text-xs text-neutral-500'>Organizer: {order.organizerDisplayName}</p>
+                    <p className='text-xs text-neutral-500'>
+                      Organizer: {order.organizerDisplayName}
+                    </p>
                   ) : null}
                 </div>
               </div>

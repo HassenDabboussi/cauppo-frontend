@@ -110,8 +110,7 @@ const parseOpeningHours = (value: string) => {
   if (trimmedValue.length === 0) {
     return {
       openingHours: null,
-      error:
-        'Provide one line per day using "Monday: 09:00-22:00" or "Monday: Closed".',
+      error: 'Provide one line per day using "Monday: 09:00-22:00" or "Monday: Closed".',
     }
   }
 
@@ -128,8 +127,7 @@ const parseOpeningHours = (value: string) => {
     if (!lineMatch) {
       return {
         openingHours: null,
-        error:
-          'Use one line per day in the format "Monday: 09:00-22:00" or "Monday: Closed".',
+        error: 'Use one line per day in the format "Monday: 09:00-22:00" or "Monday: Closed".',
       }
     }
 

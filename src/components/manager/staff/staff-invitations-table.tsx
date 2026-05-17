@@ -106,7 +106,10 @@ export function StaffInvitationsTable({
                 </div>
               </TableCell>
               <TableCell>
-                <Badge className='border-accent/20 bg-accent/10 text-accent-foreground' variant='outline'>
+                <Badge
+                  className='border-accent/20 bg-accent/10 text-accent-foreground'
+                  variant='outline'
+                >
                   {roleLabels[invitation.role]}
                 </Badge>
               </TableCell>
@@ -116,7 +119,9 @@ export function StaffInvitationsTable({
               <TableCell className='text-sm text-neutral-600'>
                 <div className='space-y-1'>
                   <p>{getLifecycleCopy(invitation)}</p>
-                  <p className='text-xs text-neutral-500'>Sent {formatTimestamp(invitation.createdAt)}</p>
+                  <p className='text-xs text-neutral-500'>
+                    Sent {formatTimestamp(invitation.createdAt)}
+                  </p>
                 </div>
               </TableCell>
               <TableCell className='text-right'>

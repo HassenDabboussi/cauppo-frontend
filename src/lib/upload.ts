@@ -38,7 +38,10 @@ export function buildMenuItemImageFormData(file: File) {
   return formData
 }
 
-export function deriveMenuItemImageLabel(source: { name?: string | null } | string | null, fallback: string) {
+export function deriveMenuItemImageLabel(
+  source: { name?: string | null } | string | null,
+  fallback: string,
+) {
   if (!source) {
     return fallback
   }

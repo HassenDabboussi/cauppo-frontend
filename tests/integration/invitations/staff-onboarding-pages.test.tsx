@@ -234,7 +234,7 @@ function installAuthSessionMock({
     isInitialized: true,
     isRoleReady: false,
     postAuthResolution,
-    primaryRoleLabel: isAuthenticated ? userName ?? 'Authenticated User' : 'Guest Session',
+    primaryRoleLabel: isAuthenticated ? (userName ?? 'Authenticated User') : 'Guest Session',
     recovery: null,
     roles,
     tokenSet: isAuthenticated
@@ -302,7 +302,9 @@ describe('staff onboarding pages', () => {
 
     expect(screen.getByRole('heading', { name: /checking invitation/i })).toBeInTheDocument()
     expect(
-      screen.getByText(/cauppo is checking the invitation token before showing the correct onboarding path/i),
+      screen.getByText(
+        /cauppo is checking the invitation token before showing the correct onboarding path/i,
+      ),
     ).toBeInTheDocument()
   })
 
@@ -367,7 +369,9 @@ describe('staff onboarding pages', () => {
     renderInvitationRoutes('/invitation/token-123')
 
     expect(screen.getByText(expiredInvitation.email)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 5, name: /invitation expired/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 5, name: /invitation expired/i }),
+    ).toBeInTheDocument()
     expect(screen.getByText(/ask the restaurant to resend it/i)).toBeInTheDocument()
   })
 
@@ -378,7 +382,11 @@ describe('staff onboarding pages', () => {
 
     expect(screen.getByDisplayValue(newUserInvitation.email)).toHaveAttribute('readonly')
     expect(screen.getByText(/step 1 of 3/i)).toBeInTheDocument()
-    expect(screen.getByText(/the settled auth model keeps identity setup on cauppo’s standard registration path/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /the settled auth model keeps identity setup on cauppo’s standard registration path/i,
+      ),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: /continue to registration/i }))
 
@@ -511,11 +519,17 @@ describe('staff onboarding pages', () => {
       isLoading: false,
       refetch: vi.fn(),
     }))
-    installAuthSessionMock({ isAuthenticated: true, roles: [customerRole], userName: 'Casey Waiter' })
+    installAuthSessionMock({
+      isAuthenticated: true,
+      roles: [customerRole],
+      userName: 'Casey Waiter',
+    })
 
     renderInvitationRoutes('/invitation/token-123/accept')
 
-    expect(screen.getByRole('heading', { level: 1, name: /invitation unavailable/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: /invitation unavailable/i }),
+    ).toBeInTheDocument()
     expect(screen.getByText(/cauppo could not prepare this acceptance flow/i)).toBeInTheDocument()
   })
 
@@ -549,6 +563,10 @@ describe('staff onboarding pages', () => {
     await user.click(screen.getByRole('button', { name: /save preview/i }))
 
     expect(await screen.findByText(/preview saved/i)).toBeInTheDocument()
-    expect(screen.getByText(/task 5.5 still needs to connect these fields to the authoritative profile workflow/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /task 5.5 still needs to connect these fields to the authoritative profile workflow/i,
+      ),
+    ).toBeInTheDocument()
   })
 })

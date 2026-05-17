@@ -73,7 +73,8 @@ export function PromotionsTable({
           <div className='space-y-1'>
             <h2 className='text-lg font-semibold text-neutral-dark'>Promotions table</h2>
             <p className='text-sm text-neutral-500'>
-              Review active campaigns, promo-code offers, and inactive drafts from the live manager promotions adapter.
+              Review active campaigns, promo-code offers, and inactive drafts from the live manager
+              promotions adapter.
             </p>
           </div>
 
@@ -130,7 +131,10 @@ export function PromotionsTable({
 
                   <TableCell>
                     <div className='flex flex-col gap-2'>
-                      <Badge className={cn('w-fit', getKindBadgeClassName(record.kind))} variant='outline'>
+                      <Badge
+                        className={cn('w-fit', getKindBadgeClassName(record.kind))}
+                        variant='outline'
+                      >
                         {record.kind === 'automatic' ? 'Auto' : 'Code'}
                       </Badge>
                     </div>
@@ -139,7 +143,9 @@ export function PromotionsTable({
                   <TableCell>
                     <div className='space-y-1'>
                       <p className='font-medium text-neutral-dark'>{record.discountLabel}</p>
-                      <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>Promo rule</p>
+                      <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>
+                        Promo rule
+                      </p>
                     </div>
                   </TableCell>
 
@@ -228,7 +234,9 @@ export function PromotionsTable({
 
               return (
                 <Button
-                  className={page === nextPage ? 'border-primary/30 bg-primary/10 text-primary' : undefined}
+                  className={
+                    page === nextPage ? 'border-primary/30 bg-primary/10 text-primary' : undefined
+                  }
                   key={nextPage}
                   onClick={() => onPageChange(nextPage)}
                   size='sm'

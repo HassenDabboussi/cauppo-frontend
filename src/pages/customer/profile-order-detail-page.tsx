@@ -30,17 +30,27 @@ function formatPrice(value: number) {
 }
 
 function getItemSubtotal(order: CustomerOrderDetail) {
-  return order.participantSections?.reduce(
-    (sum, section) => sum + (section.lines ?? []).reduce((lineSum, line) => lineSum + line.itemPrice * line.quantity, 0),
-    0,
-  ) ?? 0
+  return (
+    order.participantSections?.reduce(
+      (sum, section) =>
+        sum +
+        (section.lines ?? []).reduce(
+          (lineSum, line) => lineSum + line.itemPrice * line.quantity,
+          0,
+        ),
+      0,
+    ) ?? 0
+  )
 }
 
 function getExtrasSubtotal(order: CustomerOrderDetail) {
-  return order.participantSections?.reduce(
-    (sum, section) => sum + (section.lines ?? []).reduce((lineSum, line) => lineSum + line.extrasPrice, 0),
-    0,
-  ) ?? 0
+  return (
+    order.participantSections?.reduce(
+      (sum, section) =>
+        sum + (section.lines ?? []).reduce((lineSum, line) => lineSum + line.extrasPrice, 0),
+      0,
+    ) ?? 0
+  )
 }
 
 export function CustomerProfileOrderDetailPage() {
@@ -50,7 +60,11 @@ export function CustomerProfileOrderDetailPage() {
   })
 
   if (!orderId) {
-    return <Alert variant='destructive'><AlertDescription>Missing order id.</AlertDescription></Alert>
+    return (
+      <Alert variant='destructive'>
+        <AlertDescription>Missing order id.</AlertDescription>
+      </Alert>
+    )
   }
 
   if (isLoading) {
@@ -76,11 +90,15 @@ export function CustomerProfileOrderDetailPage() {
           <div className='flex items-start justify-between gap-3'>
             <div>
               <CardTitle>{data.restaurantName}</CardTitle>
-              <p className='mt-2 text-sm text-neutral-500'>{new Date(data.createdAt).toLocaleString()}</p>
+              <p className='mt-2 text-sm text-neutral-500'>
+                {new Date(data.createdAt).toLocaleString()}
+              </p>
             </div>
             <Badge
               className={`border-0 ${
-                data.status === 'CANCELLED' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+                data.status === 'CANCELLED'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-emerald-100 text-emerald-700'
               }`}
             >
               {data.status}
@@ -101,9 +119,15 @@ export function CustomerProfileOrderDetailPage() {
         </CardHeader>
         <CardContent className='space-y-2'>
           {data.timeline.map((step, index) => (
-            <div className='flex gap-4 rounded-2xl border border-neutral-100 p-3 text-sm' key={`${step.status}-${step.timestamp}`}>
+            <div
+              className='flex gap-4 rounded-2xl border border-neutral-100 p-3 text-sm'
+              key={`${step.status}-${step.timestamp}`}
+            >
               <div className='w-20 shrink-0 text-xs text-neutral-500'>
-                {new Date(step.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                {new Date(step.timestamp).toLocaleTimeString([], {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })}
               </div>
               <div className='space-y-1'>
                 <span className='font-medium text-neutral-dark'>{step.status}</span>
@@ -115,7 +139,9 @@ export function CustomerProfileOrderDetailPage() {
                       1,
                       Math.round(
                         (new Date(step.timestamp).getTime() -
-                          new Date(data.timeline[index - 1]?.timestamp ?? step.timestamp).getTime()) /
+                          new Date(
+                            data.timeline[index - 1]?.timestamp ?? step.timestamp,
+                          ).getTime()) /
                           60_000,
                       ),
                     )}{' '}
@@ -134,7 +160,10 @@ export function CustomerProfileOrderDetailPage() {
         </CardHeader>
         <CardContent className='space-y-3'>
           {data.participantSections?.map((section) => (
-            <section className='space-y-2 rounded-lg border border-neutral-200 p-3' key={section.participantId}>
+            <section
+              className='space-y-2 rounded-lg border border-neutral-200 p-3'
+              key={section.participantId}
+            >
               <div className='flex items-center justify-between gap-3'>
                 <div>
                   <p className='font-medium text-neutral-dark'>{section.displayName}</p>
@@ -150,7 +179,9 @@ export function CustomerProfileOrderDetailPage() {
                     </p>
                     <p className='text-sm text-neutral-600'>{formatPrice(item.lineTotal)}</p>
                   </div>
-                  {item.notes ? <p className='mt-1 text-xs text-neutral-500'>Note: {item.notes}</p> : null}
+                  {item.notes ? (
+                    <p className='mt-1 text-xs text-neutral-500'>Note: {item.notes}</p>
+                  ) : null}
                   {item.selectedExtras?.length > 0 ? (
                     <p className='mt-1 text-xs text-neutral-500'>
                       Extras: {item.selectedExtras.map((extra) => extra.name).join(', ')}

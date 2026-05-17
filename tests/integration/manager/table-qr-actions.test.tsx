@@ -111,7 +111,10 @@ describe('table qr actions', () => {
 
   it('shows the replacement warning state and routes regenerate actions explicitly', async () => {
     const user = userEvent.setup()
-    const table = createTable({ regenerateRequired: true, lastQrRegeneratedAt: '2026-04-28T18:00:00.000Z' })
+    const table = createTable({
+      regenerateRequired: true,
+      lastQrRegeneratedAt: '2026-04-28T18:00:00.000Z',
+    })
     const { onRequestRegenerate } = renderTableQrActions(table)
 
     expect(screen.getByText(/printed qr replacement required/i)).toBeInTheDocument()

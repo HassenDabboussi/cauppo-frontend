@@ -16,7 +16,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import {
   type WorkspaceNotice,
   useManagerMenuWorkspace,
@@ -91,18 +98,21 @@ export function ManagerMenuWorkspaceShell() {
   const normalizedSearch = searchValue.trim().toLowerCase()
 
   const categorySummaries = useMemo<ReadonlyArray<MenuWorkspaceCategorySummary>>(
-    () => [...categories].sort((leftValue, rightValue) => leftValue.sortOrder - rightValue.sortOrder),
+    () =>
+      [...categories].sort((leftValue, rightValue) => leftValue.sortOrder - rightValue.sortOrder),
     [categories],
   )
 
   const extraSummaries = useMemo<ReadonlyArray<MenuWorkspaceExtraSummary>>(() => extras, [extras])
 
-  const selectedCategory = categorySummaries.find((category) => category.id === selectedCategoryId) ?? null
+  const selectedCategory =
+    categorySummaries.find((category) => category.id === selectedCategoryId) ?? null
 
   const filteredItems = useMemo(
     () =>
       items.filter((item) => {
-        const matchesCategory = selectedCategoryId === 'all' || item.categoryId === selectedCategoryId
+        const matchesCategory =
+          selectedCategoryId === 'all' || item.categoryId === selectedCategoryId
         const matchesSearch =
           normalizedSearch.length === 0 ||
           `${item.name} ${item.description}`.toLowerCase().includes(normalizedSearch)
@@ -132,33 +142,35 @@ export function ManagerMenuWorkspaceShell() {
 
   const activeCategoryRecord =
     editorState?.type === 'category' && editorState.mode === 'edit'
-      ? categorySummaries.find((category) => category.id === editorState.categoryId) ?? null
+      ? (categorySummaries.find((category) => category.id === editorState.categoryId) ?? null)
       : null
   const activeItemRecord =
     editorState?.type === 'item' && editorState.mode === 'edit'
-      ? items.find((item) => item.id === editorState.itemId) ?? null
+      ? (items.find((item) => item.id === editorState.itemId) ?? null)
       : null
   const activeExtraRecord =
     editorState?.type === 'extra' && editorState.mode === 'edit'
-      ? extraSummaries.find((extra) => extra.id === editorState.extraId) ?? null
+      ? (extraSummaries.find((extra) => extra.id === editorState.extraId) ?? null)
       : null
   const activeDeleteCategory =
     deleteDialogState?.type === 'category'
-      ? categorySummaries.find((category) => category.id === deleteDialogState.categoryId) ?? null
+      ? (categorySummaries.find((category) => category.id === deleteDialogState.categoryId) ?? null)
       : null
   const activeDeleteItem =
     deleteDialogState?.type === 'item'
-      ? items.find((item) => item.id === deleteDialogState.itemId) ?? null
+      ? (items.find((item) => item.id === deleteDialogState.itemId) ?? null)
       : null
   const activeDeleteExtra =
     deleteDialogState?.type === 'extra'
-      ? extraSummaries.find((extra) => extra.id === deleteDialogState.extraId) ?? null
+      ? (extraSummaries.find((extra) => extra.id === deleteDialogState.extraId) ?? null)
       : null
 
   const defaultCategoryId =
     selectedCategoryId !== 'all'
       ? selectedCategoryId
-      : categorySummaries.find((category) => category.isActive)?.id ?? categorySummaries[0]?.id ?? ''
+      : (categorySummaries.find((category) => category.isActive)?.id ??
+        categorySummaries[0]?.id ??
+        '')
 
   const closeEditor = () => {
     setEditorState(null)
@@ -170,21 +182,30 @@ export function ManagerMenuWorkspaceShell() {
         <div className='flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between'>
           <div className='space-y-2'>
             <div className='flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'>
-              <span className='rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-primary'>Menu workspace</span>
+              <span className='rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-primary'>
+                Menu workspace
+              </span>
               <span className='rounded-full border border-neutral-200 bg-background px-2.5 py-1 text-neutral-600'>
                 {isFetching ? 'Refreshing' : 'Backend-backed'}
               </span>
               {isMutating ? (
-                <span className='rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-900'>Saving</span>
+                <span className='rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-900'>
+                  Saving
+                </span>
               ) : null}
             </div>
             <div>
-              <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>{menuName}</h1>
+              <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>
+                {menuName}
+              </h1>
               <p className='mt-2 max-w-3xl text-sm leading-relaxed text-neutral-600'>
-                Manager menu operations stay live-backed while unsupported fields remain explicit instead of silently persisting.
+                Manager menu operations stay live-backed while unsupported fields remain explicit
+                instead of silently persisting.
               </p>
               {updatedAt ? (
-                <p className='mt-2 text-xs text-neutral-500'>Workspace snapshot updated {new Date(updatedAt).toLocaleString()}.</p>
+                <p className='mt-2 text-xs text-neutral-500'>
+                  Workspace snapshot updated {new Date(updatedAt).toLocaleString()}.
+                </p>
               ) : null}
             </div>
           </div>
@@ -220,31 +241,50 @@ export function ManagerMenuWorkspaceShell() {
 
         <div className='grid gap-4 lg:grid-cols-3'>
           <div className='rounded-2xl border border-neutral-200 bg-background px-4 py-3'>
-            <p className='text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'>Draft-only</p>
-            <p className='mt-2 text-2xl font-semibold text-neutral-dark'>{publishSummary.draftCount}</p>
+            <p className='text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'>
+              Draft-only
+            </p>
+            <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
+              {publishSummary.draftCount}
+            </p>
           </div>
           <div className='rounded-2xl border border-neutral-200 bg-background px-4 py-3'>
-            <p className='text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'>Queued changes</p>
-            <p className='mt-2 text-2xl font-semibold text-neutral-dark'>{publishSummary.queuedCount}</p>
+            <p className='text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'>
+              Queued changes
+            </p>
+            <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
+              {publishSummary.queuedCount}
+            </p>
           </div>
           <div className='rounded-2xl border border-neutral-200 bg-background px-4 py-3'>
-            <p className='text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'>Published baseline</p>
-            <p className='mt-2 text-2xl font-semibold text-neutral-dark'>{publishSummary.publishedCount}</p>
+            <p className='text-xs font-medium uppercase tracking-[0.14em] text-neutral-500'>
+              Published baseline
+            </p>
+            <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
+              {publishSummary.publishedCount}
+            </p>
           </div>
         </div>
 
         {contractWarnings.map((warning) => (
-          <div className='rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900' key={warning}>
+          <div
+            className='rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900'
+            key={warning}
+          >
             {warning}
           </div>
         ))}
 
         {errorMessage ? (
-          <div className='rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>{errorMessage}</div>
+          <div className='rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>
+            {errorMessage}
+          </div>
         ) : null}
 
         {notice ? (
-          <div className={`rounded-2xl px-4 py-3 text-sm ${getNoticeClassName(notice.tone) ?? 'border border-neutral-200 bg-background text-neutral-dark'}`}>
+          <div
+            className={`rounded-2xl px-4 py-3 text-sm ${getNoticeClassName(notice.tone) ?? 'border border-neutral-200 bg-background text-neutral-dark'}`}
+          >
             <p className='font-semibold'>{notice.title}</p>
             <p className='mt-1'>{notice.description}</p>
           </div>
@@ -291,9 +331,13 @@ export function ManagerMenuWorkspaceShell() {
               <div className='flex items-start justify-between gap-3 border-b border-neutral-200 pb-4'>
                 <div>
                   <p className='text-sm font-semibold text-neutral-dark'>Categories</p>
-                  <p className='mt-1 text-xs leading-relaxed text-neutral-500'>Keep categories explicit while menu-service owns ordering and counts.</p>
+                  <p className='mt-1 text-xs leading-relaxed text-neutral-500'>
+                    Keep categories explicit while menu-service owns ordering and counts.
+                  </p>
                 </div>
-                <span className='rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary'>Live sync</span>
+                <span className='rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary'>
+                  Live sync
+                </span>
               </div>
 
               <button
@@ -305,7 +349,9 @@ export function ManagerMenuWorkspaceShell() {
                   <span className='block text-sm font-semibold text-neutral-dark'>All items</span>
                   <span className='text-xs text-neutral-500'>View the full menu workspace.</span>
                 </span>
-                <span className='rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600'>{items.length}</span>
+                <span className='rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600'>
+                  {items.length}
+                </span>
               </button>
 
               {categorySummaries.map((category) => (
@@ -314,26 +360,62 @@ export function ManagerMenuWorkspaceShell() {
                   key={category.id}
                 >
                   <div className='flex items-start gap-3'>
-                    <button className='min-w-0 flex-1 text-left' onClick={() => setSelectedCategoryId(category.id)} type='button'>
-                      <p className='truncate text-sm font-semibold text-neutral-dark'>{category.name}</p>
-                      <p className='mt-1 text-xs leading-relaxed text-neutral-500'>{category.description}</p>
+                    <button
+                      className='min-w-0 flex-1 text-left'
+                      onClick={() => setSelectedCategoryId(category.id)}
+                      type='button'
+                    >
+                      <p className='truncate text-sm font-semibold text-neutral-dark'>
+                        {category.name}
+                      </p>
+                      <p className='mt-1 text-xs leading-relaxed text-neutral-500'>
+                        {category.description}
+                      </p>
                     </button>
                     <div className='flex items-center gap-2'>
-                      <button aria-label={`Edit ${category.name}`} className='rounded-xl border border-neutral-200 px-3 py-2 text-sm text-neutral-dark' onClick={() => setEditorState({ type: 'category', mode: 'edit', categoryId: category.id })} type='button'>Edit</button>
-                      <button aria-label={`Delete ${category.name}`} className='rounded-xl px-3 py-2 text-sm text-red-700' onClick={() => setDeleteDialogState({ type: 'category', categoryId: category.id })} type='button'>Delete</button>
+                      <button
+                        aria-label={`Edit ${category.name}`}
+                        className='rounded-xl border border-neutral-200 px-3 py-2 text-sm text-neutral-dark'
+                        onClick={() =>
+                          setEditorState({
+                            type: 'category',
+                            mode: 'edit',
+                            categoryId: category.id,
+                          })
+                        }
+                        type='button'
+                      >
+                        Edit
+                      </button>
+                      <button
+                        aria-label={`Delete ${category.name}`}
+                        className='rounded-xl px-3 py-2 text-sm text-red-700'
+                        onClick={() =>
+                          setDeleteDialogState({ type: 'category', categoryId: category.id })
+                        }
+                        type='button'
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 </div>
               ))}
 
-              <button className='w-full rounded-2xl border border-neutral-200 bg-background px-4 py-2 text-sm font-medium text-neutral-dark' onClick={() => setEditorState({ type: 'category', mode: 'create' })} type='button'>
+              <button
+                className='w-full rounded-2xl border border-neutral-200 bg-background px-4 py-2 text-sm font-medium text-neutral-dark'
+                onClick={() => setEditorState({ type: 'category', mode: 'create' })}
+                type='button'
+              >
                 Add category
               </button>
             </aside>
 
             <section className='space-y-4'>
               <div className='rounded-3xl border border-neutral-200 bg-surface p-4 shadow-sm'>
-                <p className='text-sm font-semibold text-neutral-dark'>{selectedCategory ? selectedCategory.name : 'All categories'}</p>
+                <p className='text-sm font-semibold text-neutral-dark'>
+                  {selectedCategory ? selectedCategory.name : 'All categories'}
+                </p>
                 <p className='mt-1 text-xs leading-relaxed text-neutral-500'>
                   {selectedCategory
                     ? `${selectedCategory.itemCount} item${selectedCategory.itemCount === 1 ? '' : 's'} currently sit in this category.`
@@ -344,22 +426,33 @@ export function ManagerMenuWorkspaceShell() {
               <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
                 <div className='rounded-3xl border border-dashed border-neutral-300 bg-background p-5'>
                   <p className='text-lg font-semibold text-neutral-dark'>Add a new item</p>
-                  <p className='mt-2 text-sm leading-relaxed text-neutral-500'>Open the editor and keep new items in an explicit draft state until refresh.</p>
-                  <button className='mt-4 inline-flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-white' onClick={() => setEditorState({ type: 'item', mode: 'create' })} type='button'>
+                  <p className='mt-2 text-sm leading-relaxed text-neutral-500'>
+                    Open the editor and keep new items in an explicit draft state until refresh.
+                  </p>
+                  <button
+                    className='mt-4 inline-flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-white'
+                    onClick={() => setEditorState({ type: 'item', mode: 'create' })}
+                    type='button'
+                  >
                     <Plus className='h-4 w-4' />
                     Create item
                   </button>
                 </div>
 
                 {filteredItems.map((item) => {
-                  const categoryName = categorySummaries.find((category) => category.id === item.categoryId)?.name ?? 'Unknown category'
+                  const categoryName =
+                    categorySummaries.find((category) => category.id === item.categoryId)?.name ??
+                    'Unknown category'
                   const extraNames = extraSummaries
                     .filter((extra) => item.linkedExtraIds.includes(extra.id))
                     .map((extra) => extra.name)
                     .join(', ')
 
                   return (
-                    <article className='space-y-4 rounded-3xl border border-neutral-200 bg-surface p-5 shadow-sm' key={item.id}>
+                    <article
+                      className='space-y-4 rounded-3xl border border-neutral-200 bg-surface p-5 shadow-sm'
+                      key={item.id}
+                    >
                       <div className='flex items-start justify-between gap-3'>
                         <div>
                           <div className='flex flex-wrap items-center gap-2'>
@@ -370,21 +463,43 @@ export function ManagerMenuWorkspaceShell() {
                           </div>
                           <p className='mt-1 text-sm text-neutral-500'>{categoryName}</p>
                           <p className='mt-1 text-sm font-medium text-neutral-dark'>{`$${item.price.toFixed(2)}`}</p>
-                          <p className='mt-1 text-sm leading-relaxed text-neutral-500'>{item.description}</p>
+                          <p className='mt-1 text-sm leading-relaxed text-neutral-500'>
+                            {item.description}
+                          </p>
                           <p className='mt-1 text-xs leading-relaxed text-neutral-500'>
                             {extraNames.length > 0 ? `Extras: ${extraNames}` : 'No extras linked.'}
                           </p>
                         </div>
                         <div className='flex items-center gap-2'>
-                          <button aria-label={`Edit ${item.name}`} className='rounded-xl border border-neutral-200 px-3 py-2 text-sm text-neutral-dark' onClick={() => setEditorState({ type: 'item', mode: 'edit', itemId: item.id })} type='button'>Edit</button>
-                          <button aria-label={`Delete ${item.name}`} className='rounded-xl px-3 py-2 text-sm text-red-700' onClick={() => setDeleteDialogState({ type: 'item', itemId: item.id })} type='button'>Delete</button>
+                          <button
+                            aria-label={`Edit ${item.name}`}
+                            className='rounded-xl border border-neutral-200 px-3 py-2 text-sm text-neutral-dark'
+                            onClick={() =>
+                              setEditorState({ type: 'item', mode: 'edit', itemId: item.id })
+                            }
+                            type='button'
+                          >
+                            Edit
+                          </button>
+                          <button
+                            aria-label={`Delete ${item.name}`}
+                            className='rounded-xl px-3 py-2 text-sm text-red-700'
+                            onClick={() => setDeleteDialogState({ type: 'item', itemId: item.id })}
+                            type='button'
+                          >
+                            Delete
+                          </button>
                         </div>
                       </div>
 
                       <label className='flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-background px-3 py-3'>
                         <span>
-                          <span className='block text-sm font-medium text-neutral-dark'>Availability</span>
-                          <span className='text-xs text-neutral-500'>Unavailable items remain visible with a held-from-ordering state.</span>
+                          <span className='block text-sm font-medium text-neutral-dark'>
+                            Availability
+                          </span>
+                          <span className='text-xs text-neutral-500'>
+                            Unavailable items remain visible with a held-from-ordering state.
+                          </span>
                         </span>
                         <span className='flex items-center gap-2 text-sm text-neutral-dark'>
                           <input
@@ -430,9 +545,15 @@ export function ManagerMenuWorkspaceShell() {
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
               <div>
                 <h2 className='text-xl font-semibold text-neutral-dark'>Extras</h2>
-                <p className='mt-1 text-sm leading-relaxed text-neutral-500'>Linked item counts stay visible so destructive actions never hide dependencies.</p>
+                <p className='mt-1 text-sm leading-relaxed text-neutral-500'>
+                  Linked item counts stay visible so destructive actions never hide dependencies.
+                </p>
               </div>
-              <button className='inline-flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-white' onClick={() => setEditorState({ type: 'extra', mode: 'create' })} type='button'>
+              <button
+                className='inline-flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-white'
+                onClick={() => setEditorState({ type: 'extra', mode: 'create' })}
+                type='button'
+              >
                 <Plus className='h-4 w-4' />
                 Add extra
               </button>
@@ -452,16 +573,38 @@ export function ManagerMenuWorkspaceShell() {
                 <tbody>
                   {filteredExtras.map((extra) => (
                     <tr className='border-t border-neutral-200' key={extra.id}>
-                      <td className='px-4 py-3 text-sm font-medium text-neutral-dark'>{extra.name}</td>
+                      <td className='px-4 py-3 text-sm font-medium text-neutral-dark'>
+                        {extra.name}
+                      </td>
                       <td className='px-4 py-3 text-sm text-neutral-dark'>{`$${extra.price.toFixed(2)}`}</td>
-                      <td className='px-4 py-3 text-sm text-neutral-500'>{extra.linkedItemCount}</td>
+                      <td className='px-4 py-3 text-sm text-neutral-500'>
+                        {extra.linkedItemCount}
+                      </td>
                       <td className='px-4 py-3 text-sm text-neutral-500'>
                         {extra.publishState === 'queued' ? 'Queued' : extra.publishState}
                       </td>
                       <td className='px-4 py-3 text-right'>
                         <div className='flex justify-end gap-2'>
-                          <button aria-label={`Edit ${extra.name}`} className='rounded-xl border border-neutral-200 px-3 py-2 text-sm text-neutral-dark' onClick={() => setEditorState({ type: 'extra', mode: 'edit', extraId: extra.id })} type='button'>Edit</button>
-                          <button aria-label={`Delete ${extra.name}`} className='rounded-xl px-3 py-2 text-sm text-red-700' onClick={() => setDeleteDialogState({ type: 'extra', extraId: extra.id })} type='button'>Delete</button>
+                          <button
+                            aria-label={`Edit ${extra.name}`}
+                            className='rounded-xl border border-neutral-200 px-3 py-2 text-sm text-neutral-dark'
+                            onClick={() =>
+                              setEditorState({ type: 'extra', mode: 'edit', extraId: extra.id })
+                            }
+                            type='button'
+                          >
+                            Edit
+                          </button>
+                          <button
+                            aria-label={`Delete ${extra.name}`}
+                            className='rounded-xl px-3 py-2 text-sm text-red-700'
+                            onClick={() =>
+                              setDeleteDialogState({ type: 'extra', extraId: extra.id })
+                            }
+                            type='button'
+                          >
+                            Delete
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -470,7 +613,9 @@ export function ManagerMenuWorkspaceShell() {
               </table>
               {filteredExtras.length === 0 ? (
                 <div className='px-4 py-10 text-center text-sm text-neutral-500'>
-                  {isLoading ? 'Loading extras from menu-service.' : 'No extras match the current filter.'}
+                  {isLoading
+                    ? 'Loading extras from menu-service.'
+                    : 'No extras match the current filter.'}
                 </div>
               ) : null}
             </div>
@@ -583,7 +728,9 @@ export function ManagerMenuWorkspaceShell() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>{activeDeleteCategory.itemCount > 0 ? 'Close' : 'Keep category'}</AlertDialogCancel>
+                <AlertDialogCancel>
+                  {activeDeleteCategory.itemCount > 0 ? 'Close' : 'Keep category'}
+                </AlertDialogCancel>
                 {activeDeleteCategory.itemCount === 0 ? (
                   <AlertDialogAction
                     onClick={() => {
@@ -606,7 +753,8 @@ export function ManagerMenuWorkspaceShell() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete {activeDeleteItem.name}?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This deletes the item from menu-service and invalidates cached menu reads so the manager workspace stays in sync.
+                  This deletes the item from menu-service and invalidates cached menu reads so the
+                  manager workspace stays in sync.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -638,7 +786,9 @@ export function ManagerMenuWorkspaceShell() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>{activeDeleteExtra.linkedItemCount > 0 ? 'Close' : 'Keep extra'}</AlertDialogCancel>
+                <AlertDialogCancel>
+                  {activeDeleteExtra.linkedItemCount > 0 ? 'Close' : 'Keep extra'}
+                </AlertDialogCancel>
                 {activeDeleteExtra.linkedItemCount === 0 ? (
                   <AlertDialogAction
                     onClick={() => {

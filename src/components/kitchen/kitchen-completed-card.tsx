@@ -15,11 +15,7 @@ function formatTime(iso: string): string {
   })
 }
 
-export function KitchenCompletedCard({
-  order,
-  onClick,
-  index = 0,
-}: KitchenCompletedCardProps) {
+export function KitchenCompletedCard({ order, onClick, index = 0 }: KitchenCompletedCardProps) {
   const label =
     order.status === 'PAID'
       ? `Paid at ${formatTime(order.completionTime)}`
@@ -46,9 +42,7 @@ export function KitchenCompletedCard({
           <span className='text-xs text-white/50'>
             {order.itemCount} item{order.itemCount !== 1 ? 's' : ''}
           </span>
-          <span className='text-[10px] font-medium text-white/40'>
-            {label}
-          </span>
+          <span className='text-[10px] font-medium text-white/40'>{label}</span>
         </div>
       </button>
     )
@@ -72,9 +66,7 @@ export function KitchenCompletedCard({
         <span className='text-xs text-white/50'>
           {order.itemCount} item{order.itemCount !== 1 ? 's' : ''}
         </span>
-        <span className='text-[10px] font-medium text-white/40'>
-          {label}
-        </span>
+        <span className='text-[10px] font-medium text-white/40'>{label}</span>
       </div>
     </div>
   )

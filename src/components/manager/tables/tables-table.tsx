@@ -1,11 +1,4 @@
-import {
-  Download,
-  MoreHorizontal,
-  Pencil,
-  QrCode,
-  RefreshCcw,
-  Trash2,
-} from 'lucide-react'
+import { Download, MoreHorizontal, Pencil, QrCode, RefreshCcw, Trash2 } from 'lucide-react'
 
 import {
   AlertDialog,
@@ -78,7 +71,9 @@ export function TablesTable({
                   <div className='space-y-1'>
                     <p className='font-semibold text-neutral-dark'>{table.number}</p>
                     <p className='text-xs text-neutral-500'>
-                      {table.qrVersion === null ? 'Version unavailable' : `Version v${table.qrVersion}`}
+                      {table.qrVersion === null
+                        ? 'Version unavailable'
+                        : `Version v${table.qrVersion}`}
                     </p>
                   </div>
                 </TableCell>
@@ -95,20 +90,31 @@ export function TablesTable({
                 <TableCell>
                   <div className='space-y-1'>
                     {isQrMissing ? (
-                      <Badge className='border-amber-200 bg-amber-50 text-amber-900' variant='outline'>
+                      <Badge
+                        className='border-amber-200 bg-amber-50 text-amber-900'
+                        variant='outline'
+                      >
                         Missing QR
                       </Badge>
                     ) : table.regenerateRequired ? (
-                      <Badge className='border-amber-200 bg-amber-50 text-amber-900' variant='outline'>
+                      <Badge
+                        className='border-amber-200 bg-amber-50 text-amber-900'
+                        variant='outline'
+                      >
                         Replace printed QR
                       </Badge>
                     ) : (
-                      <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
+                      <Badge
+                        className='border-primary/20 bg-primary/10 text-primary'
+                        variant='outline'
+                      >
                         Current QR ready
                       </Badge>
                     )}
                     {table.lastQrRegeneratedAt ? (
-                      <p className='text-xs text-neutral-500'>Updated {new Date(table.lastQrRegeneratedAt).toLocaleString()}</p>
+                      <p className='text-xs text-neutral-500'>
+                        Updated {new Date(table.lastQrRegeneratedAt).toLocaleString()}
+                      </p>
                     ) : null}
                   </div>
                 </TableCell>
@@ -116,13 +122,21 @@ export function TablesTable({
                   <div className='flex items-center justify-end gap-2'>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button aria-label={`Open QR actions for ${table.number}`} size='icon' type='button' variant='outline'>
+                        <Button
+                          aria-label={`Open QR actions for ${table.number}`}
+                          size='icon'
+                          type='button'
+                          variant='outline'
+                        >
                           <MoreHorizontal className='h-4 w-4' />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align='end'>
                         <DropdownMenuLabel>QR actions</DropdownMenuLabel>
-                        <DropdownMenuItem disabled={isQrMissing} onSelect={() => onDownloadQr(table)}>
+                        <DropdownMenuItem
+                          disabled={isQrMissing}
+                          onSelect={() => onDownloadQr(table)}
+                        >
                           <Download className='h-4 w-4' />
                           Download current QR
                         </DropdownMenuItem>
@@ -138,14 +152,24 @@ export function TablesTable({
                       </DropdownMenuContent>
                     </DropdownMenu>
 
-                    <Button className='gap-2' onClick={() => onEditTable(table.id)} type='button' variant='outline'>
+                    <Button
+                      className='gap-2'
+                      onClick={() => onEditTable(table.id)}
+                      type='button'
+                      variant='outline'
+                    >
                       <Pencil className='h-4 w-4' />
                       Edit
                     </Button>
 
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button disabled={hasActiveOrder} size='icon' type='button' variant='outline'>
+                        <Button
+                          disabled={hasActiveOrder}
+                          size='icon'
+                          type='button'
+                          variant='outline'
+                        >
                           <Trash2 className='h-4 w-4' />
                         </Button>
                       </AlertDialogTrigger>
@@ -153,12 +177,15 @@ export function TablesTable({
                         <AlertDialogHeader>
                           <AlertDialogTitle>Delete {table.number}?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This removes the table from manager reads. Cauppo keeps the delete action explicit because table identity is embedded in the QR entry flow.
+                            This removes the table from manager reads. Cauppo keeps the delete
+                            action explicit because table identity is embedded in the QR entry flow.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => onDeleteTable(table.id)}>Delete table</AlertDialogAction>
+                          <AlertDialogAction onClick={() => onDeleteTable(table.id)}>
+                            Delete table
+                          </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>

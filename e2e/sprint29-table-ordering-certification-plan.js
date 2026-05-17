@@ -196,7 +196,8 @@ export const resolveSprint29TableOrderingPhase = (requestedPhase = 'phase-a') =>
   }
 
   return (
-    sprint29TableOrderingPhaseDefinitions.find((phase) => phase.id === normalizedRequestedPhase) ?? null
+    sprint29TableOrderingPhaseDefinitions.find((phase) => phase.id === normalizedRequestedPhase) ??
+    null
   )
 }
 
@@ -207,6 +208,8 @@ export const resolveSprint29TableOrderingIndividualProof = (requestedProof = '')
       : ''
 
   return (
-    sprint29TableOrderingIndividualProofDefinitions.find((proof) => proof.id === normalizedRequestedProof) ?? null
+    sprint29TableOrderingIndividualProofDefinitions.find(
+      (proof) => proof.id === normalizedRequestedProof,
+    ) ?? null
   )
 }

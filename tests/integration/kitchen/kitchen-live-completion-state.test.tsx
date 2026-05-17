@@ -184,11 +184,13 @@ function createStore() {
 type RootState = ReturnType<ReturnType<typeof createStore>['getState']>
 
 function KitchenStatsProbe() {
-  const stats = useSelector((state: RootState) =>
-    kitchenApi.endpoints.getKitchenStats.select(undefined)(state).data,
+  const stats = useSelector(
+    (state: RootState) => kitchenApi.endpoints.getKitchenStats.select(undefined)(state).data,
   )
 
-  return <p>{`Kitchen stats probe: ${stats?.readyCount ?? 'missing'}/${stats?.completedToday ?? 'missing'}`}</p>
+  return (
+    <p>{`Kitchen stats probe: ${stats?.readyCount ?? 'missing'}/${stats?.completedToday ?? 'missing'}`}</p>
+  )
 }
 
 async function renderKitchenLiveHarness() {
@@ -320,9 +322,7 @@ async function expectCompletionRefreshScenario(scenario: CompletionRefreshScenar
 }
 
 function buildKitchenFetchResponse(pathname: string) {
-  const normalizedPathname = pathname.startsWith('/api/')
-    ? pathname.slice('/api'.length)
-    : pathname
+  const normalizedPathname = pathname.startsWith('/api/') ? pathname.slice('/api'.length) : pathname
 
   switch (normalizedPathname) {
     case '/v1/kitchen/orders/ready':

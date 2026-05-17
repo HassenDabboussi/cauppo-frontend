@@ -154,8 +154,8 @@ export function LoginForm({ initialNotice }: LoginFormProps) {
           <div className='space-y-2'>
             <CardTitle className='text-xl font-semibold text-neutral-dark'>Sign in</CardTitle>
             <CardDescription className='leading-relaxed text-muted-foreground'>
-              Use your Cauppo account to continue. Email and password stay here, while recovery
-              and any approved provider continuation remain secondary on this page.
+              Use your Cauppo account to continue. Email and password stay here, while recovery and
+              any approved provider continuation remain secondary on this page.
             </CardDescription>
           </div>
         </CardHeader>
@@ -186,7 +186,10 @@ export function LoginForm({ initialNotice }: LoginFormProps) {
           ) : initialNotice ? (
             <div className='space-y-2'>
               {initialNotice.badge ? (
-                <Badge className='w-fit border-primary/15 bg-primary/10 text-primary' variant='secondary'>
+                <Badge
+                  className='w-fit border-primary/15 bg-primary/10 text-primary'
+                  variant='secondary'
+                >
                   {initialNotice.badge}
                 </Badge>
               ) : null}
@@ -218,7 +221,11 @@ export function LoginForm({ initialNotice }: LoginFormProps) {
             )
           ) : null}
 
-          <form className='space-y-4' noValidate onSubmit={(event) => void handleSecureSignIn(event)}>
+          <form
+            className='space-y-4'
+            noValidate
+            onSubmit={(event) => void handleSecureSignIn(event)}
+          >
             <div className='space-y-2'>
               <Label className='text-sm font-medium text-neutral-dark' htmlFor='login-email'>
                 Email
@@ -315,7 +322,9 @@ export function LoginForm({ initialNotice }: LoginFormProps) {
               disabled={isRedirecting}
               type='submit'
             >
-              {isRedirecting ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+              {isRedirecting ? (
+                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              ) : null}
               <span>{isRedirecting ? 'Continuing securely...' : 'Continue to secure sign in'}</span>
             </Button>
           </form>

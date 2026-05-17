@@ -6,7 +6,12 @@ import type { Page } from '@playwright/test'
 
 const authStorageKey = 'cauppo_auth_v1'
 
-const proofStateDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '.auth')
+const proofStateDirectory = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '.auth',
+)
 
 export const sprint24AcceptedWaiterStorageStatePath = path.join(
   proofStateDirectory,

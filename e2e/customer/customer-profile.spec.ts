@@ -69,7 +69,9 @@ test('sprint 27 customer profile surfaces active orders, completed history, and 
     await waitForCustomerOrderStatus(harness.customerApiContext, orderId, 'PREPARING')
 
     await harness.customerPage.goto('/profile/active-orders')
-    await expect(harness.customerPage.getByText('Live kitchen update', { exact: true })).toBeVisible({
+    await expect(
+      harness.customerPage.getByText('Live kitchen update', { exact: true }),
+    ).toBeVisible({
       timeout: 20_000,
     })
     await expect(harness.customerPage.getByText('PREPARING', { exact: true })).toBeVisible()

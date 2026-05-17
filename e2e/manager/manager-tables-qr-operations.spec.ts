@@ -1,4 +1,10 @@
-import { type BrowserContext, type Page, type Response, expect, test as base } from '@playwright/test'
+import {
+  type BrowserContext,
+  type Page,
+  type Response,
+  expect,
+  test as base,
+} from '@playwright/test'
 
 import {
   MANAGER_TABLE_ENDPOINTS,
@@ -87,8 +93,12 @@ async function restoreAcceptedManagerRolePickerState(
     try {
       await managerPage.goto('/role-picker')
       await expect(managerPage).toHaveURL(/\/role-picker$/)
-      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({ timeout: 20_000 })
-      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({ timeout: 20_000 })
+      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({
+        timeout: 20_000,
+      })
 
       const managerSession = await readStoredAuthSession(managerPage)
 
@@ -99,7 +109,9 @@ async function restoreAcceptedManagerRolePickerState(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -139,7 +151,10 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
 
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     const workspaceResponsePromise = managerPage.waitForResponse(
@@ -152,7 +167,9 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
     await managerPage.goto('/manager/tables')
 
     await expect.poll(() => new URL(managerPage.url()).pathname).toBe('/manager/tables')
-    await expect(managerPage.getByRole('heading', { name: 'Tables', exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(managerPage.getByRole('heading', { name: 'Tables', exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
 
     const workspaceResponse = await workspaceResponsePromise
     expectReadOk(workspaceResponse, 'Manager tables workspace read')
@@ -165,7 +182,10 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
       { timeout: 20_000 },
     )
 
-    await managerPage.getByRole('button', { name: /^Add table$/i }).last().click()
+    await managerPage
+      .getByRole('button', { name: /^Add table$/i })
+      .last()
+      .click()
     const addTableDialog = managerPage.getByRole('dialog', { name: /Add a new table/i })
     await expect(addTableDialog).toBeVisible()
     await addTableDialog.getByLabel('Table number or name').fill(createdTableNumber)
@@ -183,7 +203,10 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
       'Created table qrCodeUrl',
     )
 
-    const createdTableRow = managerPage.locator('tbody tr').filter({ hasText: createdTableNumber }).first()
+    const createdTableRow = managerPage
+      .locator('tbody tr')
+      .filter({ hasText: createdTableNumber })
+      .first()
     await expect(createdTableRow).toBeVisible()
     await expect(createdTableRow).toContainText('Current QR ready')
     await expect(
@@ -204,7 +227,10 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
 
     await selectRole(customerPage, /CUSTOMER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CUSTOMER')
 
     const activeTableContextResponsePromise = customerPage.waitForResponse(
@@ -219,7 +245,9 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
 
     const activeTableContextResponse = await activeTableContextResponsePromise
     expectReadOk(activeTableContextResponse, 'Customer table context while table is active')
-    await expect(customerPage.getByRole('button', { name: /Start Shared Session/i })).toBeVisible({ timeout: 20_000 })
+    await expect(customerPage.getByRole('button', { name: /Start Shared Session/i })).toBeVisible({
+      timeout: 20_000,
+    })
 
     const updateStatusResponsePromise = managerPage.waitForResponse(
       (response) =>
@@ -230,10 +258,9 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
 
     await createdTableRow.getByRole('button', { name: /^Edit$/i }).click()
 
-    const editTableDialog = managerPage.getByRole(
-      'dialog',
-      { name: new RegExp(`Edit ${escapeRegex(createdTableNumber)}`, 'i') },
-    )
+    const editTableDialog = managerPage.getByRole('dialog', {
+      name: new RegExp(`Edit ${escapeRegex(createdTableNumber)}`, 'i'),
+    })
     await expect(editTableDialog).toBeVisible()
     await editTableDialog.getByRole('radio', { name: /Inactive/i }).click()
     const saveTableButton = editTableDialog.getByRole('button', { name: /^Save table$/i })
@@ -243,7 +270,8 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
     const updateStatusResponse = await updateStatusResponsePromise
     expectReadOk(updateStatusResponse, 'Manager table deactivation')
 
-    const updatedStatusPayload = (await updateStatusResponse.json()) as UpdateManagerTableStatusResponse
+    const updatedStatusPayload =
+      (await updateStatusResponse.json()) as UpdateManagerTableStatusResponse
     expect(updatedStatusPayload.isActive).toBe(false)
 
     await expect(createdTableRow).toContainText(/Inactive/i)
@@ -267,7 +295,9 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
 
     const inactiveTableContextResponse = await inactiveTableContextResponsePromise
     expect(inactiveTableContextResponse.status()).toBe(404)
-    await expect(customerPage.getByRole('button', { name: /^Retry$/i })).toBeVisible({ timeout: 20_000 })
+    await expect(customerPage.getByRole('button', { name: /^Retry$/i })).toBeVisible({
+      timeout: 20_000,
+    })
     await expect(customerPage.getByText(/table not found|could not be loaded/i)).toBeVisible()
     removeMatchingEntries(
       customerCollectors.consoleErrors,
@@ -282,22 +312,26 @@ test('Sprint 23 Task 15.9 red phase: accepted manager can perform table and QR l
     )
 
     await createdTableRow
-      .getByRole('button', { name: new RegExp(`Open QR actions for ${escapeRegex(createdTableNumber)}`, 'i') })
+      .getByRole('button', {
+        name: new RegExp(`Open QR actions for ${escapeRegex(createdTableNumber)}`, 'i'),
+      })
       .click()
     await managerPage.getByRole('menuitem', { name: /^Regenerate QR$/i }).click()
 
-    const regenerateQrDialog = managerPage.getByRole(
-      'dialog',
-      { name: new RegExp(`Regenerate QR for ${escapeRegex(createdTableNumber)}\?`, 'i') },
-    )
+    const regenerateQrDialog = managerPage.getByRole('dialog', {
+      name: new RegExp(`Regenerate QR for ${escapeRegex(createdTableNumber)}\?`, 'i'),
+    })
     await expect(regenerateQrDialog).toBeVisible()
-    await expect(regenerateQrDialog.getByText(/old printed codes should be treated as obsolete/i)).toBeVisible()
+    await expect(
+      regenerateQrDialog.getByText(/old printed codes should be treated as obsolete/i),
+    ).toBeVisible()
     await regenerateQrDialog.getByRole('button', { name: /^Regenerate QR$/i }).click()
 
     const regenerateQrResponse = await regenerateQrResponsePromise
     expectReadOk(regenerateQrResponse, 'Manager table QR regeneration')
 
-    const regeneratedQrPayload = (await regenerateQrResponse.json()) as RegenerateManagerTableQrResponse
+    const regeneratedQrPayload =
+      (await regenerateQrResponse.json()) as RegenerateManagerTableQrResponse
     const regeneratedQrCodeUrl = expectNonEmptyString(
       regeneratedQrPayload.qrCodeUrl,
       'Regenerated table qrCodeUrl',

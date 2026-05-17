@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  resolveLaneBLiveWebSocketPlan,
-} from '@/features/auth/active-role-live-websocket-controller'
+import { resolveLaneBLiveWebSocketPlan } from '@/features/auth/active-role-live-websocket-controller'
 
 describe('lane B live websocket activation planning', () => {
   it('activates both manager analytics live and notification /v1/ws for approved manager sessions on manager routes', () => {

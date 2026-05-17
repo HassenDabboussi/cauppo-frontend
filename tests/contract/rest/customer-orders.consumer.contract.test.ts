@@ -181,7 +181,9 @@ describe('CDC Consumer Contract - Customer order boundary', () => {
         itemCount: 2,
       },
     })
-    expect(CUSTOMER_ORDER_CONTRACT_NOTES).toMatch(/most recent non-terminal customer-visible order or order null/i)
+    expect(CUSTOMER_ORDER_CONTRACT_NOTES).toMatch(
+      /most recent non-terminal customer-visible order or order null/i,
+    )
   })
 
   it('freezes customer cancellation as PENDING-only even before the frontend mutation is wired', () => {

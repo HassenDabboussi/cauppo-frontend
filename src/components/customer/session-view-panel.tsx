@@ -226,7 +226,12 @@ export function SessionViewPanel({
             Open Menu
           </Button>
           {onOpenCart ? (
-            <Button className='h-11 w-full gap-2' onClick={onOpenCart} type='button' variant='outline'>
+            <Button
+              className='h-11 w-full gap-2'
+              onClick={onOpenCart}
+              type='button'
+              variant='outline'
+            >
               <ShoppingBag aria-hidden='true' className='size-4' />
               Open Cart
             </Button>

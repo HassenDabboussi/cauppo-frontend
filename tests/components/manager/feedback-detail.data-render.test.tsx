@@ -27,7 +27,8 @@ vi.mock('@/services/api/feedback-api', async () => {
     ...actual,
     useArchiveManagerFeedbackMutation: feedbackApiMocks.useArchiveManagerFeedbackMutation,
     useBatchArchiveManagerFeedbackMutation: feedbackApiMocks.useBatchArchiveManagerFeedbackMutation,
-    useBatchMarkManagerFeedbackReadMutation: feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation,
+    useBatchMarkManagerFeedbackReadMutation:
+      feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation,
     useGetManagerFeedbackDetailQuery: feedbackApiMocks.useGetManagerFeedbackDetailQuery,
     useGetManagerFeedbackListQuery: feedbackApiMocks.useGetManagerFeedbackListQuery,
     useGetManagerFeedbackSummaryQuery: feedbackApiMocks.useGetManagerFeedbackSummaryQuery,
@@ -58,7 +59,9 @@ type MockQueryResult<T> = {
   refetch: ReturnType<typeof vi.fn>
 }
 
-const createQueryResult = <T,>(overrides: Partial<MockQueryResult<T>> = {}): MockQueryResult<T> => ({
+const createQueryResult = <T,>(
+  overrides: Partial<MockQueryResult<T>> = {},
+): MockQueryResult<T> => ({
   data: undefined,
   error: undefined,
   isFetching: false,
@@ -67,10 +70,8 @@ const createQueryResult = <T,>(overrides: Partial<MockQueryResult<T>> = {}): Moc
   ...overrides,
 })
 
-const createMutationHookResult = () => [
-  vi.fn(() => ({ unwrap: vi.fn().mockResolvedValue(undefined) })),
-  { isLoading: false },
-] as const
+const createMutationHookResult = () =>
+  [vi.fn(() => ({ unwrap: vi.fn().mockResolvedValue(undefined) })), { isLoading: false }] as const
 
 const baseListResponse: ManagerFeedbackListResponse = {
   items: [
@@ -148,8 +149,12 @@ function configureFeedbackHooks(options?: {
   const summary = options?.summary ?? degradedSummaryQuery
 
   feedbackApiMocks.useArchiveManagerFeedbackMutation.mockReturnValue(createMutationHookResult())
-  feedbackApiMocks.useBatchArchiveManagerFeedbackMutation.mockReturnValue(createMutationHookResult())
-  feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation.mockReturnValue(createMutationHookResult())
+  feedbackApiMocks.useBatchArchiveManagerFeedbackMutation.mockReturnValue(
+    createMutationHookResult(),
+  )
+  feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation.mockReturnValue(
+    createMutationHookResult(),
+  )
   feedbackApiMocks.useGetManagerFeedbackListQuery.mockReturnValue(createQueryResult({ data: list }))
   feedbackApiMocks.useGetManagerFeedbackSummaryQuery.mockReturnValue(summary)
   feedbackApiMocks.useGetManagerFeedbackDetailQuery.mockImplementation((feedbackId: unknown) =>
@@ -183,7 +188,9 @@ describe('manager feedback data rendering', () => {
     expect(screen.queryByText('SUBMITTED')).not.toBeInTheDocument()
     expect(screen.queryByText('order-550e8400-e29b-41d4-a716-446655440099')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /open feedback detail for amina ben salem/i }))
+    await user.click(
+      screen.getByRole('button', { name: /open feedback detail for amina ben salem/i }),
+    )
     const detail = await screen.findByRole('dialog')
 
     expect(within(detail).getByRole('heading', { name: 'Amina Ben Salem' })).toBeInTheDocument()
@@ -192,7 +199,9 @@ describe('manager feedback data rendering', () => {
     expect(within(detail).getByText('3 items on the order across 2 lines.')).toBeInTheDocument()
     expect(within(detail).getByText('1x Grilled octopus + Extra lemon')).toBeInTheDocument()
     expect(within(detail).getByText('Mark read')).toBeInTheDocument()
-    expect(screen.queryByText('feedback-550e8400-e29b-41d4-a716-446655440010')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('feedback-550e8400-e29b-41d4-a716-446655440010'),
+    ).not.toBeInTheDocument()
   })
 
   it('renders graceful fallback messaging when feedback detail or summary context is incomplete', async () => {
@@ -258,8 +267,12 @@ describe('manager feedback data rendering', () => {
     expect(await screen.findAllByText('Guest')).not.toHaveLength(0)
     expect(within(detail).getAllByText('Order context pending')).not.toHaveLength(0)
     expect(within(detail).getByText(/Table context unavailable/)).toBeInTheDocument()
-    expect(within(detail).getByText('No written comment was included with this feedback rating.')).toBeInTheDocument()
-    expect(within(detail).getByText('Order context details are limited for this feedback right now.')).toBeInTheDocument()
+    expect(
+      within(detail).getByText('No written comment was included with this feedback rating.'),
+    ).toBeInTheDocument()
+    expect(
+      within(detail).getByText('Order context details are limited for this feedback right now.'),
+    ).toBeInTheDocument()
     expect(within(detail).getByText('Archive')).toBeInTheDocument()
   })
 
@@ -292,11 +305,17 @@ describe('manager feedback data rendering', () => {
     const user = userEvent.setup()
     render(<ManagerFeedbackWorkspace />)
 
-    await user.click(screen.getByRole('button', { name: /open feedback detail for amina ben salem/i }))
+    await user.click(
+      screen.getByRole('button', { name: /open feedback detail for amina ben salem/i }),
+    )
     const detail = await screen.findByRole('dialog')
 
-    expect(within(detail).getByText('Handled by staff member (name unavailable)')).toBeInTheDocument()
-    expect(within(detail).getByText('3 items on the order, but line details are unavailable.')).toBeInTheDocument()
+    expect(
+      within(detail).getByText('Handled by staff member (name unavailable)'),
+    ).toBeInTheDocument()
+    expect(
+      within(detail).getByText('3 items on the order, but line details are unavailable.'),
+    ).toBeInTheDocument()
     expect(within(detail).queryByText('1x Grilled octopus + Extra lemon')).not.toBeInTheDocument()
   })
 })

@@ -9,7 +9,9 @@ import { expect, test } from '@playwright/test'
 
 import { playwrightHarnessEnv } from '../test-env.js'
 
-test('waiter layout page exists and loads (toast component mounts with layout)', async ({ page }) => {
+test('waiter layout page exists and loads (toast component mounts with layout)', async ({
+  page,
+}) => {
   test.setTimeout(60_000)
 
   const response = await page.goto(`${playwrightHarnessEnv.baseURL}/waiter`)
@@ -34,7 +36,7 @@ test('no JavaScript errors on waiter pages', async ({ page }) => {
   await page.goto(`${playwrightHarnessEnv.baseURL}/waiter`)
   await page.waitForTimeout(2000)
 
-  expect(errors.filter(
-    (e) => !e.includes('ResizeObserver') && !e.includes('hydration'),
-  )).toHaveLength(0)
+  expect(
+    errors.filter((e) => !e.includes('ResizeObserver') && !e.includes('hydration')),
+  ).toHaveLength(0)
 })

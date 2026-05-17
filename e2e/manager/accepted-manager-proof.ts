@@ -3,10 +3,7 @@ import { Buffer } from 'node:buffer'
 import { type Browser, type Page, expect, request as playwrightRequest } from '@playwright/test'
 
 import { OWNER_ENDPOINTS } from '../../contracts/rest/owner.contract'
-import {
-  ensureOwnerRestaurantExists,
-  restoreOwnerRoute,
-} from '../owner-auth'
+import { ensureOwnerRestaurantExists, restoreOwnerRoute } from '../owner-auth'
 import { readStoredAuthSession, waitForApiResponse } from '../phase-3-auth-proof'
 import { playwrightHarnessEnv } from '../test-env.js'
 import {
@@ -152,7 +149,9 @@ function isOwnerInvitationsResponse(url: string, method: string): boolean {
 }
 
 function isOwnerManagerCreateResponse(url: string, method: string, restaurantId: string): boolean {
-  return method === 'POST' && responsePathEndsWith(url, OWNER_ENDPOINTS.restaurantManagers(restaurantId))
+  return (
+    method === 'POST' && responsePathEndsWith(url, OWNER_ENDPOINTS.restaurantManagers(restaurantId))
+  )
 }
 
 function extractInvitationUrl(message: Record<string, unknown>) {
@@ -168,63 +167,73 @@ async function waitForMailpitInvitation(email: string) {
   let matchedInvitationUrl: string | null = null
 
   await expect
-    .poll(async () => {
-      const messagesResponse = await fetch('http://127.0.0.1:8025/api/v1/messages', {
-        headers: mailpitHeaders,
-      })
+    .poll(
+      async () => {
+        const messagesResponse = await fetch('http://127.0.0.1:8025/api/v1/messages', {
+          headers: mailpitHeaders,
+        })
 
-      if (!messagesResponse.ok) {
-        return null
-      }
+        if (!messagesResponse.ok) {
+          return null
+        }
 
-      const messagesBody = (await messagesResponse.json()) as {
-        messages?: Array<Record<string, unknown>>
-      }
-      const matchingMessage =
-        messagesBody.messages
-          ?.filter((message) => {
-            const recipients = Array.isArray(message.To) ? message.To : []
+        const messagesBody = (await messagesResponse.json()) as {
+          messages?: Array<Record<string, unknown>>
+        }
+        const matchingMessage =
+          messagesBody.messages
+            ?.filter((message) => {
+              const recipients = Array.isArray(message.To) ? message.To : []
 
-            return recipients.some(
-              (recipient) =>
-                typeof recipient === 'object' &&
-                recipient !== null &&
-                'Address' in recipient &&
-                recipient.Address === email,
-            )
-          })
-          .sort((left, right) => {
-            const leftCreatedAt = Date.parse(String(left.Created ?? left.created ?? left.Date ?? left.date ?? ''))
-            const rightCreatedAt = Date.parse(String(right.Created ?? right.created ?? right.Date ?? right.date ?? ''))
+              return recipients.some(
+                (recipient) =>
+                  typeof recipient === 'object' &&
+                  recipient !== null &&
+                  'Address' in recipient &&
+                  recipient.Address === email,
+              )
+            })
+            .sort((left, right) => {
+              const leftCreatedAt = Date.parse(
+                String(left.Created ?? left.created ?? left.Date ?? left.date ?? ''),
+              )
+              const rightCreatedAt = Date.parse(
+                String(right.Created ?? right.created ?? right.Date ?? right.date ?? ''),
+              )
 
-            return (Number.isFinite(rightCreatedAt) ? rightCreatedAt : 0) - (Number.isFinite(leftCreatedAt) ? leftCreatedAt : 0)
-          })[0] ?? null
+              return (
+                (Number.isFinite(rightCreatedAt) ? rightCreatedAt : 0) -
+                (Number.isFinite(leftCreatedAt) ? leftCreatedAt : 0)
+              )
+            })[0] ?? null
 
-      if (!matchingMessage || typeof matchingMessage.ID !== 'string') {
-        return null
-      }
+        if (!matchingMessage || typeof matchingMessage.ID !== 'string') {
+          return null
+        }
 
-      const messageResponse = await fetch(
-        `http://127.0.0.1:8025/api/v1/message/${encodeURIComponent(matchingMessage.ID)}`,
-        { headers: mailpitHeaders },
-      )
+        const messageResponse = await fetch(
+          `http://127.0.0.1:8025/api/v1/message/${encodeURIComponent(matchingMessage.ID)}`,
+          { headers: mailpitHeaders },
+        )
 
-      if (!messageResponse.ok) {
-        return null
-      }
+        if (!messageResponse.ok) {
+          return null
+        }
 
-      const messageBody = (await messageResponse.json()) as Record<string, unknown>
-      const invitationUrl = extractInvitationUrl(messageBody)
+        const messageBody = (await messageResponse.json()) as Record<string, unknown>
+        const invitationUrl = extractInvitationUrl(messageBody)
 
-      if (!invitationUrl) {
-        return null
-      }
+        if (!invitationUrl) {
+          return null
+        }
 
-      matchedMessageId = matchingMessage.ID
-      matchedInvitationUrl = invitationUrl
+        matchedMessageId = matchingMessage.ID
+        matchedInvitationUrl = invitationUrl
 
-      return invitationUrl
-    }, { timeout: 60_000 })
+        return invitationUrl
+      },
+      { timeout: 60_000 },
+    )
     .not.toBeNull()
 
   if (!matchedMessageId || !matchedInvitationUrl) {
@@ -332,7 +341,9 @@ async function tryRecoverAcceptedManagerStateFromExistingAccount(
     await expect(
       inviteePage.getByRole('button', { name: 'Continue to secure sign in', exact: true }),
     ).toBeVisible({ timeout: 10_000 })
-    await inviteePage.getByRole('button', { name: 'Continue to secure sign in', exact: true }).click()
+    await inviteePage
+      .getByRole('button', { name: 'Continue to secure sign in', exact: true })
+      .click()
 
     const loginResponse = await loginResponsePromise
 
@@ -377,17 +388,22 @@ async function recoverAcceptedManagerRolePickerState(
   const ownerApiContext = await createOwnerApiContext(page)
 
   try {
-    const acceptedInvitationsResponse = await ownerApiContext.get(`/api${OWNER_ENDPOINTS.invitations}`, {
-      params: {
-        limit: '200',
-        page: '1',
-        status: 'ACCEPTED',
+    const acceptedInvitationsResponse = await ownerApiContext.get(
+      `/api${OWNER_ENDPOINTS.invitations}`,
+      {
+        params: {
+          limit: '200',
+          page: '1',
+          status: 'ACCEPTED',
+        },
       },
-    })
+    )
 
-    const acceptedInvitations = acceptedInvitationsResponse.status() === 200
-      ? ((await acceptedInvitationsResponse.json()) as OwnerInvitationListResponse).invitations ?? []
-      : []
+    const acceptedInvitations =
+      acceptedInvitationsResponse.status() === 200
+        ? (((await acceptedInvitationsResponse.json()) as OwnerInvitationListResponse)
+            .invitations ?? [])
+        : []
 
     for (const restaurant of restaurants) {
       const managersResponse = await ownerApiContext.get(
@@ -470,9 +486,7 @@ async function completeInvitationRegistration(
     `Accepted manager invitation registration failed at ${registerResponse?.url() ?? 'unknown endpoint'}`,
   ).toBe(201)
 
-  await expect
-    .poll(() => new URL(page.url()).pathname, { timeout: 60_000 })
-    .not.toBe('/register')
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 60_000 }).not.toBe('/register')
 
   await expect(page).toHaveURL(new RegExp(`/invitation/${encodeURIComponent(token)}$`), {
     timeout: 60_000,
@@ -486,27 +500,28 @@ export async function signInAcceptedManager(page: Page, inviteFixture: ManagerIn
 }
 
 async function waitForAcceptedManagerRoles(page: Page) {
-  let settledSession:
-    | {
-        activeRole: string | null
-        roles: string[]
-      }
-    | null = null
+  let settledSession: {
+    activeRole: string | null
+    roles: string[]
+  } | null = null
 
   await expect
-    .poll(async () => {
-      try {
-        const storedSession = await readStoredAuthSession(page)
-        settledSession = {
-          activeRole: storedSession.activeRole?.selectedRole.role ?? null,
-          roles: storedSession.roles.map((role) => role.role).sort(),
+    .poll(
+      async () => {
+        try {
+          const storedSession = await readStoredAuthSession(page)
+          settledSession = {
+            activeRole: storedSession.activeRole?.selectedRole.role ?? null,
+            roles: storedSession.roles.map((role) => role.role).sort(),
+          }
+          return settledSession.roles
+        } catch {
+          settledSession = null
+          return null
         }
-        return settledSession.roles
-      } catch {
-        settledSession = null
-        return null
-      }
-    }, { timeout: 20_000 })
+      },
+      { timeout: 20_000 },
+    )
     .toEqual(['CUSTOMER', 'MANAGER'])
 
   if (!settledSession) {
@@ -523,21 +538,21 @@ export async function waitForAcceptedManagerRolePicker(page: Page) {
   const rolePickerHeading = page.getByRole('heading', { name: /Choose your workspace/i })
 
   const resolutionState = await expect
-    .poll(async () => {
-      if (/\/role-picker$/.test(new URL(page.url()).pathname)) {
-        return 'role-picker'
-      }
+    .poll(
+      async () => {
+        if (/\/role-picker$/.test(new URL(page.url()).pathname)) {
+          return 'role-picker'
+        }
 
-      return (await acceptedPageContinueButton.isVisible().catch(() => false)) ? 'continue' : null
-    }, { timeout: 20_000 })
+        return (await acceptedPageContinueButton.isVisible().catch(() => false)) ? 'continue' : null
+      },
+      { timeout: 20_000 },
+    )
     .toBeTruthy()
 
   if (!/\/role-picker$/.test(new URL(page.url()).pathname)) {
     await expect(acceptedPageContinueButton).toBeEnabled({ timeout: 10_000 })
-    await Promise.all([
-      page.waitForURL(/\/role-picker$/),
-      acceptedPageContinueButton.click(),
-    ])
+    await Promise.all([page.waitForURL(/\/role-picker$/), acceptedPageContinueButton.click()])
   }
 
   const storedSession = await waitForAcceptedManagerRoles(page)
@@ -567,7 +582,10 @@ export async function provisionAcceptedManagerRolePickerState(
   const managersResponsePromise = page.waitForResponse(
     (response) =>
       response.request().method() === 'GET' &&
-      responsePathEndsWith(response.url(), OWNER_ENDPOINTS.restaurantManagers(selectedRestaurant.id)),
+      responsePathEndsWith(
+        response.url(),
+        OWNER_ENDPOINTS.restaurantManagers(selectedRestaurant.id),
+      ),
     { timeout: 20_000 },
   )
   const invitationsResponsePromise = page.waitForResponse(
@@ -587,13 +605,19 @@ export async function provisionAcceptedManagerRolePickerState(
   await page.getByRole('button', { name: 'Invite Manager', exact: true }).click()
 
   const inviteDialog = page.getByRole('dialog')
-  await expect(inviteDialog.getByRole('heading', { name: 'Invite a new Manager', exact: true })).toBeVisible()
+  await expect(
+    inviteDialog.getByRole('heading', { name: 'Invite a new Manager', exact: true }),
+  ).toBeVisible()
   await inviteDialog.getByLabel('Manager name').fill(inviteFixture.name)
   await inviteDialog.getByLabel('Email address').fill(inviteFixture.email)
 
   const createManagerResponsePromise = page.waitForResponse(
     (response) =>
-      isOwnerManagerCreateResponse(response.url(), response.request().method(), selectedRestaurant.id),
+      isOwnerManagerCreateResponse(
+        response.url(),
+        response.request().method(),
+        selectedRestaurant.id,
+      ),
     { timeout: 20_000 },
   )
   const refreshInvitationsResponsePromise = page.waitForResponse(
@@ -623,7 +647,9 @@ export async function provisionAcceptedManagerRolePickerState(
   try {
     await inviteePage.goto(invitationUrl)
     await expect(inviteePage).toHaveURL(
-      new RegExp(`^${playwrightHarnessEnv.baseURL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/invitation/${encodeURIComponent(token)}$`),
+      new RegExp(
+        `^${playwrightHarnessEnv.baseURL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/invitation/${encodeURIComponent(token)}$`,
+      ),
     )
     await expect(inviteePage.getByText(inviteFixture.email)).toBeVisible()
     await expect(inviteePage.getByText(/Choose the right continuation/i)).toBeVisible()
@@ -638,10 +664,7 @@ export async function provisionAcceptedManagerRolePickerState(
     const acceptInvitationResponsePromise = inviteePage.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
-        responsePathEndsWith(
-          response.url(),
-          `/v1/invitations/${encodeURIComponent(token)}/accept`,
-        ),
+        responsePathEndsWith(response.url(), `/v1/invitations/${encodeURIComponent(token)}/accept`),
       { timeout: 20_000 },
     )
     await inviteePage.getByRole('button', { name: /accept(?: manager)? invitation/i }).click()
@@ -649,7 +672,7 @@ export async function provisionAcceptedManagerRolePickerState(
     const acceptInvitationResponse = await acceptInvitationResponsePromise
     expect(acceptInvitationResponse.status()).toBe(200)
 
-  const storedSession = await waitForAcceptedManagerRoles(inviteePage)
+    const storedSession = await waitForAcceptedManagerRoles(inviteePage)
 
     const sortedRoles = [...storedSession.roles].sort()
     expect(sortedRoles).toEqual(['CUSTOMER', 'MANAGER'])

@@ -22,8 +22,6 @@ describe('Gate B active-role-only consumer contract - repo-root runtime docs', (
     expect(envReadme).not.toContain(
       'The current compose graph may still start `zitadel-complement-token-target`',
     )
-    expect(envReadme).not.toContain(
-      'if Session API login brokering remains enabled',
-    )
+    expect(envReadme).not.toContain('if Session API login brokering remains enabled')
   })
 })

@@ -44,9 +44,24 @@ export function KitchenHeader() {
 
   const statItems = [
     { label: 'Queue', value: stats?.queueCount ?? 0, color: 'text-blue-400', bg: 'bg-blue-500/20' },
-    { label: 'Cooking', value: stats?.preparingCount ?? 0, color: 'text-amber-400', bg: 'bg-amber-500/20' },
-    { label: 'Ready', value: stats?.readyCount ?? 0, color: 'text-green-400', bg: 'bg-green-500/20' },
-    { label: 'Done', value: stats?.completedToday ?? 0, color: 'text-gray-400', bg: 'bg-gray-500/20' },
+    {
+      label: 'Cooking',
+      value: stats?.preparingCount ?? 0,
+      color: 'text-amber-400',
+      bg: 'bg-amber-500/20',
+    },
+    {
+      label: 'Ready',
+      value: stats?.readyCount ?? 0,
+      color: 'text-green-400',
+      bg: 'bg-green-500/20',
+    },
+    {
+      label: 'Done',
+      value: stats?.completedToday ?? 0,
+      color: 'text-gray-400',
+      bg: 'bg-gray-500/20',
+    },
   ]
 
   return (
@@ -73,9 +88,7 @@ export function KitchenHeader() {
             {isLoading ? (
               <Skeleton className='h-3.5 w-4 bg-white/10' />
             ) : (
-              <span className={`text-xs font-bold ${stat.color}`}>
-                {stat.value}
-              </span>
+              <span className={`text-xs font-bold ${stat.color}`}>{stat.value}</span>
             )}
             <span className='text-[10px] font-medium text-white/50'>{stat.label}</span>
           </div>
@@ -83,7 +96,10 @@ export function KitchenHeader() {
       </div>
 
       <div className='flex items-center gap-3'>
-        <div className='text-4xl font-light tracking-wider text-white/90' style={{ fontFamily: 'monospace' }}>
+        <div
+          className='text-4xl font-light tracking-wider text-white/90'
+          style={{ fontFamily: 'monospace' }}
+        >
           {clock}
         </div>
 
@@ -96,7 +112,9 @@ export function KitchenHeader() {
               : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 hover:text-emerald-100'
           }`}
           aria-label={alertsMuted ? 'Unmute kitchen alerts' : 'Mute kitchen alerts'}
-          title={alertsMuted ? 'Alerts muted: sound and flash off' : 'Alerts on: sound and flash on'}
+          title={
+            alertsMuted ? 'Alerts muted: sound and flash off' : 'Alerts on: sound and flash on'
+          }
         >
           {alertsMuted ? <VolumeX className='h-5 w-5' /> : <Volume2 className='h-5 w-5' />}
           <span className='text-[11px] font-semibold uppercase tracking-[0.18em]'>

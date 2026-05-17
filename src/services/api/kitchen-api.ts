@@ -28,9 +28,7 @@ const isServiceMode = (value: unknown): value is ServiceMode =>
   value === 'WAITER' || value === 'SELF_SERVICE'
 
 const resolveServiceModeFromOrders = (
-  orders:
-    | ReadonlyArray<{ serviceMode: ServiceMode }>
-    | undefined,
+  orders: ReadonlyArray<{ serviceMode: ServiceMode }> | undefined,
 ) => {
   const candidate = orders?.[0]?.serviceMode
   return isServiceMode(candidate) ? candidate : null
@@ -111,16 +109,24 @@ export const kitchenApi = baseApi.injectEndpoints({
 
 export function useKitchenServiceModeAuthority(defaultMode: ServiceMode = 'WAITER') {
   const queueMode = useAppSelector((state) =>
-    resolveServiceModeFromOrders(kitchenApi.endpoints.getKitchenQueue.select(undefined)(state).data?.orders),
+    resolveServiceModeFromOrders(
+      kitchenApi.endpoints.getKitchenQueue.select(undefined)(state).data?.orders,
+    ),
   )
   const preparingMode = useAppSelector((state) =>
-    resolveServiceModeFromOrders(kitchenApi.endpoints.getKitchenPreparing.select(undefined)(state).data?.orders),
+    resolveServiceModeFromOrders(
+      kitchenApi.endpoints.getKitchenPreparing.select(undefined)(state).data?.orders,
+    ),
   )
   const readyMode = useAppSelector((state) =>
-    resolveServiceModeFromOrders(kitchenApi.endpoints.getKitchenReady.select(undefined)(state).data?.orders),
+    resolveServiceModeFromOrders(
+      kitchenApi.endpoints.getKitchenReady.select(undefined)(state).data?.orders,
+    ),
   )
   const completedMode = useAppSelector((state) =>
-    resolveServiceModeFromOrders(kitchenApi.endpoints.getKitchenCompleted.select(undefined)(state).data?.orders),
+    resolveServiceModeFromOrders(
+      kitchenApi.endpoints.getKitchenCompleted.select(undefined)(state).data?.orders,
+    ),
   )
 
   const derivedMode = queueMode ?? preparingMode ?? readyMode ?? completedMode
@@ -141,7 +147,7 @@ export const {
   useGetKitchenReadyQuery,
   useGetKitchenCompletedQuery,
   useGetKitchenStatsQuery,
-  
+
   usePrepareOrderMutation,
   useReadyOrderMutation,
 } = kitchenApi

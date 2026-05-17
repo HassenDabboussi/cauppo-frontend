@@ -21,16 +21,24 @@ const workspaceRoot = resolve(currentDir, '..', '..')
 const delegatedRunnerPath = resolve(currentDir, 'run-playwright.mjs')
 const approvedEnvFilePath = resolve(workspaceRoot, 'envs/.env.test')
 const composeSequencingProofFile = resolve(workspaceRoot, 'tmp-compose-e2e-sequencing-proof.json')
-const readinessArtifactPath = resolve(workspaceRoot, 'tmp-sprint29-table-ordering-lane-readiness.json')
-const certificationArtifactPath = resolve(workspaceRoot, 'tmp-sprint29-table-ordering-certification.json')
-const sprint27ReadinessArtifactPath = resolve(workspaceRoot, 'tmp-sprint27-customer-lane-readiness.json')
-const sprint28ReadinessArtifactPath = resolve(workspaceRoot, 'tmp-sprint28-customer-product-lane-readiness.json')
+const readinessArtifactPath = resolve(
+  workspaceRoot,
+  'tmp-sprint29-table-ordering-lane-readiness.json',
+)
+const certificationArtifactPath = resolve(
+  workspaceRoot,
+  'tmp-sprint29-table-ordering-certification.json',
+)
+const sprint27ReadinessArtifactPath = resolve(
+  workspaceRoot,
+  'tmp-sprint27-customer-lane-readiness.json',
+)
+const sprint28ReadinessArtifactPath = resolve(
+  workspaceRoot,
+  'tmp-sprint28-customer-product-lane-readiness.json',
+)
 const supportedExecutionModes = new Set(['host-run', 'compose-backed'])
-const retiredOldModelSpecPatterns = [
-  /sprint28.*grouping/i,
-  /grouped-ticket/i,
-  /linked-order/i,
-]
+const retiredOldModelSpecPatterns = [/sprint28.*grouping/i, /grouped-ticket/i, /linked-order/i]
 const sprint27CustomerPassword = 'Sprint27Customer123!'
 const sprint29CustomerPassword = 'Sprint29Customer123!'
 const fixedSprint29CustomerIdentities = [
@@ -60,7 +68,8 @@ const fixedSprint29CustomerIdentities = [
 const [requestedMode, requestedPhase, ...forwardedArgs] = process.argv.slice(2)
 const executionMode = supportedExecutionModes.has(requestedMode) ? requestedMode : 'host-run'
 const rawPhase = supportedExecutionModes.has(requestedMode) ? requestedPhase : requestedMode
-const phaseArgument = typeof rawPhase === 'string' && rawPhase.trim().length > 0 ? rawPhase : 'phase-a'
+const phaseArgument =
+  typeof rawPhase === 'string' && rawPhase.trim().length > 0 ? rawPhase : 'phase-a'
 const extraArgs = supportedExecutionModes.has(requestedMode)
   ? forwardedArgs
   : process.argv.slice(2).filter((value, index) => index > 0)
@@ -136,13 +145,22 @@ const individualProof = resolveSprint29TableOrderingIndividualProof(phaseArgumen
 const fixedStaffArtifacts = [
   {
     emailKey: 'managerEmail',
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint23-accepted-manager-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint23-accepted-manager-metadata.json',
+    ),
     role: 'manager',
-    storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint23-accepted-manager-storage.json'),
+    storagePath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint23-accepted-manager-storage.json',
+    ),
   },
   {
     emailKey: 'waiterEmail',
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint24-accepted-waiter-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint24-accepted-waiter-metadata.json',
+    ),
     role: 'waiter',
     storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint24-accepted-waiter-storage.json'),
   },
@@ -154,9 +172,15 @@ const fixedStaffArtifacts = [
   },
   {
     emailKey: 'cashierEmail',
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint26-accepted-cashier-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint26-accepted-cashier-metadata.json',
+    ),
     role: 'cashier',
-    storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint26-accepted-cashier-storage.json'),
+    storagePath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint26-accepted-cashier-storage.json',
+    ),
   },
 ]
 
@@ -166,12 +190,15 @@ if (!phase && phaseArgument !== 'individual' && !individualProof) {
   )
 }
 
-const specs = phaseArgument === 'individual'
-  ? sprint29TableOrderingIndividualSpecOrder
-  : individualProof
-    ? individualProof.specs
-    : phase.specs
-const missingSpecs = specs.filter((specPath) => !existsSync(resolve(workspaceRoot, 'frontend', specPath)))
+const specs =
+  phaseArgument === 'individual'
+    ? sprint29TableOrderingIndividualSpecOrder
+    : individualProof
+      ? individualProof.specs
+      : phase.specs
+const missingSpecs = specs.filter(
+  (specPath) => !existsSync(resolve(workspaceRoot, 'frontend', specPath)),
+)
 const retiredOldModelSpecs = specs.filter((specPath) =>
   retiredOldModelSpecPatterns.some((pattern) => pattern.test(specPath)),
 )
@@ -206,7 +233,10 @@ const resolveReusableCustomerIdentities = () => {
       if (typeof primary?.email === 'string' && primary.email.length > 0) {
         identities.push({
           email: primary.email,
-          password: approvedHostEnv.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ?? process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ?? '',
+          password:
+            approvedHostEnv.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ??
+            process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ??
+            '',
           source: 'tmp-sprint28-customer-product-lane-readiness.json primary customer',
         })
       }
@@ -214,7 +244,10 @@ const resolveReusableCustomerIdentities = () => {
       if (typeof secondary?.email === 'string' && secondary.email.length > 0) {
         identities.push({
           email: secondary.email,
-          password: approvedHostEnv.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ?? process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ?? sprint27CustomerPassword,
+          password:
+            approvedHostEnv.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ??
+            process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ??
+            sprint27CustomerPassword,
           source: 'tmp-sprint28-customer-product-lane-readiness.json secondary customer',
         })
       }
@@ -242,33 +275,69 @@ const resolveReusableCustomerIdentities = () => {
 
   return [
     {
-      email: process.env.CAUPPO_SPRINT29_CUSTOMER_EMAIL ?? approvedHostEnv.CAUPPO_SPRINT29_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT29_CUSTOMER_PASSWORD ?? approvedHostEnv.CAUPPO_SPRINT29_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT29_CUSTOMER_EMAIL ??
+        approvedHostEnv.CAUPPO_SPRINT29_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT29_CUSTOMER_PASSWORD ??
+        approvedHostEnv.CAUPPO_SPRINT29_CUSTOMER_PASSWORD ??
+        '',
       source: 'CAUPPO_SPRINT29_CUSTOMER_EMAIL',
     },
     {
-      email: process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL ?? approvedHostEnv.CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD ?? approvedHostEnv.CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL ??
+        approvedHostEnv.CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD ??
+        approvedHostEnv.CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD ??
+        '',
       source: 'CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL',
     },
     {
-      email: process.env.CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL ?? approvedHostEnv.CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT29_THIRD_CUSTOMER_PASSWORD ?? approvedHostEnv.CAUPPO_SPRINT29_THIRD_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL ??
+        approvedHostEnv.CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT29_THIRD_CUSTOMER_PASSWORD ??
+        approvedHostEnv.CAUPPO_SPRINT29_THIRD_CUSTOMER_PASSWORD ??
+        '',
       source: 'CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL',
     },
     {
-      email: process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ?? approvedHostEnv.CAUPPO_SPRINT28_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ?? approvedHostEnv.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ??
+        approvedHostEnv.CAUPPO_SPRINT28_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ??
+        approvedHostEnv.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ??
+        '',
       source: 'CAUPPO_SPRINT28_CUSTOMER_EMAIL',
     },
     {
-      email: process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ?? approvedHostEnv.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ?? approvedHostEnv.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ??
+        approvedHostEnv.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ??
+        approvedHostEnv.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ??
+        '',
       source: 'CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL',
     },
     {
-      email: process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ?? approvedHostEnv.CAUPPO_SPRINT27_CUSTOMER_EMAIL ?? '',
-      password: process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ?? approvedHostEnv.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ?? '',
+      email:
+        process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ??
+        approvedHostEnv.CAUPPO_SPRINT27_CUSTOMER_EMAIL ??
+        '',
+      password:
+        process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ??
+        approvedHostEnv.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ??
+        '',
       source: 'CAUPPO_SPRINT27_CUSTOMER_EMAIL',
     },
     ...identities,
@@ -288,7 +357,12 @@ const resolveReusableCustomerIdentities = () => {
       source: 'reusable Sprint 27 extra customer fixture',
     },
     ...fixedSprint29CustomerIdentities,
-  ].filter((identity, index, all) => identity.email && identity.password && all.findIndex((candidate) => candidate.email === identity.email) === index)
+  ].filter(
+    (identity, index, all) =>
+      identity.email &&
+      identity.password &&
+      all.findIndex((candidate) => candidate.email === identity.email) === index,
+  )
 }
 
 const validateFixedStaffArtifacts = () => {
@@ -298,7 +372,9 @@ const validateFixedStaffArtifacts = () => {
 
   for (const artifact of fixedStaffArtifacts) {
     if (!existsSync(artifact.metadataPath) || !existsSync(artifact.storagePath)) {
-      blockers.push(`Missing fixed ${artifact.role} auth artifact. Refusing to register or seed a replacement during Sprint 29 certification.`)
+      blockers.push(
+        `Missing fixed ${artifact.role} auth artifact. Refusing to register or seed a replacement during Sprint 29 certification.`,
+      )
       continue
     }
 
@@ -318,7 +394,9 @@ const validateFixedStaffArtifacts = () => {
       canonicalRestaurantId ??= restaurantId
 
       if (restaurantId !== canonicalRestaurantId) {
-        blockers.push(`Fixed ${artifact.role} restaurantId ${restaurantId} does not match manager restaurantId ${canonicalRestaurantId}.`)
+        blockers.push(
+          `Fixed ${artifact.role} restaurantId ${restaurantId} does not match manager restaurantId ${canonicalRestaurantId}.`,
+        )
       }
 
       identities.push({
@@ -329,7 +407,9 @@ const validateFixedStaffArtifacts = () => {
         storagePath: artifact.storagePath,
       })
     } catch (error) {
-      blockers.push(`Failed to parse fixed ${artifact.role} metadata: ${error instanceof Error ? error.message : String(error)}`)
+      blockers.push(
+        `Failed to parse fixed ${artifact.role} metadata: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
   }
 
@@ -442,13 +522,18 @@ const validateFixedCustomerCredentials = async () => {
       continue
     }
 
-    const label = ['Primary', 'Secondary', 'Third'][selectedCustomers.length] ?? `Customer ${selectedCustomers.length + 1}`
+    const label =
+      ['Primary', 'Secondary', 'Third'][selectedCustomers.length] ??
+      `Customer ${selectedCustomers.length + 1}`
     const candidateProbe = await validateLogin(candidate, label)
 
     if (!candidateProbe.blocker) {
       selectedCustomers.push(candidate)
       probes[label.toLowerCase()] = candidateProbe.probe
-    } else if (candidate.seedWhenMissing === true && candidateProbe.probe?.loginProbe?.status !== 429) {
+    } else if (
+      candidate.seedWhenMissing === true &&
+      candidateProbe.probe?.loginProbe?.status !== 429
+    ) {
       const registerProbe = await registerFixedCustomer(candidate, label)
 
       if (registerProbe.blocker) {
@@ -495,24 +580,30 @@ const validateFixedCustomerCredentials = async () => {
     probes,
     seedResults,
     env: {
-      ...(primary ? {
-        CAUPPO_SPRINT29_CUSTOMER_EMAIL: primary.email,
-        CAUPPO_SPRINT29_CUSTOMER_PASSWORD: primary.password,
-        CAUPPO_SPRINT28_CUSTOMER_EMAIL: primary.email,
-        CAUPPO_SPRINT28_CUSTOMER_PASSWORD: primary.password,
-        CAUPPO_SPRINT27_CUSTOMER_EMAIL: primary.email,
-        CAUPPO_SPRINT27_CUSTOMER_PASSWORD: primary.password,
-      } : {}),
-      ...(secondary ? {
-        CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL: secondary.email,
-        CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD: secondary.password,
-        CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL: secondary.email,
-        CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD: secondary.password,
-      } : {}),
-      ...(third ? {
-        CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL: third.email,
-        CAUPPO_SPRINT29_THIRD_CUSTOMER_PASSWORD: third.password,
-      } : {}),
+      ...(primary
+        ? {
+            CAUPPO_SPRINT29_CUSTOMER_EMAIL: primary.email,
+            CAUPPO_SPRINT29_CUSTOMER_PASSWORD: primary.password,
+            CAUPPO_SPRINT28_CUSTOMER_EMAIL: primary.email,
+            CAUPPO_SPRINT28_CUSTOMER_PASSWORD: primary.password,
+            CAUPPO_SPRINT27_CUSTOMER_EMAIL: primary.email,
+            CAUPPO_SPRINT27_CUSTOMER_PASSWORD: primary.password,
+          }
+        : {}),
+      ...(secondary
+        ? {
+            CAUPPO_SPRINT29_SECOND_CUSTOMER_EMAIL: secondary.email,
+            CAUPPO_SPRINT29_SECOND_CUSTOMER_PASSWORD: secondary.password,
+            CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL: secondary.email,
+            CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD: secondary.password,
+          }
+        : {}),
+      ...(third
+        ? {
+            CAUPPO_SPRINT29_THIRD_CUSTOMER_EMAIL: third.email,
+            CAUPPO_SPRINT29_THIRD_CUSTOMER_PASSWORD: third.password,
+          }
+        : {}),
     },
   }
 }
@@ -566,7 +657,10 @@ const collectReadiness = async () => {
   }
 
   const healthChecks = await Promise.all([
-    probeHttp({ url: 'http://auth.cauppo.localhost/ui/v2/login/healthy', requireHealthyBodyStatus: true }),
+    probeHttp({
+      url: 'http://auth.cauppo.localhost/ui/v2/login/healthy',
+      requireHealthyBodyStatus: true,
+    }),
     probeHttp({ url: 'http://app.cauppo.localhost/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:3001/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:3002/health', requireHealthyBodyStatus: true }),
@@ -578,7 +672,9 @@ const collectReadiness = async () => {
 
   for (const check of healthChecks) {
     if (!check.ok) {
-      blockers.push(`Health probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`)
+      blockers.push(
+        `Health probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`,
+      )
     }
   }
 
@@ -591,7 +687,9 @@ const collectReadiness = async () => {
 
   for (const check of routeChecks) {
     if (!check.ok) {
-      blockers.push(`Browser-entry probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`)
+      blockers.push(
+        `Browser-entry probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`,
+      )
     }
   }
 
@@ -613,18 +711,20 @@ const collectReadiness = async () => {
       fixedCustomerLogin: customers.blockers.length === 0,
       fixedStaffArtifacts: staff.blockers.length === 0,
       stackHealth: healthChecks.every((check) => check.ok),
-      realtimeReady: notificationHealth?.checks?.replaySafe === 'ok' || executionMode !== 'compose-backed',
+      realtimeReady:
+        notificationHealth?.checks?.replaySafe === 'ok' || executionMode !== 'compose-backed',
       fixedCustomerSeedAttempts: customers.seedResults.length,
     },
   }
 }
 
 const readinessChecks = await collectReadiness()
-const lanePhase = phaseArgument === 'individual'
-  ? { id: 'individual', title: 'Individual E2E proofs in required order' }
-  : individualProof
-    ? individualProof
-    : phase
+const lanePhase =
+  phaseArgument === 'individual'
+    ? { id: 'individual', title: 'Individual E2E proofs in required order' }
+    : individualProof
+      ? individualProof
+      : phase
 const readiness = {
   generatedAt: new Date().toISOString(),
   command: `node ./e2e/run-sprint29-table-ordering-certification.mjs ${executionMode} ${lanePhase.id}`,
@@ -640,7 +740,8 @@ const readiness = {
   },
   fixedIdentityPolicy: {
     customerRegistrationAllowedDuringCertification: false,
-    customerRegistrationPolicy: 'login-first fixed deterministic customer fixture seeding only when missing',
+    customerRegistrationPolicy:
+      'login-first fixed deterministic customer fixture seeding only when missing',
     requiredCustomerCount: 3,
     staffRegistrationAllowedDuringCertification: false,
     staffRoles: ['manager', 'waiter', 'cashier', 'chef'],
@@ -701,10 +802,8 @@ if (lanePhase.id === 'phase-a') {
   process.exit(0)
 }
 
-const runSpec = (specPath) => spawnSync(
-  process.execPath,
-  [delegatedRunnerPath, executionMode, specPath, ...extraArgs],
-  {
+const runSpec = (specPath) =>
+  spawnSync(process.execPath, [delegatedRunnerPath, executionMode, specPath, ...extraArgs], {
     env: {
       ...dockerEnv,
       ...approvedHostEnv,
@@ -717,8 +816,7 @@ const runSpec = (specPath) => spawnSync(
       CAUPPO_PLAYWRIGHT_SPRINT29_FORBID_ROLE_PICKER: 'true',
     },
     stdio: 'inherit',
-  },
-)
+  })
 
 let result
 const specResults = []

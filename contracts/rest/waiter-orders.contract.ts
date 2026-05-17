@@ -13,7 +13,7 @@ export interface StaffTableOrderParticipantSection {
   participantId: string
   customerId: string
   displayName: string
-  role: 'ORGANIZER' | 'PARTICIPANT'
+  role: 'ORGANIZER' | 'PARTICIPANT' | 'WAITER'
   subtotal: number
   lines: ReadonlyArray<StaffTableOrderParticipantLine>
 }
@@ -85,8 +85,8 @@ export interface WaiterAcceptOrderResponse {
   status: 'ACCEPTED'
   serviceMode: string
   tableId: string
-  tableSessionId: string
-  participationMode: string
+  tableSessionId: string | null
+  participationMode: string | null
   tableNumber: string
   restaurantId: string
   subtotal: number
@@ -121,8 +121,8 @@ export interface WaiterServeOrderResponse {
   status: 'SERVED'
   serviceMode: string
   tableId: string
-  tableSessionId: string
-  participationMode: string
+  tableSessionId: string | null
+  participationMode: string | null
   tableNumber: string
   restaurantId: string
   subtotal: number
@@ -152,20 +152,86 @@ export interface WaiterServeOrderResponse {
   }>
 }
 
-export interface WaiterAssistedOrderItemInput {
-  menuItemId: string
-  quantity: number
-  notes?: string
-  selectedExtras: ReadonlyArray<string>
-}
-
-export interface WaiterAssistedOrderRequest {
+export interface CreateWaiterOrderRequest {
   tableId: string
-  tableSessionId?: string
-  participationMode: 'SHARED_ORDER'
-  items: ReadonlyArray<WaiterAssistedOrderItemInput>
+  items: ReadonlyArray<{
+    menuItemId: string
+    quantity: number
+    notes?: string | null
+    selectedExtras?: ReadonlyArray<string>
+  }>
 }
 
-export interface WaiterAssistedOrderResponse {
+export interface CreateWaiterOrderResponse {
   id: string
+  status: 'ACCEPTED'
+  serviceMode: string
+  tableId: string
+  tableSessionId: string | null
+  participationMode: string | null
+  tableNumber: string
+  restaurantId: string
+  subtotal: number
+  totalPrice: number
+  createdAt: string
+  items: ReadonlyArray<{
+    id: string
+    menuItemId: string
+    menuItemName: string
+    quantity: number
+    notes: string
+    itemPrice: number
+    extrasPrice: number
+    lineTotal: number
+    selectedExtras: ReadonlyArray<{
+      id: string
+      name: string
+      price: number
+    }>
+  }>
+}
+
+export interface WaiterOrderDetailResponse {
+  id: string
+  restaurantId: string
+  tableId: string
+  tableNumber: string
+  tableSessionId: string | null
+  participationMode: string | null
+  customerId: string | null
+  customerName: string
+  status: string
+  tableTotal?: number
+  participantSections?: ReadonlyArray<StaffTableOrderParticipantSection>
+  totalPrice: number
+  createdAt: string
+  acceptedAt?: string
+  acceptedBy?: {
+    id: string
+    name: string
+  } | null
+  preparingStartedAt?: string | null
+  readyAt?: string | null
+  servedAt?: string | null
+  paidAt?: string | null
+  cancelledAt?: string | null
+  items: ReadonlyArray<{
+    id: string
+    menuItemId: string
+    name: string
+    quantity: number
+    notes?: string | null
+    itemPrice: number
+    extrasPrice: number
+    lineTotal: number
+    extras: ReadonlyArray<{
+      name: string
+      price: number
+    }>
+  }>
+  timeline: ReadonlyArray<{
+    status: string
+    timestamp: string
+    actor: unknown
+  }>
 }

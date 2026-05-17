@@ -58,13 +58,8 @@ export function CustomerProfileShell() {
   const navigate = useNavigate()
   const { data: profile } = useGetCustomerProfileQuery()
   const { data: activeOrder } = useGetCustomerActiveOrderQuery(undefined)
-  const {
-    activeWorkspace,
-    exitDialog,
-    isExiting,
-    requestLogout,
-    requestScanToOrder,
-  } = useCustomerSessionExit()
+  const { activeWorkspace, exitDialog, isExiting, requestLogout, requestScanToOrder } =
+    useCustomerSessionExit()
   const displayName = profile?.name?.trim() || profile?.username?.trim() || 'Customer'
   const activeOrderCount = activeOrder?.order ? 1 : 0
   const initials = getInitials(displayName)
@@ -80,16 +75,22 @@ export function CustomerProfileShell() {
               </AvatarFallback>
             </Avatar>
             <div>
-              <p className='text-xs font-semibold uppercase tracking-[0.22em] text-primary'>Customer Hub</p>
+              <p className='text-xs font-semibold uppercase tracking-[0.22em] text-primary'>
+                Customer Hub
+              </p>
               <h1 className='text-2xl font-semibold text-neutral-dark'>{displayName}</h1>
-              <p className='mt-1 text-sm text-neutral-500'>Live orders, history, feedbacks, and account for {displayName}.</p>
+              <p className='mt-1 text-sm text-neutral-500'>
+                Live orders, history, feedbacks, and account for {displayName}.
+              </p>
               <p className='text-xs text-neutral-400'>{profile?.email ?? 'Loading account...'}</p>
             </div>
           </div>
           <div className='flex flex-wrap gap-2'>
             {activeWorkspace ? (
               <Button
-                onClick={() => navigate(`/table/${activeWorkspace.tableId}/menu`, { replace: true })}
+                onClick={() =>
+                  navigate(`/table/${activeWorkspace.tableId}/menu`, { replace: true })
+                }
                 size='sm'
                 type='button'
                 variant='outline'

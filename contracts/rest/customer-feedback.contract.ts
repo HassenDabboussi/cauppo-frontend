@@ -46,14 +46,12 @@ export interface CustomerFeedbackDetail {
   rating: number
   comment: string | null
   createdAt: string
-  order:
-    | {
-        tableNumber: string | null
-        totalPrice: number | null
-        itemCount: number | null
-        createdAt: string | null
-      }
-    | null
+  order: {
+    tableNumber: string | null
+    totalPrice: number | null
+    itemCount: number | null
+    createdAt: string | null
+  } | null
 }
 
 export interface CustomerFeedbackSubmitRequest {

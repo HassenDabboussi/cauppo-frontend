@@ -26,7 +26,11 @@ const managerFeedbackBatchEndpoints = {
   summary: '/v1/manager/feedback/summary',
 } as const
 
-const feedbackStatuses = ['SUBMITTED', 'READ', 'ARCHIVED'] as const satisfies ReadonlyArray<FeedbackStatus>
+const feedbackStatuses = [
+  'SUBMITTED',
+  'READ',
+  'ARCHIVED',
+] as const satisfies ReadonlyArray<FeedbackStatus>
 const orderStatuses = [
   'PENDING',
   'ACCEPTED',
@@ -294,7 +298,8 @@ const normalizeManagerFeedbackDetail = (
           id: readString(response.order.id ?? response.orderId),
           status: normalizeManagerFeedbackOrderStatus(response.order.status),
           tableNumber: readNullableString(response.order.tableNumber),
-          totalPrice: typeof response.order.totalPrice === 'number' ? response.order.totalPrice : null,
+          totalPrice:
+            typeof response.order.totalPrice === 'number' ? response.order.totalPrice : null,
           createdAt: readNullableString(response.order.createdAt),
           servedAt: readNullableString(response.order.servedAt),
           acceptedBy:
@@ -328,9 +333,13 @@ const normalizeManagerFeedbackListResponse = (
   return {
     items,
     pagination: {
-      total: typeof response.pagination?.total === 'number' ? response.pagination.total : items.length,
+      total:
+        typeof response.pagination?.total === 'number' ? response.pagination.total : items.length,
       page: typeof response.pagination?.page === 'number' ? response.pagination.page : 1,
-      limit: typeof response.pagination?.limit === 'number' ? response.pagination.limit : items.length || 20,
+      limit:
+        typeof response.pagination?.limit === 'number'
+          ? response.pagination.limit
+          : items.length || 20,
       totalPages:
         typeof response.pagination?.totalPages === 'number'
           ? response.pagination.totalPages
@@ -425,7 +434,10 @@ const getManagerFeedbackItemTag = (feedbackId: string) => ({
 
 export const feedbackApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getManagerFeedbackList: builder.query<ManagerFeedbackListResponse, ManagerFeedbackListQuery | undefined>({
+    getManagerFeedbackList: builder.query<
+      ManagerFeedbackListResponse,
+      ManagerFeedbackListQuery | undefined
+    >({
       query: (query) => ({
         url: FEEDBACK_ENDPOINTS.managerList,
         params: toManagerFeedbackListParams(query),
@@ -443,7 +455,10 @@ export const feedbackApi = baseApi.injectEndpoints({
         normalizeManagerFeedbackDetail(response),
       providesTags: (_result, _error, feedbackId) => [getManagerFeedbackItemTag(feedbackId)],
     }),
-    getManagerFeedbackSummary: builder.query<ManagerFeedbackSummaryResponse, { period?: string } | undefined>({
+    getManagerFeedbackSummary: builder.query<
+      ManagerFeedbackSummaryResponse,
+      { period?: string } | undefined
+    >({
       query: (query) => ({
         url: managerFeedbackBatchEndpoints.summary,
         params:

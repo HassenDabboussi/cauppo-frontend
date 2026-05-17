@@ -72,7 +72,8 @@ function getDialogCopy(state: DialogState | null) {
         state.record.status === 'active'
           ? 'This will stop the promotion from affecting future order calculations. Existing orders remain unchanged.'
           : 'This will make the promotion available for future order calculations if the campaign is still within its valid date window.',
-      confirmLabel: state.record.status === 'active' ? 'Deactivate promotion' : 'Activate promotion',
+      confirmLabel:
+        state.record.status === 'active' ? 'Deactivate promotion' : 'Activate promotion',
     }
   }
 
@@ -152,15 +153,20 @@ export function ManagerPromotionsPage() {
                 <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
                   Manager promotions workspace
                 </Badge>
-                <Badge className='border-neutral-200 bg-surface text-neutral-dark' variant='outline'>
+                <Badge
+                  className='border-neutral-200 bg-surface text-neutral-dark'
+                  variant='outline'
+                >
                   Live adapters connected
                 </Badge>
               </div>
               <div className='space-y-2'>
-                <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>Promotions</h1>
+                <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>
+                  Promotions
+                </h1>
                 <p className='max-w-3xl text-sm leading-relaxed text-neutral-600'>
-                  Shape campaign visibility, promo-code readiness, activation, and detail analytics from
-                  one route with live promotion and menu adapters.
+                  Shape campaign visibility, promo-code readiness, activation, and detail analytics
+                  from one route with live promotion and menu adapters.
                 </p>
               </div>
             </div>
@@ -170,29 +176,45 @@ export function ManagerPromotionsPage() {
                 <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                   Promotions
                 </p>
-                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>{promotionsWorkspace.summary.total}</p>
-                <p className='mt-1 text-sm text-neutral-500'>Live records spanning order and item scopes.</p>
+                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
+                  {promotionsWorkspace.summary.total}
+                </p>
+                <p className='mt-1 text-sm text-neutral-500'>
+                  Live records spanning order and item scopes.
+                </p>
               </div>
               <div className='rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur'>
                 <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                   Active now
                 </p>
-                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>{promotionsWorkspace.summary.active}</p>
-                <p className='mt-1 text-sm text-neutral-500'>Campaigns currently affecting future pricing calculations.</p>
+                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
+                  {promotionsWorkspace.summary.active}
+                </p>
+                <p className='mt-1 text-sm text-neutral-500'>
+                  Campaigns currently affecting future pricing calculations.
+                </p>
               </div>
               <div className='rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur'>
                 <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                   Code required
                 </p>
-                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>{promotionsWorkspace.summary.codeRequired}</p>
-                <p className='mt-1 text-sm text-neutral-500'>Promo-code campaigns with live uniqueness checks.</p>
+                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
+                  {promotionsWorkspace.summary.codeRequired}
+                </p>
+                <p className='mt-1 text-sm text-neutral-500'>
+                  Promo-code campaigns with live uniqueness checks.
+                </p>
               </div>
               <div className='rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur'>
                 <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                   Ending soon
                 </p>
-                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>{promotionsWorkspace.summary.expiringSoon}</p>
-                <p className='mt-1 text-sm text-neutral-500'>Campaigns with a closing window in the next 7 days.</p>
+                <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
+                  {promotionsWorkspace.summary.expiringSoon}
+                </p>
+                <p className='mt-1 text-sm text-neutral-500'>
+                  Campaigns with a closing window in the next 7 days.
+                </p>
               </div>
             </div>
           </CardContent>
@@ -258,7 +280,9 @@ export function ManagerPromotionsPage() {
                 <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                   Shell guidance
                 </p>
-                <h2 className='text-xl font-semibold text-neutral-dark'>Keep the next promotions slices focused</h2>
+                <h2 className='text-xl font-semibold text-neutral-dark'>
+                  Keep the next promotions slices focused
+                </h2>
               </div>
 
               <div className='space-y-4 text-sm leading-relaxed text-neutral-600'>
@@ -266,10 +290,12 @@ export function ManagerPromotionsPage() {
                   <div className='flex items-start gap-3'>
                     <TicketPercent className='mt-0.5 h-4 w-4 text-primary' />
                     <div>
-                      <p className='font-medium text-neutral-dark'>Automatic versus code-required</p>
+                      <p className='font-medium text-neutral-dark'>
+                        Automatic versus code-required
+                      </p>
                       <p>
-                        The modal now saves either AUTOMATIC or CODE_REQUIRED promotions directly through
-                        the manager promotions adapter.
+                        The modal now saves either AUTOMATIC or CODE_REQUIRED promotions directly
+                        through the manager promotions adapter.
                       </p>
                     </div>
                   </div>
@@ -279,7 +305,9 @@ export function ManagerPromotionsPage() {
                   <div className='flex items-start gap-3'>
                     <CalendarRange className='mt-0.5 h-4 w-4 text-primary' />
                     <div>
-                      <p className='font-medium text-neutral-dark'>ITEM versus ORDER stays explicit</p>
+                      <p className='font-medium text-neutral-dark'>
+                        ITEM versus ORDER stays explicit
+                      </p>
                       <p>
                         Item-scoped promotions synchronize against the live Task 9 menu data, while
                         order-scoped promotions work against the qualifying basket total.
@@ -292,10 +320,12 @@ export function ManagerPromotionsPage() {
                   <div className='flex items-start gap-3'>
                     <Clock3 className='mt-0.5 h-4 w-4 text-primary' />
                     <div>
-                      <p className='font-medium text-neutral-dark'>Detail analytics summary is visible</p>
+                      <p className='font-medium text-neutral-dark'>
+                        Detail analytics summary is visible
+                      </p>
                       <p>
-                        Edit mode now shows the existing detail stats contract, including `current_uses`,
-                        weekly usage, monthly usage, and total discount given.
+                        Edit mode now shows the existing detail stats contract, including
+                        `current_uses`, weekly usage, monthly usage, and total discount given.
                       </p>
                     </div>
                   </div>
@@ -329,11 +359,14 @@ export function ManagerPromotionsPage() {
         promotion={dialogState?.mode === 'edit' ? dialogState.record : null}
       />
 
-      <Dialog onOpenChange={(open) => {
-        if (!open) {
-          setDialogState(null)
-        }
-      }} open={dialogState?.mode === 'toggle' || dialogState?.mode === 'delete'}>
+      <Dialog
+        onOpenChange={(open) => {
+          if (!open) {
+            setDialogState(null)
+          }
+        }}
+        open={dialogState?.mode === 'toggle' || dialogState?.mode === 'delete'}
+      >
         <DialogContent className='max-w-xl'>
           <DialogHeader>
             <DialogTitle>{dialogCopy?.title}</DialogTitle>
@@ -367,8 +400,8 @@ export function ManagerPromotionsPage() {
             </div>
           ) : (
             <div className='rounded-2xl border border-dashed border-neutral-300 bg-background px-4 py-5 text-sm text-neutral-500'>
-              The dialog scaffold is intentionally lightweight for 12.1. Promotion form fields, analytics
-              summary cards, and validation rules arrive in the next designer slice.
+              The dialog scaffold is intentionally lightweight for 12.1. Promotion form fields,
+              analytics summary cards, and validation rules arrive in the next designer slice.
             </div>
           )}
 

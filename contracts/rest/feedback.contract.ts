@@ -70,12 +70,10 @@ export interface ManagerFeedbackOrderContext {
   totalPrice: number | null
   createdAt: string | null
   servedAt: string | null
-  acceptedBy:
-    | {
-        id: string | null
-        name: string | null
-      }
-    | null
+  acceptedBy: {
+    id: string | null
+    name: string | null
+  } | null
   items: ReadonlyArray<ManagerFeedbackOrderContextItem>
   itemCount: number | null
 }

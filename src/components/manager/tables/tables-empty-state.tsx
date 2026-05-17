@@ -26,7 +26,11 @@ export function TablesEmptyState({
     <Card className='border-dashed border-neutral-300 bg-background/80 shadow-sm'>
       <CardContent className='flex min-h-72 flex-col items-center justify-center gap-5 p-8 text-center'>
         <div className='flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-primary'>
-          {hasTables ? <SearchX className='h-8 w-8' aria-hidden='true' /> : <Table2 className='h-8 w-8' aria-hidden='true' />}
+          {hasTables ? (
+            <SearchX className='h-8 w-8' aria-hidden='true' />
+          ) : (
+            <Table2 className='h-8 w-8' aria-hidden='true' />
+          )}
         </div>
 
         <div className='space-y-2'>
@@ -38,7 +42,11 @@ export function TablesEmptyState({
         </div>
 
         <div className='flex flex-col gap-3 sm:flex-row'>
-          <Button className='gap-2 bg-primary text-primary-foreground hover:bg-primary/90' onClick={onAddTable} type='button'>
+          <Button
+            className='gap-2 bg-primary text-primary-foreground hover:bg-primary/90'
+            onClick={onAddTable}
+            type='button'
+          >
             <Plus className='h-4 w-4' />
             Add table
           </Button>

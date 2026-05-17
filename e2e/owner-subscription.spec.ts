@@ -1,9 +1,4 @@
-import {
-  type Page,
-  type Response,
-  test as base,
-  expect,
-} from '@playwright/test'
+import { type Page, type Response, test as base, expect } from '@playwright/test'
 
 import {
   OWNER_ENDPOINTS,
@@ -248,12 +243,10 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
   const collectors = attachOwnerRuntimeCollectors(page, { trackUnauthorizedResponses: true })
   const observedReads = observeOwnerSubscriptionReads(page)
   let restaurantPrecondition: Awaited<ReturnType<typeof ensureOwnerRestaurantExists>> | null = null
-  let initialSubscriptionLoad:
-    | {
-        initialDetail: OwnerRestaurantSubscriptionResponse | null
-        portfolioBody: OwnerSubscriptionPortfolioResponse
-      }
-    | null = null
+  let initialSubscriptionLoad: {
+    initialDetail: OwnerRestaurantSubscriptionResponse | null
+    portfolioBody: OwnerSubscriptionPortfolioResponse
+  } | null = null
 
   const forbiddenControlNames = [
     /^Pay Now$/i,
@@ -332,14 +325,14 @@ test('Sprint 10 Task 6.7: owner inspects live read-only subscription status with
                 3,
               ),
             }
-          : initialSubscriptionLoad ?? {
+          : (initialSubscriptionLoad ?? {
               initialDetail: null,
               portfolioBody: await loadOwnerSubscriptionPortfolio(
                 page,
                 workerStorageState,
                 observedReads,
               ),
-            }
+            })
 
         const portfolioBody = portfolioLoad.portfolioBody
 

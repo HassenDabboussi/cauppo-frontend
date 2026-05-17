@@ -40,9 +40,12 @@ export const sprint25RemediationActorPrerequisites = {
 
 export const sprint25RemediationEvidenceMatrix = {
   'RD-1': 'Realtime completion refresh and READY auto-removal proof path',
-  'RD-2': 'Compose-backed remediation lane, readiness gate, and replacement certification authority',
-  'RD-3': 'Kitchen queue, preparing, and ready behavior against the trimmed frontend contract surface',
+  'RD-2':
+    'Compose-backed remediation lane, readiness gate, and replacement certification authority',
+  'RD-3':
+    'Kitchen queue, preparing, and ready behavior against the trimmed frontend contract surface',
   'RD-4': 'SELF_SERVICE completion empty-state copy on the completion panel',
   'RD-5': 'Architect-approved mute semantics across sound and flash',
-  'RD-6': 'Dedicated waiter-mode and self-service completion paths, including SELF_SERVICE paid outcomes',
+  'RD-6':
+    'Dedicated waiter-mode and self-service completion paths, including SELF_SERVICE paid outcomes',
 }

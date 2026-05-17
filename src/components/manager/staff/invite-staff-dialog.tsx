@@ -25,7 +25,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { ManagerStaffCreateInvitationBody, ManagerStaffRole } from '@/contracts/rest/manager-staff.contract'
+import type {
+  ManagerStaffCreateInvitationBody,
+  ManagerStaffRole,
+} from '@/contracts/rest/manager-staff.contract'
 
 type InviteStaffDialogProps = {
   isSubmitting?: boolean
@@ -162,13 +165,19 @@ export function InviteStaffDialog({
                   value={email}
                 />
               </div>
-              {fieldErrors.email ? <p className='text-sm text-red-600'>{fieldErrors.email}</p> : null}
+              {fieldErrors.email ? (
+                <p className='text-sm text-red-600'>{fieldErrors.email}</p>
+              ) : null}
             </div>
           </div>
 
           <div className='space-y-2'>
             <Label htmlFor='invite-staff-role'>Offered role</Label>
-            <Select disabled={isSubmitting} onValueChange={(value) => setRole(value as ManagerStaffRole)} value={role}>
+            <Select
+              disabled={isSubmitting}
+              onValueChange={(value) => setRole(value as ManagerStaffRole)}
+              value={role}
+            >
               <SelectTrigger className='h-11' id='invite-staff-role'>
                 <SelectValue placeholder='Select a role' />
               </SelectTrigger>
@@ -192,8 +201,14 @@ export function InviteStaffDialog({
             <Button onClick={() => onOpenChange(false)} type='button' variant='outline'>
               Cancel
             </Button>
-            <Button className='bg-primary text-primary-foreground hover:bg-primary/90' disabled={isSubmitting} type='submit'>
-              {isSubmitting ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+            <Button
+              className='bg-primary text-primary-foreground hover:bg-primary/90'
+              disabled={isSubmitting}
+              type='submit'
+            >
+              {isSubmitting ? (
+                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              ) : null}
               {isSubmitting ? 'Sending invitation...' : 'Send invitation'}
             </Button>
           </DialogFooter>

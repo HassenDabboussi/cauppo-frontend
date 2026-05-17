@@ -60,9 +60,7 @@ const dispatchAuthenticatedSession = (
       tokenSet: makeTokenSet(`access-${input.id}`),
       binding: makeBinding(input.id),
       roles: [],
-      activeRole: input.activeRoleSessionRef
-        ? makeActiveRole(input.activeRoleSessionRef)
-        : null,
+      activeRole: input.activeRoleSessionRef ? makeActiveRole(input.activeRoleSessionRef) : null,
       user: {
         id: `user-${input.id}`,
         name: 'Test Owner',
@@ -79,7 +77,10 @@ const createDeferredFetch = () => {
     resolveFetch = resolve
   })
 
-  vi.stubGlobal('fetch', vi.fn(() => promise))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => promise),
+  )
 
   return { resolveFetch }
 }

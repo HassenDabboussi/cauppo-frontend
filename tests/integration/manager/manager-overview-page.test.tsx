@@ -197,7 +197,9 @@ describe('manager overview page', () => {
 
     expect(screen.getByText(/stale fallback active/i)).toBeInTheDocument()
     expect(
-      screen.getByText(/rendering the latest fallback snapshot instead of presenting frozen figures as live/i),
+      screen.getByText(
+        /rendering the latest fallback snapshot instead of presenting frozen figures as live/i,
+      ),
     ).toBeInTheDocument()
     expect(screen.getAllByText('Stale').length).toBeGreaterThanOrEqual(4)
   })
@@ -263,8 +265,12 @@ describe('manager overview page', () => {
     expect(
       screen.getByRole('heading', { name: /overview is outside the current role scope/i }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/manager overview is outside the current role scope/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/manager overview is outside the current role scope/i),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /switch role/i })).toBeInTheDocument()
-    expect(screen.queryByText(/track the latest order flow without leaving the manager landing view/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/track the latest order flow without leaving the manager landing view/i),
+    ).not.toBeInTheDocument()
   })
 })

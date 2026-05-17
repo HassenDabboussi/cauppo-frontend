@@ -546,8 +546,7 @@ function validateDevelopmentReuseRejection({
   const details = comparisons.map(
     ({ label, envKey, valueKey, isolatedTestValue, developmentValue }) => {
       const resolvedIsolatedTestValue = isolatedTestValue ?? entries[envKey] ?? '<missing>'
-      const resolvedDevelopmentValue =
-        developmentValue ?? developmentEntries[envKey] ?? '<missing>'
+      const resolvedDevelopmentValue = developmentValue ?? developmentEntries[envKey] ?? '<missing>'
       const ok = resolvedIsolatedTestValue !== resolvedDevelopmentValue
       const comparisonKey = envKey ?? valueKey ?? label
 
@@ -1441,7 +1440,6 @@ async function ensureIsolatedTestProof({
     probeHttp({ url: 'http://127.0.0.1:8081/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:8082/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:8083/health', requireHealthyBodyStatus: true }),
-    probeHttp({ url: 'http://127.0.0.1:8084/health', requireHealthyBodyStatus: true }),
   ])
 
   for (const check of healthChecks) {

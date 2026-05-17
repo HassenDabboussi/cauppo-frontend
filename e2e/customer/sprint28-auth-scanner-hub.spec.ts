@@ -9,14 +9,14 @@ import {
 
 test.describe.configure({ mode: 'serial', timeout: sprint28CustomerProductTimeoutMs })
 
-test('sprint 28 customer real-auth entry lands on scanner and opens the Customer Hub', async ({ page }) => {
+test('sprint 28 customer real-auth entry lands on scanner and opens the Customer Hub', async ({
+  page,
+}) => {
   const credentials = resolveSprint28PrimaryCustomerCredentials()
 
   await completeAppOwnedLogin(page, credentials)
 
-  await expect
-    .poll(async () => new URL(page.url()).pathname, { timeout: 60_000 })
-    .toBe('/scanner')
+  await expect.poll(async () => new URL(page.url()).pathname, { timeout: 60_000 }).toBe('/scanner')
   expect(new URL(page.url()).pathname).not.toBe('/role-picker')
 
   const session = await readStoredAuthSession(page)
@@ -39,9 +39,10 @@ test('sprint 28 customer real-auth entry lands on scanner and opens the Customer
   await expect(page.getByText('Feedbacks', { exact: true })).toBeVisible()
   await expect(page.getByText('Account', { exact: true })).toBeVisible()
 
-  await page.getByRole('link', { name: /scan to order/i }).first().click()
-  await expect
-    .poll(async () => new URL(page.url()).pathname, { timeout: 20_000 })
-    .toBe('/scanner')
+  await page
+    .getByRole('link', { name: /scan to order/i })
+    .first()
+    .click()
+  await expect.poll(async () => new URL(page.url()).pathname, { timeout: 20_000 }).toBe('/scanner')
   await expect(page.getByRole('heading', { name: /scan your table qr/i })).toBeVisible()
 })

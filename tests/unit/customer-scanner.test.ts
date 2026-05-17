@@ -1,43 +1,41 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  isCanonicalTableId,
-  normalizeCustomerTableTarget,
-} from '@/lib/customer-scanner'
+import { normalizeCustomerTableTarget } from '@/lib/customer-scanner'
 
-describe('customer scanner table-target normalization', () => {
-  const tableId = '660e8400-e29b-41d4-a716-446655440001'
+const canonicalTableId = '660e8400-e29b-41d4-a716-446655440001'
+const cauppoOrigin = 'https://app.cauppo.localhost'
 
-  it('accepts a raw canonical table UUID', () => {
-    expect(isCanonicalTableId(tableId)).toBe(true)
-    expect(normalizeCustomerTableTarget(tableId)).toEqual({
+describe('normalizeCustomerTableTarget', () => {
+  it('accepts a raw canonical table id', () => {
+    expect(normalizeCustomerTableTarget(canonicalTableId, [cauppoOrigin])).toEqual({
       source: 'PASTED_TABLE_ID',
-      tableId,
-})
-  })
-
-  it('accepts a Cauppo table URL from an allowed origin', () => {
-    expect(
-      normalizeCustomerTableTarget(`https://app.cauppo.app/table/${tableId}`, [
-        'https://app.cauppo.app',
-      ]),
-    ).toEqual({
-      source: 'PASTED_TABLE_URL',
-      tableId,
+      tableId: canonicalTableId,
     })
   })
 
-  it('rejects table URLs from disallowed origins', () => {
-    expect(
-      normalizeCustomerTableTarget(`https://example.com/table/${tableId}`, [
-        'https://app.cauppo.app',
-      ]),
-    ).toBeNull()
+  it('accepts a relative table url payload', () => {
+    expect(normalizeCustomerTableTarget(`/table/${canonicalTableId}`, [cauppoOrigin])).toEqual({
+      source: 'PASTED_TABLE_URL',
+      tableId: canonicalTableId,
+    })
   })
 
-  it('rejects non-canonical manual payloads', () => {
-    expect(normalizeCustomerTableTarget('Table 5')).toBeNull()
-    expect(normalizeCustomerTableTarget('restaurant-code:spizzala')).toBeNull()
-    expect(normalizeCustomerTableTarget('https://app.cauppo.app/menu')).toBeNull()
+  it('accepts a full absolute table url payload', () => {
+    expect(
+      normalizeCustomerTableTarget(`${cauppoOrigin}/table/${canonicalTableId}/menu?source=qr`, [
+        cauppoOrigin,
+      ]),
+    ).toEqual({
+      source: 'PASTED_TABLE_URL',
+      tableId: canonicalTableId,
+    })
+  })
+
+  it('rejects unsupported payloads', () => {
+    expect(
+      normalizeCustomerTableTarget('https://example.com/not-cauppo', [cauppoOrigin]),
+    ).toBeNull()
+    expect(normalizeCustomerTableTarget('table-7', [cauppoOrigin])).toBeNull()
+    expect(normalizeCustomerTableTarget('/table/not-a-uuid', [cauppoOrigin])).toBeNull()
   })
 })

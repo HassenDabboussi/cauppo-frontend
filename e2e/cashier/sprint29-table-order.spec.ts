@@ -30,44 +30,70 @@ const startOrganizerSession = async (session: CustomerSession, tableId: string) 
   await session.page.goto(`/table/${tableId}/menu`)
   await expect(session.page.getByPlaceholder('Search menu…')).toBeVisible({ timeout: 30_000 })
   await expect
-    .poll(async () => (await readActiveWorkspace(session))?.tableSessionId ?? null, { timeout: 30_000 })
+    .poll(async () => (await readActiveWorkspace(session))?.tableSessionId ?? null, {
+      timeout: 30_000,
+    })
     .not.toBeNull()
   return (await readActiveWorkspace(session))?.tableSessionId ?? ''
 }
 
-const placeSharedOrder = async (organizer: CustomerSession, participant: CustomerSession, tableId: string, tableSessionId: string) => {
+const placeSharedOrder = async (
+  organizer: CustomerSession,
+  participant: CustomerSession,
+  tableId: string,
+  tableSessionId: string,
+) => {
   const resp = await organizer.apiContext.get(`/api/v1/tables/${tableId}/context`)
   expect(resp.status()).toBe(200)
-  const ctx = await resp.json() as { menuId?: string }
+  const ctx = (await resp.json()) as { menuId?: string }
 
   const menuResp = await organizer.apiContext.get(`/api/v1/menus/${ctx.menuId}`)
   expect(menuResp.status()).toBe(200)
-  const menu = await menuResp.json() as { categories?: Array<{ items?: Array<{ id: string; isAvailable: boolean }> }> }
+  const menu = (await menuResp.json()) as {
+    categories?: Array<{ items?: Array<{ id: string; isAvailable: boolean }> }>
+  }
   const item = menu.categories?.flatMap((c) => c.items ?? []).find((c) => c.isAvailable)
   expect(item?.id).toBeTruthy()
 
-  let r = await organizer.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-    data: { menuItemId: item?.id ?? '', quantity: 1, selectedExtras: [] },
-  })
+  let r = await organizer.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+    {
+      data: { menuItemId: item?.id ?? '', quantity: 1, selectedExtras: [] },
+    },
+  )
   expect(r.status()).toBe(201)
 
-  r = await participant.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-    data: { menuItemId: item?.id ?? '', quantity: 1, selectedExtras: [] },
-  })
+  r = await participant.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+    {
+      data: { menuItemId: item?.id ?? '', quantity: 1, selectedExtras: [] },
+    },
+  )
   expect(r.status()).toBe(201)
 
-  r = await organizer.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/readiness`, { data: { ready: true } })
+  r = await organizer.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/readiness`,
+    { data: { ready: true } },
+  )
   expect(r.status()).toBe(200)
 
-  r = await participant.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/readiness`, { data: { ready: true } })
+  r = await participant.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/readiness`,
+    { data: { ready: true } },
+  )
   expect(r.status()).toBe(200)
 
-  const final = await r.json() as { placedOrder?: { id?: string } | null }
+  const final = (await r.json()) as { placedOrder?: { id?: string } | null }
   expect(final.placedOrder?.id).toBeTruthy()
   return final.placedOrder?.id ?? ''
 }
 
-const createStaffApiContext = async (browser: Browser, email: string, password: string, expectedRole: string) => {
+const createStaffApiContext = async (
+  browser: Browser,
+  email: string,
+  password: string,
+  expectedRole: string,
+) => {
   const context = await browser.newContext({ serviceWorkers: 'block' })
   const page = await context.newPage()
   await completeAppOwnedLogin(page, { email, password })
@@ -76,11 +102,17 @@ const createStaffApiContext = async (browser: Browser, email: string, password: 
     .toMatch(/\/role-picker|\/kitchen|\/waiter|\/cashier/)
 
   if (new URL(page.url()).pathname === '/role-picker') {
-    await page.locator('label').filter({ has: page.getByRole('radio', { name: new RegExp(expectedRole, 'i') }) }).first().click()
+    await page
+      .locator('label')
+      .filter({ has: page.getByRole('radio', { name: new RegExp(expectedRole, 'i') }) })
+      .first()
+      .click()
     await page.getByRole('button', { name: /^continue$/i }).click()
   }
   await expect
-    .poll(async () => (await readStoredAuthSession(page)).activeRole?.selectedRole.role ?? null, { timeout: 60_000 })
+    .poll(async () => (await readStoredAuthSession(page)).activeRole?.selectedRole.role ?? null, {
+      timeout: 60_000,
+    })
     .toBe(expectedRole)
 
   const session = await readStoredAuthSession(page)
@@ -92,7 +124,11 @@ const createStaffApiContext = async (browser: Browser, email: string, password: 
       'X-Cauppo-Active-Role': session.activeRole?.activeRoleSessionRef ?? '',
     },
   })
-  return { apiContext, context, userId: (decodeJwtPayload(session.tokenSet.accessToken).sub as string) ?? '' }
+  return {
+    apiContext,
+    context,
+    userId: (decodeJwtPayload(session.tokenSet.accessToken).sub as string) ?? '',
+  }
 }
 
 test('cashier sees served table order with participant sections and can mark it paid', async ({
@@ -106,21 +142,40 @@ test('cashier sees served table order with participant sections and can mark it 
   const chefMeta = readSprint25AcceptedChefMetadata()
   const cashierMeta = readSprint26AcceptedCashierMetadata()
 
-  const waiter = await createStaffApiContext(browser, waiterMeta?.waiterEmail ?? '', 'Task6Waiter123!', 'WAITER')
-  const chef = await createStaffApiContext(browser, chefMeta?.chefEmail ?? '', 'Task11Chef123!', 'CHEF')
-  const cashier = await createStaffApiContext(browser, cashierMeta?.cashierEmail ?? '', 'Task10Cashier123!', 'CASHIER')
+  const waiter = await createStaffApiContext(
+    browser,
+    waiterMeta?.waiterEmail ?? '',
+    'Task6Waiter123!',
+    'WAITER',
+  )
+  const chef = await createStaffApiContext(
+    browser,
+    chefMeta?.chefEmail ?? '',
+    'Task11Chef123!',
+    'CHEF',
+  )
+  const cashier = await createStaffApiContext(
+    browser,
+    cashierMeta?.cashierEmail ?? '',
+    'Task10Cashier123!',
+    'CASHIER',
+  )
 
   try {
     const tableSessionId = await startOrganizerSession(organizer, fixture.table.id)
 
     await participant.page.goto(`/table/${fixture.table.id}/menu`)
-    await expect(participant.page.getByRole('button', { name: /join shared/i })).toBeVisible({ timeout: 30_000 })
+    await expect(participant.page.getByRole('button', { name: /join shared/i })).toBeVisible({
+      timeout: 30_000,
+    })
     await participant.page.getByRole('button', { name: /join shared/i }).click()
     await expect(participant.page.getByPlaceholder('Search menu…')).toBeVisible({ timeout: 30_000 })
 
     const orderId = await placeSharedOrder(organizer, participant, fixture.table.id, tableSessionId)
 
-    let resp = await waiter.apiContext.post(`/api${WAITER_ORDERS_ENDPOINTS.accept(orderId)}`, { data: {} })
+    let resp = await waiter.apiContext.post(`/api${WAITER_ORDERS_ENDPOINTS.accept(orderId)}`, {
+      data: {},
+    })
     expect([200, 409]).toContain(resp.status())
 
     resp = await chef.apiContext.post(`/api${KITCHEN_ENDPOINTS.prepare(orderId)}`, { data: {} })
@@ -129,19 +184,24 @@ test('cashier sees served table order with participant sections and can mark it 
     resp = await chef.apiContext.post(`/api${KITCHEN_ENDPOINTS.readyAction(orderId)}`, { data: {} })
     expect(resp.status()).toBe(200)
 
-    resp = await waiter.apiContext.post(`/api${WAITER_ORDERS_ENDPOINTS.serve(orderId)}`, { data: {} })
+    resp = await waiter.apiContext.post(`/api${WAITER_ORDERS_ENDPOINTS.serve(orderId)}`, {
+      data: {},
+    })
     expect(resp.status()).toBe(200)
 
     await expect
-      .poll(async () => {
-        const r = await organizer.apiContext.get(`/api/v1/customer/orders/${orderId}`)
-        return r.status() === 200 ? (await r.json() as { status?: string }).status ?? '' : ''
-      }, { timeout: 30_000 })
+      .poll(
+        async () => {
+          const r = await organizer.apiContext.get(`/api/v1/customer/orders/${orderId}`)
+          return r.status() === 200 ? (((await r.json()) as { status?: string }).status ?? '') : ''
+        },
+        { timeout: 30_000 },
+      )
       .toBe('SERVED')
 
     const collectionResp = await cashier.apiContext.get(`/api${CASHIER_ENDPOINTS.collection}`)
     expect(collectionResp.status()).toBe(200)
-    const collection = await collectionResp.json() as {
+    const collection = (await collectionResp.json()) as {
       orders?: Array<{
         id: string
         participantSections?: Array<{ role: string; displayName: string }>
@@ -151,14 +211,19 @@ test('cashier sees served table order with participant sections and can mark it 
     expect(order, 'order visible to cashier').toBeTruthy()
     expect(order?.participantSections?.length, 'participant sections').toBe(2)
 
-    resp = await cashier.apiContext.post(`/api${CASHIER_ENDPOINTS.pay(orderId)}`, { data: { paid_by: cashier.userId } })
+    resp = await cashier.apiContext.post(`/api${CASHIER_ENDPOINTS.pay(orderId)}`, {
+      data: { paid_by: cashier.userId },
+    })
     const payRespText = await resp.text()
     expect(resp.status(), `cashier pay returned ${resp.status()} with ${payRespText}`).toBe(200)
 
     const paidResp = await cashier.apiContext.get(`/api${CASHIER_ENDPOINTS.collection}?status=PAID`)
     expect(paidResp.status()).toBe(200)
-    const paid = await paidResp.json() as { orders?: Array<{ id: string }> }
-    expect(paid.orders?.some((o) => o.id === orderId), 'order in paid history').toBe(true)
+    const paid = (await paidResp.json()) as { orders?: Array<{ id: string }> }
+    expect(
+      paid.orders?.some((o) => o.id === orderId),
+      'order in paid history',
+    ).toBe(true)
   } finally {
     await cashier.apiContext.dispose().catch(() => {})
     await cashier.context.close().catch(() => {})

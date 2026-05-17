@@ -139,7 +139,9 @@ async function restoreAcceptedManagerRolePickerState(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -194,7 +196,9 @@ async function restoreAcceptedWaiterRolePickerStateFast(
       }
 
       if (waiterSession.activeRole !== null) {
-        throw new Error('Accepted waiter handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted waiter handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -249,7 +253,9 @@ async function restoreAcceptedChefRolePickerStateFast(
       }
 
       if (chefSession.activeRole !== null) {
-        throw new Error('Accepted chef handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted chef handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -380,10 +386,7 @@ async function createOrderableMenuItem(
     `Manager category seed returned ${createdCategoryResponse.status()} with body ${createdCategoryRawBody}`,
   ).toContain(createdCategoryResponse.status())
   const createdCategoryBody = JSON.parse(createdCategoryRawBody) as Record<string, unknown>
-  const categoryId = expectNonEmptyString(
-    createdCategoryBody.id,
-    'Created proof menu category id',
-  )
+  const categoryId = expectNonEmptyString(createdCategoryBody.id, 'Created proof menu category id')
 
   const itemName = `Sprint 25 queue proof ${Date.now()}`
   const price = 12.5
@@ -527,17 +530,25 @@ test('kitchen queue renders a live accepted waiter order through the active-role
   try {
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     await selectRole(customerPage, /CUSTOMER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CUSTOMER')
 
     await selectWaiterRole(waiterPage)
     await expect
-      .poll(async () => (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () => (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('WAITER')
 
     managerApiContext = await createActiveRoleApiContext(managerPage)
@@ -573,9 +584,15 @@ test('kitchen queue renders a live accepted waiter order through the active-role
       chefSession.activeRole?.activeRoleSessionRef,
     )
 
-    await expect(chefPage.getByRole('main').getByText('Queue', { exact: true })).toBeVisible({ timeout: 20_000 })
-    await expect(chefPage.getByRole('main').getByText(table.number, { exact: true })).toBeVisible({ timeout: 20_000 })
-    await expect(chefPage.getByRole('main').getByText(menuItem.itemName, { exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(chefPage.getByRole('main').getByText('Queue', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(chefPage.getByRole('main').getByText(table.number, { exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(
+      chefPage.getByRole('main').getByText(menuItem.itemName, { exact: true }),
+    ).toBeVisible({ timeout: 20_000 })
     await expect(chefPage.getByText('Nothing queued')).toHaveCount(0)
   } finally {
     await managerApiContext?.dispose().catch(() => {})

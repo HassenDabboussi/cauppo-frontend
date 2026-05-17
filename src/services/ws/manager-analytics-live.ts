@@ -99,7 +99,12 @@ const isPopularItem = (value: unknown): value is ManagerAnalyticsPopularItem => 
 export const parseManagerAnalyticsLiveMessage = (
   value: unknown,
 ): ManagerAnalyticsLiveMessage | null => {
-  if (!isRecord(value) || !isString(value.type) || !isString(value.timestamp) || !isRecord(value.data)) {
+  if (
+    !isRecord(value) ||
+    !isString(value.type) ||
+    !isString(value.timestamp) ||
+    !isRecord(value.data)
+  ) {
     return null
   }
 
@@ -110,7 +115,9 @@ export const parseManagerAnalyticsLiveMessage = (
     isNumber(value.data.todayAverageOrderValue) &&
     isNumber(value.data.activeOrdersCount) &&
     isNumber(value.data.servedOrdersCount) &&
-    (!('lastOrder' in value.data) || value.data.lastOrder === undefined || isRecentOrder(value.data.lastOrder))
+    (!('lastOrder' in value.data) ||
+      value.data.lastOrder === undefined ||
+      isRecentOrder(value.data.lastOrder))
   ) {
     return {
       type: value.type,

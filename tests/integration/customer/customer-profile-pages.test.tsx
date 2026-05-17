@@ -231,7 +231,10 @@ describe('customer profile pages', () => {
     expect(screen.getByRole('link', { name: /account/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /scan to order/i })).toBeInTheDocument()
     expect(screen.getByText(/spizzala/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /track order/i })).toHaveAttribute('href', '/order/order-live-001')
+    expect(screen.getByRole('link', { name: /track order/i })).toHaveAttribute(
+      'href',
+      '/order/order-live-001',
+    )
   })
 
   it('shows Live Now empty state as the hub home with a scanner path', () => {
@@ -366,7 +369,10 @@ describe('customer profile pages', () => {
     expect(screen.getByText(/table 5/i)).toBeInTheDocument()
     expect(screen.getByText(/4 diners in this visit/i)).toBeInTheDocument()
     expect(screen.getByText(/organizer: mina/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /track order/i })).toHaveAttribute('href', '/order/order-live-001')
+    expect(screen.getByRole('link', { name: /track order/i })).toHaveAttribute(
+      'href',
+      '/order/order-live-001',
+    )
   })
 
   it('shows feedback CTA for served waiter-mode orders', () => {

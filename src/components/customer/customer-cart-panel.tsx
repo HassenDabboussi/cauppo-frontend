@@ -154,7 +154,8 @@ export function CustomerCartPanel({
             <div>
               <p className='text-base font-semibold text-neutral-dark'>Your cart is empty</p>
               <p className='mt-1 text-sm text-neutral-500'>
-                Build your shared table order from the menu and come back here when you&apos;re ready.
+                Build your shared table order from the menu and come back here when you&apos;re
+                ready.
               </p>
             </div>
             <Button className='w-full' onClick={onBrowseMenu} type='button'>
@@ -172,10 +173,10 @@ export function CustomerCartPanel({
           <div className='flex items-center justify-between gap-3'>
             <div>
               <p className='text-xs font-medium uppercase tracking-[0.16em] text-neutral-500'>
-                 Shared cart
+                Shared cart
               </p>
               <p className='mt-1 text-sm text-neutral-500'>
-                 {pricing.itemCount} item{pricing.itemCount === 1 ? '' : 's'} across the table
+                {pricing.itemCount} item{pricing.itemCount === 1 ? '' : 's'} across the table
               </p>
             </div>
             {canEditCart && editableLineCount > 0 ? (
@@ -187,7 +188,10 @@ export function CustomerCartPanel({
 
           <div className='space-y-3'>
             {sharedCartSections.map((section) => (
-              <Card className='border border-neutral-200 bg-surface shadow-sm' key={section.participantId}>
+              <Card
+                className='border border-neutral-200 bg-surface shadow-sm'
+                key={section.participantId}
+              >
                 <CardHeader className='space-y-1 pb-2'>
                   <div className='flex items-center justify-between gap-3'>
                     <CardTitle className='text-sm'>{section.displayName}</CardTitle>
@@ -214,8 +218,12 @@ export function CustomerCartPanel({
                       <div className='rounded-2xl border border-neutral-100 p-3' key={line.id}>
                         <div className='flex items-start justify-between gap-3'>
                           <div className='min-w-0'>
-                            <p className='truncate text-sm font-semibold text-neutral-dark'>{lineName}</p>
-                            <p className='mt-1 text-xs text-neutral-500'>Quantity {line.quantity}</p>
+                            <p className='truncate text-sm font-semibold text-neutral-dark'>
+                              {lineName}
+                            </p>
+                            <p className='mt-1 text-xs text-neutral-500'>
+                              Quantity {line.quantity}
+                            </p>
                           </div>
                           <p className='shrink-0 text-sm font-semibold text-primary'>
                             {formatPrice(line.lineTotal)}
@@ -235,7 +243,9 @@ export function CustomerCartPanel({
                         <div className='mt-3 flex items-center justify-between gap-3'>
                           <div className='flex items-center gap-2'>
                             <Button
-                              aria-label={line.quantity === 1 ? `Remove ${lineName}` : `Decrease ${lineName}`}
+                              aria-label={
+                                line.quantity === 1 ? `Remove ${lineName}` : `Decrease ${lineName}`
+                              }
                               className='size-9 rounded-full'
                               disabled={!canMutateLine || isBusy}
                               onClick={() => {
@@ -311,7 +321,9 @@ export function CustomerCartPanel({
                   onClick={() => void onApplyPromo()}
                   type='button'
                 >
-                  {isApplyingPromo ? <Loader2 aria-hidden='true' className='size-4 animate-spin' /> : null}
+                  {isApplyingPromo ? (
+                    <Loader2 aria-hidden='true' className='size-4 animate-spin' />
+                  ) : null}
                   Apply
                 </Button>
               </div>
@@ -336,7 +348,9 @@ export function CustomerCartPanel({
             <CardContent className='space-y-3 text-sm'>
               <div className='flex items-center justify-between gap-3'>
                 <span className='text-neutral-500'>Table subtotal</span>
-                <span className='font-medium text-neutral-dark'>{formatPrice(pricing.subtotal)}</span>
+                <span className='font-medium text-neutral-dark'>
+                  {formatPrice(pricing.subtotal)}
+                </span>
               </div>
               <div className='flex items-center justify-between gap-3'>
                 <span className='text-neutral-500'>Discount</span>
@@ -360,7 +374,9 @@ export function CustomerCartPanel({
               onClick={() => void onPlaceOrder()}
               type='button'
             >
-              {isPlacingOrder ? <Loader2 aria-hidden='true' className='size-4 animate-spin' /> : null}
+              {isPlacingOrder ? (
+                <Loader2 aria-hidden='true' className='size-4 animate-spin' />
+              ) : null}
               Ready to order · {formatPrice(pricing.total)}
             </Button>
           )}

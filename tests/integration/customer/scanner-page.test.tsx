@@ -245,7 +245,9 @@ describe('customer scanner page', () => {
     const hubButton = await screen.findByRole('button', { name: /open customer hub/i })
 
     expect(hubButton).toHaveClass('rounded-full')
-    expect(screen.queryByRole('navigation', { name: /customer navigation/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: /customer navigation/i }),
+    ).not.toBeInTheDocument()
 
     fireEvent.click(hubButton)
 

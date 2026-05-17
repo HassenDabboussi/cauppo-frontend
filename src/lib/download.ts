@@ -35,7 +35,8 @@ export const triggerBlobDownload = ({
   fallbackFileName: string
 }) => {
   const resolvedFileName =
-    getDownloadFilenameFromContentDisposition(contentDisposition) ?? sanitizeFilename(fallbackFileName)
+    getDownloadFilenameFromContentDisposition(contentDisposition) ??
+    sanitizeFilename(fallbackFileName)
   const downloadBlob =
     contentType && blob.type !== contentType ? new Blob([blob], { type: contentType }) : blob
   const objectUrl = URL.createObjectURL(downloadBlob)

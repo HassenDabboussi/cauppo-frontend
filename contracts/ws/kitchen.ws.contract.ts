@@ -88,9 +88,7 @@ export type KitchenWsEventData =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-export const isKitchenWsOrderCreated = (
-  data: unknown,
-): data is KitchenWsOrderCreatedData => {
+export const isKitchenWsOrderCreated = (data: unknown): data is KitchenWsOrderCreatedData => {
   if (!isRecord(data)) return false
   return (
     typeof data.orderId === 'string' &&

@@ -39,7 +39,8 @@ export function RegenerateQrDialog({
           <div className='space-y-1'>
             <DialogTitle>Regenerate QR for {table.number}?</DialogTitle>
             <DialogDescription>
-              Regeneration invalidates the previous QR target. Cauppo must tell the manager to replace any physical print already on the floor.
+              Regeneration invalidates the previous QR target. Cauppo must tell the manager to
+              replace any physical print already on the floor.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -48,7 +49,9 @@ export function RegenerateQrDialog({
           <AlertTriangle className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>Physical replacement required</AlertTitle>
           <AlertDescription>
-            Once a new QR identity is issued, old printed codes should be treated as obsolete. Downloading the fresh asset is only part of the flow; the printed QR on the floor still has to be replaced deliberately.
+            Once a new QR identity is issued, old printed codes should be treated as obsolete.
+            Downloading the fresh asset is only part of the flow; the printed QR on the floor still
+            has to be replaced deliberately.
           </AlertDescription>
         </Alert>
 
@@ -56,7 +59,11 @@ export function RegenerateQrDialog({
           <Button onClick={() => onOpenChange(false)} type='button' variant='outline'>
             Cancel
           </Button>
-          <Button className='bg-primary text-primary-foreground hover:bg-primary/90' onClick={onConfirm} type='button'>
+          <Button
+            className='bg-primary text-primary-foreground hover:bg-primary/90'
+            onClick={onConfirm}
+            type='button'
+          >
             Regenerate QR
           </Button>
         </DialogFooter>

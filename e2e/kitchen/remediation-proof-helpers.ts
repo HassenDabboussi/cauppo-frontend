@@ -144,7 +144,9 @@ async function restoreAcceptedManagerRolePickerStateFast(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -199,7 +201,9 @@ async function restoreAcceptedWaiterRolePickerStateFast(
       }
 
       if (waiterSession.activeRole !== null) {
-        throw new Error('Accepted waiter handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted waiter handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -254,7 +258,9 @@ async function restoreAcceptedChefRolePickerStateFast(
       }
 
       if (chefSession.activeRole !== null) {
-        throw new Error('Accepted chef handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted chef handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -385,10 +391,7 @@ export async function createOrderableMenuItem(
     `Manager category seed returned ${createdCategoryResponse.status()} with body ${createdCategoryRawBody}`,
   ).toContain(createdCategoryResponse.status())
   const createdCategoryBody = JSON.parse(createdCategoryRawBody) as Record<string, unknown>
-  const categoryId = expectNonEmptyString(
-    createdCategoryBody.id,
-    'Created proof menu category id',
-  )
+  const categoryId = expectNonEmptyString(createdCategoryBody.id, 'Created proof menu category id')
 
   const itemName = `Sprint 25 queue proof ${Date.now()}`
   const price = 12.5
@@ -471,15 +474,14 @@ export async function createCustomerOrder(
   expect(createOrderBody.tableId).toBe(table.id)
   expect(createOrderBody.tableSessionId).toBe(tableSessionId)
   expect(createOrderBody.totalPrice).toBe(menuItem.price)
-  expect(createOrderBody.status).toBe(expectedServiceMode === 'SELF_SERVICE' ? 'ACCEPTED' : 'PENDING')
+  expect(createOrderBody.status).toBe(
+    expectedServiceMode === 'SELF_SERVICE' ? 'ACCEPTED' : 'PENDING',
+  )
 
   return createOrderBody
 }
 
-export async function acceptOrder(
-  waiterApiContext: APIRequestContext,
-  orderId: string,
-) {
+export async function acceptOrder(waiterApiContext: APIRequestContext, orderId: string) {
   const acceptOrderResponse = await waiterApiContext.post(
     `/api${WAITER_ORDERS_ENDPOINTS.accept(orderId)}`,
     { data: {} },
@@ -535,17 +537,23 @@ export async function createKitchenCertificationHarness(
 
   await selectRole(managerPage, /MANAGER/i)
   await expect
-    .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+    .poll(
+      async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+    )
     .toBe('MANAGER')
 
   await selectRole(customerPage, /CUSTOMER/i)
   await expect
-    .poll(async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null)
+    .poll(
+      async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null,
+    )
     .toBe('CUSTOMER')
 
   await selectWaiterRole(waiterPage)
   await expect
-    .poll(async () => (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null)
+    .poll(
+      async () => (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null,
+    )
     .toBe('WAITER')
 
   const managerApiContext = await createActiveRoleApiContext(managerPage)
@@ -572,9 +580,7 @@ export async function openChefKitchenPage(chefPage: Page) {
   await expect(chefPage).toHaveURL(/\/kitchen/, { timeout: 20_000 })
 }
 
-export async function disposeKitchenCertificationHarness(
-  harness: KitchenCertificationHarness,
-) {
+export async function disposeKitchenCertificationHarness(harness: KitchenCertificationHarness) {
   await harness.managerApiContext.dispose().catch(() => {})
   await harness.customerApiContext.dispose().catch(() => {})
   await harness.waiterApiContext.dispose().catch(() => {})
@@ -588,7 +594,9 @@ export function clearCompletedOrdersForProofRestaurant() {
   const managerMetadata = readSprint23AcceptedManagerMetadata()
 
   if (!managerMetadata?.restaurantId) {
-    throw new Error('Accepted manager metadata is missing the proof restaurant id required for RD-4 setup.')
+    throw new Error(
+      'Accepted manager metadata is missing the proof restaurant id required for RD-4 setup.',
+    )
   }
 
   execFileSync(
@@ -617,10 +625,7 @@ export function clearCompletedOrdersForProofRestaurant() {
   )
 }
 
-export async function seedAcceptedWaiterOrder(
-  harness: KitchenCertificationHarness,
-  label: string,
-) {
+export async function seedAcceptedWaiterOrder(harness: KitchenCertificationHarness, label: string) {
   await ensureServiceMode(harness.managerApiContext, 'WAITER')
   const table = await createProofTable(harness.managerApiContext, label)
   const menuItem = await createOrderableMenuItem(harness.managerApiContext)

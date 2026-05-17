@@ -37,7 +37,7 @@ export function WaiterLayout() {
 
   const navItems = [
     { icon: ClipboardList, label: 'Orders', path: '/waiter' },
-    { icon: QrCode, label: 'Scan', path: '/waiter/assist' },
+    { icon: QrCode, label: 'Scan', path: '/waiter/scan' },
     { icon: User, label: 'Profile', path: '/waiter/profile' },
   ] as const
 
@@ -56,9 +56,7 @@ export function WaiterLayout() {
             <p className='text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500'>
               Waiter
             </p>
-            <p className='truncate text-xs font-semibold text-neutral-dark'>
-              {restaurantName}
-            </p>
+            <p className='truncate text-xs font-semibold text-neutral-dark'>{restaurantName}</p>
           </div>
           <nav className='flex-1 space-y-1 px-2 py-3'>
             {navItems.map((item) => (
@@ -122,7 +120,10 @@ export function WaiterLayout() {
                   Stats unavailable
                 </Badge>
               ) : (
-                <Badge className='normal-case tracking-normal' variant={isSelfService ? 'outline' : 'secondary'}>
+                <Badge
+                  className='normal-case tracking-normal'
+                  variant={isSelfService ? 'outline' : 'secondary'}
+                >
                   {isSelfService ? 'Self-service mode' : 'Waiter service'}
                 </Badge>
               )}
@@ -147,7 +148,12 @@ export function WaiterLayout() {
                 <AlertTitle>Live stats are temporarily unavailable</AlertTitle>
                 <AlertDescription>
                   Waiter routes remain available while dashboard metrics recover.
-                  <Button className='ml-3 h-auto px-0 py-0 align-baseline' onClick={() => void refetchStats()} type='button' variant='link'>
+                  <Button
+                    className='ml-3 h-auto px-0 py-0 align-baseline'
+                    onClick={() => void refetchStats()}
+                    type='button'
+                    variant='link'
+                  >
                     Retry stats
                   </Button>
                 </AlertDescription>
@@ -175,9 +181,7 @@ export function WaiterLayout() {
             return (
               <NavLink
                 className={`flex flex-col items-center gap-0.5 rounded-xl px-4 py-2 text-[11px] font-medium transition-colors ${
-                  active
-                    ? 'text-primary'
-                    : 'text-neutral-400 hover:text-neutral-600'
+                  active ? 'text-primary' : 'text-neutral-400 hover:text-neutral-600'
                 }`}
                 key={item.path}
                 to={item.path}

@@ -10,9 +10,7 @@ import {
   clearSprint25AcceptedChefState,
   readSprint25AcceptedChefMetadata,
 } from '../kitchen/sprint25-kitchen-proof-state'
-import {
-  ensureAcceptedManagerRolePickerState,
-} from '../manager/accepted-manager-proof'
+import { ensureAcceptedManagerRolePickerState } from '../manager/accepted-manager-proof'
 import { createOwnerStorageStateFixtures } from '../owner-auth'
 import {
   clearSprint24AcceptedWaiterState,
@@ -48,12 +46,20 @@ test('sprint 27 canonical staff proof-state reuses one accepted actor per role',
   page,
   workerStorageState,
 }) => {
-  const acceptedManager = await ensureAcceptedManagerRolePickerState(browser, page, workerStorageState)
+  const acceptedManager = await ensureAcceptedManagerRolePickerState(
+    browser,
+    page,
+    workerStorageState,
+  )
 
   expect(acceptedManager.restaurantId).toBeTruthy()
   clearMismatchedStaffArtifacts(acceptedManager.restaurantId)
 
-  const acceptedWaiter = await ensureAcceptedWaiterRolePickerState(browser, page, workerStorageState)
+  const acceptedWaiter = await ensureAcceptedWaiterRolePickerState(
+    browser,
+    page,
+    workerStorageState,
+  )
   const acceptedChef = await ensureAcceptedChefRolePickerState(browser)
   const acceptedCashier = await ensureAcceptedCashierRolePickerState(browser)
 

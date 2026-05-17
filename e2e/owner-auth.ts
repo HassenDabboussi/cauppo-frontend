@@ -646,7 +646,8 @@ export async function restoreOwnerRoute(
 
   if (
     recoveryState === 'login' ||
-    (isLoginPath(new URL(page.url()).pathname) && (await loginEmailField.isVisible().catch(() => false)))
+    (isLoginPath(new URL(page.url()).pathname) &&
+      (await loginEmailField.isVisible().catch(() => false)))
   ) {
     await loginAsOwner(page, storageStatePath, options.destination)
   } else if (recoveryState === 'role-picker') {
@@ -675,7 +676,8 @@ export async function reloadOwnerRoute(
 
   if (
     recoveryState === 'login' ||
-    (isLoginPath(new URL(page.url()).pathname) && (await loginEmailField.isVisible().catch(() => false)))
+    (isLoginPath(new URL(page.url()).pathname) &&
+      (await loginEmailField.isVisible().catch(() => false)))
   ) {
     await loginAsOwner(page, storageStatePath, options.destination)
   } else if (recoveryState === 'role-picker') {

@@ -28,7 +28,8 @@ vi.mock('@/services/api/feedback-api', async () => {
     ...actual,
     useArchiveManagerFeedbackMutation: feedbackApiMocks.useArchiveManagerFeedbackMutation,
     useBatchArchiveManagerFeedbackMutation: feedbackApiMocks.useBatchArchiveManagerFeedbackMutation,
-    useBatchMarkManagerFeedbackReadMutation: feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation,
+    useBatchMarkManagerFeedbackReadMutation:
+      feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation,
     useGetManagerFeedbackDetailQuery: feedbackApiMocks.useGetManagerFeedbackDetailQuery,
     useGetManagerFeedbackListQuery: feedbackApiMocks.useGetManagerFeedbackListQuery,
     useGetManagerFeedbackSummaryQuery: feedbackApiMocks.useGetManagerFeedbackSummaryQuery,
@@ -61,7 +62,9 @@ type MockQueryResult<T> = {
   refetch: ReturnType<typeof vi.fn>
 }
 
-const createQueryResult = <T,>(overrides: Partial<MockQueryResult<T>> = {}): MockQueryResult<T> => ({
+const createQueryResult = <T,>(
+  overrides: Partial<MockQueryResult<T>> = {},
+): MockQueryResult<T> => ({
   data: undefined,
   error: undefined,
   isFetching: false,
@@ -226,14 +229,17 @@ describe('manager feedback batch actions', () => {
 
     render(<ManagerFeedbackWorkspace />)
 
-    await user.click(screen.getByRole('checkbox', { name: /select feedback from amina ben salem/i }))
+    await user.click(
+      screen.getByRole('checkbox', { name: /select feedback from amina ben salem/i }),
+    )
 
     expect(screen.getByRole('heading', { name: 'Batch moderation' })).toBeInTheDocument()
     expect(screen.getByText('1 selected')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^mark read$/i }))
 
-    const batchReadMutation = feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation.mock.results[0]?.value?.[0]
+    const batchReadMutation =
+      feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation.mock.results[0]?.value?.[0]
 
     await waitFor(() => {
       expect(batchReadMutation).toHaveBeenCalledWith({ feedbackIds: ['feedback-submitted'] })
@@ -252,7 +258,8 @@ describe('manager feedback batch actions', () => {
     await user.click(screen.getByRole('checkbox', { name: /select all visible feedback/i }))
     await user.click(screen.getByRole('button', { name: /archive selected/i }))
 
-    const batchArchiveMutation = feedbackApiMocks.useBatchArchiveManagerFeedbackMutation.mock.results[0]?.value?.[0]
+    const batchArchiveMutation =
+      feedbackApiMocks.useBatchArchiveManagerFeedbackMutation.mock.results[0]?.value?.[0]
 
     await waitFor(() => {
       expect(batchArchiveMutation).toHaveBeenCalledWith({ feedbackIds: ['feedback-read'] })
@@ -260,7 +267,9 @@ describe('manager feedback batch actions', () => {
 
     expect(await screen.findByText('Partial batch result')).toBeInTheDocument()
     expect(screen.getByText(/1 of 3 selected items were archived\./i)).toBeInTheDocument()
-    expect(screen.getByText(/only feedback already in read can move to archived in batch\./i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/only feedback already in read can move to archived in batch\./i),
+    ).toBeInTheDocument()
     expect(screen.getByText('2 selected')).toBeInTheDocument()
   })
 })

@@ -19,9 +19,7 @@ export function KitchenCompletionPanel({ onSelectOrder }: KitchenCompletionPanel
   const count = data?.count ?? 0
 
   const emptyText =
-    serviceMode === 'SELF_SERVICE'
-      ? 'No orders completed yet'
-      : 'No orders served yet'
+    serviceMode === 'SELF_SERVICE' ? 'No orders completed yet' : 'No orders served yet'
 
   return (
     <div className='flex h-full flex-1 min-w-0 flex-col rounded-xl border border-[#333333] bg-[#1E1E1E]'>

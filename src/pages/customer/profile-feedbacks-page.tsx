@@ -38,7 +38,9 @@ export function CustomerProfileFeedbacksPage() {
           </div>
           <div className='space-y-1'>
             <h2 className='text-lg font-semibold text-neutral-dark'>No reviews yet</h2>
-            <p className='text-sm text-neutral-500'>Share your dining experience after your next order.</p>
+            <p className='text-sm text-neutral-500'>
+              Share your dining experience after your next order.
+            </p>
           </div>
           <Button asChild type='button' variant='ghost'>
             <NavLink to='/profile/orders'>View order history</NavLink>
@@ -56,7 +58,9 @@ export function CustomerProfileFeedbacksPage() {
             <CardContent className='space-y-2 p-4'>
               <div className='flex items-center justify-between gap-3'>
                 <p className='font-semibold text-neutral-dark'>{item.restaurantName}</p>
-                <span className='text-xs text-neutral-500'>{new Date(item.createdAt).toLocaleDateString()}</span>
+                <span className='text-xs text-neutral-500'>
+                  {new Date(item.createdAt).toLocaleDateString()}
+                </span>
               </div>
               <div className='space-y-1'>
                 <p className='text-sm text-amber-500'>{'★'.repeat(Math.max(1, item.rating))}</p>

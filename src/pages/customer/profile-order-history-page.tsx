@@ -30,7 +30,10 @@ function groupHistoryLabel(timestamp: string) {
 }
 
 export function CustomerProfileOrderHistoryPage() {
-  const { data, isLoading, isError, error } = useGetCustomerOrdersQuery({ tab: 'history', limit: 20 })
+  const { data, isLoading, isError, error } = useGetCustomerOrdersQuery({
+    tab: 'history',
+    limit: 20,
+  })
   const [activeFilter, setActiveFilter] = useState<(typeof historyFilters)[number]['key']>('all')
   const [searchValue, setSearchValue] = useState('')
 
@@ -76,11 +79,14 @@ export function CustomerProfileOrderHistoryPage() {
     )
   })
 
-  const groupedOrders = filteredOrders.reduce<Record<string, typeof filteredOrders>>((groups, order) => {
-    const key = groupHistoryLabel(order.createdAt)
-    groups[key] = [...(groups[key] ?? []), order]
-    return groups
-  }, {})
+  const groupedOrders = filteredOrders.reduce<Record<string, typeof filteredOrders>>(
+    (groups, order) => {
+      const key = groupHistoryLabel(order.createdAt)
+      groups[key] = [...(groups[key] ?? []), order]
+      return groups
+    },
+    {},
+  )
 
   const counts = {
     all: data.orders.length,
@@ -105,7 +111,10 @@ export function CustomerProfileOrderHistoryPage() {
       </div>
 
       <div className='relative'>
-        <Search aria-hidden='true' className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400' />
+        <Search
+          aria-hidden='true'
+          className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400'
+        />
         <Input
           className='pl-9'
           onChange={(event) => setSearchValue(event.target.value)}
@@ -114,7 +123,9 @@ export function CustomerProfileOrderHistoryPage() {
         />
       </div>
 
-      {filteredOrders.length === 0 ? <div className='text-sm text-neutral-500'>No matching orders.</div> : null}
+      {filteredOrders.length === 0 ? (
+        <div className='text-sm text-neutral-500'>No matching orders.</div>
+      ) : null}
 
       {Object.entries(groupedOrders).map(([groupLabel, orders]) => (
         <section className='space-y-3' key={groupLabel}>
@@ -127,10 +138,15 @@ export function CustomerProfileOrderHistoryPage() {
                 <Card className='transition-shadow hover:shadow-md'>
                   <CardContent className='flex items-center justify-between gap-4 p-4'>
                     <div className='min-w-0 space-y-1'>
-                      <p className='truncate text-sm font-semibold text-neutral-dark'>{order.restaurantName}</p>
-                      <p className='text-xs text-neutral-500'>{new Date(order.createdAt).toLocaleString()}</p>
+                      <p className='truncate text-sm font-semibold text-neutral-dark'>
+                        {order.restaurantName}
+                      </p>
                       <p className='text-xs text-neutral-500'>
-                        {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · ${order.totalPrice.toFixed(2)}
+                        {new Date(order.createdAt).toLocaleString()}
+                      </p>
+                      <p className='text-xs text-neutral-500'>
+                        {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · $
+                        {order.totalPrice.toFixed(2)}
                       </p>
                     </div>
                     <Badge

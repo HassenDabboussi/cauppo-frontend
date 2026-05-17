@@ -424,6 +424,7 @@ export const baseApi = createApi({
     'CustomerProfile',
     'CustomerOrders',
     'CustomerFeedback',
+    'UserProfile',
   ],
   endpoints: () => ({}),
 })

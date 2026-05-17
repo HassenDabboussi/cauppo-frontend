@@ -106,36 +106,74 @@ const loadApprovedHostEnv = () => {
   return approvedHostEnv
 }
 
-const [requestedMode, ...forwardedArgs] = process.argv.slice(2)
-const executionMode = supportedExecutionModes.has(requestedMode) ? requestedMode : 'host-run'
-const extraArgs = supportedExecutionModes.has(requestedMode) ? forwardedArgs : process.argv.slice(2)
-const executable = process.platform === 'win32' ? 'bunx.exe' : 'bunx'
+const main = async () => {
+  const [requestedMode, ...forwardedArgs] = process.argv.slice(2)
+  const rawExtraArgs = supportedExecutionModes.has(requestedMode)
+    ? forwardedArgs
+    : process.argv.slice(2)
+  const composeBackedProjectAliasUsed = rawExtraArgs.includes('--project=compose-backed')
+  const normalizedExtraArgs = rawExtraArgs.filter((arg, index, args) => {
+    if (arg === '--project=compose-backed') {
+      return false
+    }
 
-const approvedEnv = loadApprovedHostEnv()
+    if (arg === '--project' && args[index + 1] === 'compose-backed') {
+      return false
+    }
 
-if (executionMode === 'compose-backed') {
-  await ensureComposeBackedPlaywrightRunway(
-    resolveComposeRunwayInputs(repoRoot, composeSequencingProofFile),
+    if (index > 0 && args[index - 1] === '--project' && arg === 'compose-backed') {
+      return false
+    }
+
+    return true
+  })
+  const executionMode = composeBackedProjectAliasUsed
+    ? 'compose-backed'
+    : supportedExecutionModes.has(requestedMode)
+      ? requestedMode
+      : 'host-run'
+  const extraArgs = normalizedExtraArgs
+  const executable = process.platform === 'win32' ? 'bunx.exe' : 'bunx'
+
+  const approvedEnv = loadApprovedHostEnv()
+
+  if (executionMode === 'compose-backed') {
+    await ensureComposeBackedPlaywrightRunway(
+      resolveComposeRunwayInputs(repoRoot, composeSequencingProofFile),
+    )
+  }
+
+  const childEnv = {
+    ...process.env,
+    ...approvedEnv,
+    CAUPPO_PLAYWRIGHT_ENV_SOURCE: 'isolated-test',
+    CAUPPO_TEST_EXECUTION_MODE: executionMode,
+    CAUPPO_PLAYWRIGHT_COMPOSE_PROOF_FILE: composeSequencingProofFile,
+    CAUPPO_PLAYWRIGHT_RELEASE_STATUS:
+      executionMode === 'compose-backed' ? 'isolated-test-compose-backed' : 'isolated-test-host-run',
+  }
+
+  const result = spawnSync(
+    executable,
+    ['playwright', 'test', '--config', 'playwright.config.ts', '--pass-with-no-tests', ...extraArgs],
+    {
+      env: childEnv,
+      stdio: 'inherit',
+    },
   )
+
+  return result.status ?? 1
 }
 
-const childEnv = {
-  ...process.env,
-  ...approvedEnv,
-  CAUPPO_PLAYWRIGHT_ENV_SOURCE: 'isolated-test',
-  CAUPPO_TEST_EXECUTION_MODE: executionMode,
-  CAUPPO_PLAYWRIGHT_COMPOSE_PROOF_FILE: composeSequencingProofFile,
-  CAUPPO_PLAYWRIGHT_RELEASE_STATUS:
-    executionMode === 'compose-backed' ? 'isolated-test-compose-backed' : 'isolated-test-host-run',
-}
+const keepAlive = setInterval(() => {}, 1_000)
 
-const result = spawnSync(
-  executable,
-  ['playwright', 'test', '--config', 'playwright.config.ts', '--pass-with-no-tests', ...extraArgs],
-  {
-    env: childEnv,
-    stdio: 'inherit',
-  },
-)
-
-process.exit(result.status ?? 1)
+main()
+  .then((exitCode) => {
+    clearInterval(keepAlive)
+    process.exit(exitCode)
+  })
+  .catch((error) => {
+    clearInterval(keepAlive)
+    console.error(error instanceof Error ? error.stack ?? error.message : String(error))
+    process.exit(1)
+  })

@@ -47,11 +47,7 @@ export function TableErrorState({ kind, tableLabel }: TableErrorStateProps) {
 
   return (
     <Alert
-      className={
-        isDestructive
-          ? undefined
-          : 'border-amber-200 bg-amber-50 text-amber-900'
-      }
+      className={isDestructive ? undefined : 'border-amber-200 bg-amber-50 text-amber-900'}
       variant={isDestructive ? 'destructive' : 'default'}
     >
       <Icon className='h-4 w-4' aria-hidden='true' />

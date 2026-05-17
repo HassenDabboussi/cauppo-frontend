@@ -335,7 +335,10 @@ const normalizeCustomerActiveOrder = (
         tableSessionId: readString(response.order.tableSessionId),
         participationMode: 'SHARED_ORDER',
         organizerDisplayName: readNullableString(response.order.organizerDisplayName),
-        participantCount: typeof response.order.participantCount === 'number' ? response.order.participantCount : null,
+        participantCount:
+          typeof response.order.participantCount === 'number'
+            ? response.order.participantCount
+            : null,
         tableNumber: readString(response.order.tableNumber),
         restaurantId: readString(response.order.restaurantId),
         restaurantName: readString(response.order.restaurantName),

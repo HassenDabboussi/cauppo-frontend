@@ -26,7 +26,10 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import type { AcceptedInvitationResponse, DeclinedInvitationResponse } from '@/contracts/rest/invitations.contract'
+import type {
+  AcceptedInvitationResponse,
+  DeclinedInvitationResponse,
+} from '@/contracts/rest/invitations.contract'
 import type { ApiError } from '@/services/api/base-api'
 import { useLazyMyRolesQuery } from '@/services/api/auth-api'
 import {
@@ -50,8 +53,12 @@ export function StaffOnboardingExistingPage() {
   const navigate = useNavigate()
   const { token } = useParams<{ token: string }>()
   const { isAuthenticated, isInitialized, postAuthResolution, roles, userName } = useAuthSession()
-  const [acceptedInvitation, setAcceptedInvitation] = useState<AcceptedInvitationResponse | null>(null)
-  const [declinedInvitation, setDeclinedInvitation] = useState<DeclinedInvitationResponse | null>(null)
+  const [acceptedInvitation, setAcceptedInvitation] = useState<AcceptedInvitationResponse | null>(
+    null,
+  )
+  const [declinedInvitation, setDeclinedInvitation] = useState<DeclinedInvitationResponse | null>(
+    null,
+  )
   const [acceptError, setAcceptError] = useState<ApiError | null>(null)
   const [declineError, setDeclineError] = useState<ApiError | null>(null)
   const [acceptedHydrationOutcome, setAcceptedHydrationOutcome] = useState<ReturnType<
@@ -188,7 +195,9 @@ export function StaffOnboardingExistingPage() {
       >
         <div className='space-y-4 rounded-3xl border border-border bg-surface/95 p-6 shadow-lg'>
           <Loader2 className='h-6 w-6 animate-spin text-primary' aria-hidden='true' />
-          <p className='text-sm text-neutral-500'>Loading the invitation scope and current role context...</p>
+          <p className='text-sm text-neutral-500'>
+            Loading the invitation scope and current role context...
+          </p>
         </div>
       </AuthShell>
     )
@@ -213,7 +222,10 @@ export function StaffOnboardingExistingPage() {
         description='This invitation is no longer in a state that can grant staff access.'
         title='Invitation unavailable'
       >
-        <InvitationErrorState invitation={invitation} onRetry={() => void validationQuery.refetch()} />
+        <InvitationErrorState
+          invitation={invitation}
+          onRetry={() => void validationQuery.refetch()}
+        />
       </AuthShell>
     )
   }
@@ -279,7 +291,8 @@ export function StaffOnboardingExistingPage() {
 
   if (acceptedInvitation) {
     const isContinueDisabled =
-      isResolvingDestination || (!canContinueWithRolePicker && postAuthResolution.state === 'loading')
+      isResolvingDestination ||
+      (!canContinueWithRolePicker && postAuthResolution.state === 'loading')
 
     return (
       <AuthShell
@@ -294,7 +307,9 @@ export function StaffOnboardingExistingPage() {
             <div className='space-y-2'>
               <CardTitle className='text-xl text-neutral-dark'>Role grant ready</CardTitle>
               <CardDescription className='leading-relaxed text-neutral-500'>
-                {acceptedInvitation.role.contextName} is now attached to {acceptedInvitation.user.email}. Continue to let user-service resolve the next allowed route.
+                {acceptedInvitation.role.contextName} is now attached to{' '}
+                {acceptedInvitation.user.email}. Continue to let user-service resolve the next
+                allowed route.
               </CardDescription>
             </div>
           </CardHeader>
@@ -314,7 +329,9 @@ export function StaffOnboardingExistingPage() {
                 onClick={handleContinue}
                 type='button'
               >
-                {isContinueDisabled ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+                {isContinueDisabled ? (
+                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                ) : null}
                 {isContinueDisabled ? 'Resolving access...' : 'Continue'}
               </Button>
               <Button
@@ -355,15 +372,18 @@ export function StaffOnboardingExistingPage() {
               <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
                 Signed in as {userName ?? invitation.email}
               </Badge>
-              <Badge className='border-accent/20 bg-accent/10 text-accent-foreground' variant='outline'>
+              <Badge
+                className='border-accent/20 bg-accent/10 text-accent-foreground'
+                variant='outline'
+              >
                 {roles.length} active role{roles.length === 1 ? '' : 's'} today
               </Badge>
             </div>
             <div className='space-y-1'>
               <CardTitle className='text-xl text-neutral-dark'>Review and accept access</CardTitle>
               <CardDescription className='leading-relaxed text-neutral-500'>
-                Existing-user acceptance keeps your current roles intact and asks user-service to add
-                or reactivate the offered restaurant-scoped staff role.
+                Existing-user acceptance keeps your current roles intact and asks user-service to
+                add or reactivate the offered restaurant-scoped staff role.
               </CardDescription>
             </div>
           </CardHeader>
@@ -375,7 +395,11 @@ export function StaffOnboardingExistingPage() {
                   <span className='text-sm text-neutral-500'>No hydrated roles visible yet.</span>
                 ) : (
                   roles.map((role) => (
-                    <Badge className='border-border bg-background text-neutral-dark' key={role.roleId} variant='outline'>
+                    <Badge
+                      className='border-border bg-background text-neutral-dark'
+                      key={role.roleId}
+                      variant='outline'
+                    >
                       {role.role}
                       {role.contextName ? ` · ${role.contextName}` : ''}
                     </Badge>
@@ -407,7 +431,9 @@ export function StaffOnboardingExistingPage() {
                 type='button'
                 variant='outline'
               >
-                {isDeclining ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+                {isDeclining ? (
+                  <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+                ) : null}
                 Decline invitation
               </Button>
             </div>
@@ -419,8 +445,8 @@ export function StaffOnboardingExistingPage() {
             <AlertDialogHeader>
               <AlertDialogTitle>Decline this invitation?</AlertDialogTitle>
               <AlertDialogDescription>
-                This marks the invitation as declined and leaves your current Cauppo roles untouched.
-                The restaurant can resend a new invitation later if plans change.
+                This marks the invitation as declined and leaves your current Cauppo roles
+                untouched. The restaurant can resend a new invitation later if plans change.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

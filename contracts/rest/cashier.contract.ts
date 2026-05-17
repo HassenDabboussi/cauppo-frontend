@@ -53,10 +53,9 @@ export interface CashierOrdersQuery {
   status?: 'PAID'
 }
 
-export type CashierInvitationValidationAvailableResponse =
-  InvitationValidationAvailableResponse & {
-    role: 'CASHIER'
-  }
+export type CashierInvitationValidationAvailableResponse = InvitationValidationAvailableResponse & {
+  role: 'CASHIER'
+}
 
 export type CashierInvitationValidationUnavailableResponse =
   InvitationValidationUnavailableResponse & {

@@ -51,8 +51,7 @@ export const isActiveRoleProtectedRestGateStopError = (value: unknown) => {
   }
 
   return (
-    value.status === 403 &&
-    value.message.toLowerCase().includes(liveGateDisabledMessageFragment)
+    value.status === 403 && value.message.toLowerCase().includes(liveGateDisabledMessageFragment)
   )
 }
 

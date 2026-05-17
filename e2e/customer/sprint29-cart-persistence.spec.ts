@@ -35,19 +35,19 @@ const createSharedSession = async (session: CustomerApiSession, tableId: string)
 
   expect(response.status(), 'create shared table session').toBe(201)
 
-  return await response.json() as JoinTableSessionSuccessResponse
+  return (await response.json()) as JoinTableSessionSuccessResponse
 }
 
 const readCustomerMenuItem = async (session: CustomerApiSession, tableId: string) => {
   const contextResponse = await session.apiContext.get(`/api/v1/tables/${tableId}/context`)
   expect(contextResponse.status(), 'table context').toBe(200)
-  const context = await contextResponse.json() as { menuId?: string }
+  const context = (await contextResponse.json()) as { menuId?: string }
 
   expect(context.menuId, 'menu id').toBeTruthy()
 
   const menuResponse = await session.apiContext.get(`/api/v1/menus/${context.menuId}`)
   expect(menuResponse.status(), 'menu read').toBe(200)
-  const menu = await menuResponse.json() as {
+  const menu = (await menuResponse.json()) as {
     categories?: Array<{ items?: Array<{ id: string; isAvailable: boolean; name: string }> }>
   }
   const item = menu.categories
@@ -68,25 +68,35 @@ const addSharedCartLine = async (
   menuItemId: string,
   quantity: number,
 ) => {
-  const response = await session.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-    data: { menuItemId, quantity, selectedExtras: [] },
-  })
+  const response = await session.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+    {
+      data: { menuItemId, quantity, selectedExtras: [] },
+    },
+  )
   const responseText = await response.text()
 
-  expect(response.status(), `add shared-cart line returned ${response.status()} with ${responseText}`).toBe(201)
+  expect(
+    response.status(),
+    `add shared-cart line returned ${response.status()} with ${responseText}`,
+  ).toBe(201)
 
   return JSON.parse(responseText) as CustomerSharedCartResponse
 }
 
 const readSharedCart = async (session: CustomerApiSession, tableSessionId: string) => {
-  const response = await session.apiContext.get(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`)
+  const response = await session.apiContext.get(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+  )
 
   expect(response.status(), 'read shared cart').toBe(200)
 
-  return await response.json() as CustomerSharedCartResponse
+  return (await response.json()) as CustomerSharedCartResponse
 }
 
-test('shared cart persists across menu/cart refresh and does not leak across table sessions', async ({ browser }) => {
+test('shared cart persists across menu/cart refresh and does not leak across table sessions', async ({
+  browser,
+}) => {
   const fixture = await createSprint29TableFixture(browser, 'Sprint29-Cart-Persist')
   const isolatedFixture = await createSprint29TableFixture(browser, 'Sprint29-Cart-Isolated')
   const customer = await createSprint29ApiOnlyCustomerSession(browser, 'primary')
@@ -125,18 +135,25 @@ test('shared cart persists across menu/cart refresh and does not leak across tab
     await expect
       .poll(async () => new URL(customer.page.url()).pathname, { timeout: 30_000 })
       .toBe(`/table/${fixture.table.id}/cart`)
-    await expect(customer.page.getByText('Shared cart', { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(customer.page.getByText('Shared cart', { exact: true })).toBeVisible({
+      timeout: 30_000,
+    })
     await expect(customer.page.getByText(menuItem.name).first()).toBeVisible({ timeout: 30_000 })
 
     await customer.page.reload()
-    await expect(customer.page.getByText('Shared cart', { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(customer.page.getByText('Shared cart', { exact: true })).toBeVisible({
+      timeout: 30_000,
+    })
     await expect(customer.page.getByText(menuItem.name).first()).toBeVisible({ timeout: 30_000 })
 
     await customer.page.getByRole('button', { name: /^hub$/i }).click()
     await expect
       .poll(async () => new URL(customer.page.url()).pathname, { timeout: 20_000 })
       .toBe('/profile/active-orders')
-    await customer.page.getByRole('button', { name: /back to table/i }).first().click()
+    await customer.page
+      .getByRole('button', { name: /back to table/i })
+      .first()
+      .click()
     await expect
       .poll(async () => new URL(customer.page.url()).pathname, { timeout: 20_000 })
       .toBe(`/table/${fixture.table.id}/menu`)

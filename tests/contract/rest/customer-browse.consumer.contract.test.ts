@@ -66,7 +66,8 @@ const tableContextFixture = {
   },
 } satisfies CustomerBrowseTableContextResponse
 
-const producerAlignedTableContextFixture = tableContextFixture satisfies CustomerBrowseProducerTableContextResponse
+const producerAlignedTableContextFixture =
+  tableContextFixture satisfies CustomerBrowseProducerTableContextResponse
 
 const notFoundError = {
   error: {
@@ -109,7 +110,9 @@ describe('CDC Consumer Contract - Customer scanner browse boundary', () => {
     ])
     expect(CUSTOMER_BROWSE_CONTRACT_NOTES).toMatch(/full table URL encoded by the QR payload/i)
     expect(CUSTOMER_BROWSE_CONTRACT_NOTES).toMatch(/raw tableId UUID/i)
-    expect(CUSTOMER_BROWSE_CONTRACT_NOTES).toMatch(/table-number lookup are explicitly out of scope/i)
+    expect(CUSTOMER_BROWSE_CONTRACT_NOTES).toMatch(
+      /table-number lookup are explicitly out of scope/i,
+    )
   })
 
   it('preserves restaurant serviceMode, menuId, and activeSession summary in a single browse read', () => {

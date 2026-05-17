@@ -14,15 +14,23 @@ if (!workerStorageState) {
 }
 
 const browser = await chromium.launch({ headless: true })
-const context = await browser.newContext({ storageState: workerStorageState, serviceWorkers: 'block' })
+const context = await browser.newContext({
+  storageState: workerStorageState,
+  serviceWorkers: 'block',
+})
 const page = await context.newPage()
 
 const harness = await createSprint27CustomerJourneyHarness(browser, page, workerStorageState)
 
 try {
-  const { table } = await createSprint27WaiterTableAndMenu(harness.managerApiContext, 'Sprint27-Debug')
+  const { table } = await createSprint27WaiterTableAndMenu(
+    harness.managerApiContext,
+    'Sprint27-Debug',
+  )
 
-  const tableContextResponse = await harness.customerApiContext.get(`/api/v1/tables/${table.id}/context`)
+  const tableContextResponse = await harness.customerApiContext.get(
+    `/api/v1/tables/${table.id}/context`,
+  )
   const tableContextText = await tableContextResponse.text()
 
   await navigateScannerToTable(harness.customerPage, table.id)

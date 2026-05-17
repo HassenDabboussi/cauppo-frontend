@@ -13,7 +13,9 @@ export const activeRoleWebSocketReconnectQueryKeys = {
   lastEventId: 'lastEventId',
 } as const
 
-export const analyticsManagerLiveWebSocketApprovedRoles = ['MANAGER'] as const satisfies readonly AuthRole[]
+export const analyticsManagerLiveWebSocketApprovedRoles = [
+  'MANAGER',
+] as const satisfies readonly AuthRole[]
 
 export const notificationRealtimeWebSocketApprovedRoles = [
   'CUSTOMER',
@@ -102,9 +104,7 @@ export type ActiveRoleWebSocketHandshakeFailureCode =
   | 'WEBSOCKET_SESSION_REVOKED'
   | 'WEBSOCKET_OWNER_REALTIME_FORBIDDEN'
 
-export type ActiveRoleWebSocketReconnectPolicy =
-  | 'refresh-active-role'
-  | 'reselect-role'
+export type ActiveRoleWebSocketReconnectPolicy = 'refresh-active-role' | 'reselect-role'
 
 export const activeRoleWebSocketFailurePolicies: Record<
   ActiveRoleWebSocketHandshakeFailureCode,

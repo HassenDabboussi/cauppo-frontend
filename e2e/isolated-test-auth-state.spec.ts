@@ -58,7 +58,8 @@ function buildSuccessfulFetch(ownerIdentity: {
                 sid: 'owner-zitadel-session',
               }),
               tokenType: 'Bearer',
-              scope: 'openid profile email offline_access urn:zitadel:iam:org:project:id:111111111111111111:aud',
+              scope:
+                'openid profile email offline_access urn:zitadel:iam:org:project:id:111111111111111111:aud',
               accessTokenExpiresAt: '2026-04-27T12:00:00.000Z',
             },
             binding: {

@@ -10,9 +10,7 @@ import {
 
 test.describe.configure({ mode: 'serial', timeout: sprint29TableOrderingTimeoutMs })
 
-test('direct navigation to scanner redirects to active table workspace', async ({
-  browser,
-}) => {
+test('direct navigation to scanner redirects to active table workspace', async ({ browser }) => {
   const fixture = await createSprint29TableFixture(browser, 'Sprint29-BackGuard')
   const organizer = await createSprint29ApiOnlyCustomerSession(browser, 'primary')
 

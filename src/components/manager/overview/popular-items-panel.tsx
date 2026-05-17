@@ -41,16 +41,21 @@ export function PopularItemsPanel({ items, isLoading, state, onRetry }: PopularI
       <CardContent className='p-0'>
         {isLoading || state === 'loading' ? (
           <div className='space-y-3 px-4 pb-4'>
-            {Array.from({ length: 5 }, (_, index) => `popular-items-shell-${index + 1}`).map((key) => (
-              <div className='flex items-center gap-3 rounded-xl border border-neutral-100 px-3 py-3' key={key}>
-                <Skeleton className='h-5 w-5 rounded-full bg-neutral-200' />
-                <div className='flex-1 space-y-2'>
-                  <Skeleton className='h-4 w-3/4 bg-neutral-200' />
-                  <Skeleton className='h-3 w-1/2 bg-neutral-200' />
+            {Array.from({ length: 5 }, (_, index) => `popular-items-shell-${index + 1}`).map(
+              (key) => (
+                <div
+                  className='flex items-center gap-3 rounded-xl border border-neutral-100 px-3 py-3'
+                  key={key}
+                >
+                  <Skeleton className='h-5 w-5 rounded-full bg-neutral-200' />
+                  <div className='flex-1 space-y-2'>
+                    <Skeleton className='h-4 w-3/4 bg-neutral-200' />
+                    <Skeleton className='h-3 w-1/2 bg-neutral-200' />
+                  </div>
+                  <Skeleton className='h-4 w-12 bg-neutral-200' />
                 </div>
-                <Skeleton className='h-4 w-12 bg-neutral-200' />
-              </div>
-            ))}
+              ),
+            )}
           </div>
         ) : state === 'forbidden' ? (
           <div className='p-4'>
@@ -82,8 +87,12 @@ export function PopularItemsPanel({ items, isLoading, state, onRetry }: PopularI
                 <TableHead className='w-12 text-xs uppercase tracking-wide text-neutral-500'>
                   Rank
                 </TableHead>
-                <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>Item</TableHead>
-                <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>Revenue</TableHead>
+                <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>
+                  Item
+                </TableHead>
+                <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>
+                  Revenue
+                </TableHead>
                 <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
                   Orders
                 </TableHead>
@@ -92,7 +101,9 @@ export function PopularItemsPanel({ items, isLoading, state, onRetry }: PopularI
             <TableBody>
               {(items ?? []).map((item, index, collection) => (
                 <TableRow className='hover:bg-neutral-50' key={item.menuItemId}>
-                  <TableCell className='text-sm font-semibold text-neutral-500'>{index + 1}</TableCell>
+                  <TableCell className='text-sm font-semibold text-neutral-500'>
+                    {index + 1}
+                  </TableCell>
                   <TableCell>
                     <div className='space-y-1'>
                       <p className='text-sm font-medium text-neutral-dark'>{item.name}</p>

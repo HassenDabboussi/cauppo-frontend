@@ -74,19 +74,25 @@ const CustomerProfileFeedbacksPage = lazy(() =>
   })),
 )
 const CustomerProfileOrderDetailPage = lazy(() =>
-  import('@/pages/customer/profile-order-detail-page').then(({ CustomerProfileOrderDetailPage }) => ({
-    default: CustomerProfileOrderDetailPage,
-  })),
+  import('@/pages/customer/profile-order-detail-page').then(
+    ({ CustomerProfileOrderDetailPage }) => ({
+      default: CustomerProfileOrderDetailPage,
+    }),
+  ),
 )
 const CustomerProfileOrderHistoryPage = lazy(() =>
-  import('@/pages/customer/profile-order-history-page').then(({ CustomerProfileOrderHistoryPage }) => ({
-    default: CustomerProfileOrderHistoryPage,
-  })),
+  import('@/pages/customer/profile-order-history-page').then(
+    ({ CustomerProfileOrderHistoryPage }) => ({
+      default: CustomerProfileOrderHistoryPage,
+    }),
+  ),
 )
 const CustomerProfileActiveOrdersPage = lazy(() =>
-  import('@/pages/customer/profile-active-orders-page').then(({ CustomerProfileActiveOrdersPage }) => ({
-    default: CustomerProfileActiveOrdersPage,
-  })),
+  import('@/pages/customer/profile-active-orders-page').then(
+    ({ CustomerProfileActiveOrdersPage }) => ({
+      default: CustomerProfileActiveOrdersPage,
+    }),
+  ),
 )
 const CustomerProfilePage = lazy(() =>
   import('@/pages/customer/profile-page').then(({ CustomerProfilePage }) => ({
@@ -99,6 +105,11 @@ const TablePage = lazy(() =>
 const CashierDashboardPage = lazy(() =>
   import('@/pages/cashier/cashier-dashboard-page').then(({ CashierDashboardPage }) => ({
     default: CashierDashboardPage,
+  })),
+)
+const CashierProfilePage = lazy(() =>
+  import('@/pages/cashier/cashier-profile-page').then(({ CashierProfilePage }) => ({
+    default: CashierProfilePage,
   })),
 )
 const ManagerAnalyticsPage = lazy(() =>
@@ -191,6 +202,11 @@ const WaiterAssistedOrderingPage = lazy(() =>
     default: WaiterAssistedOrderingPage,
   })),
 )
+const WaiterScannerPage = lazy(() =>
+  import('@/pages/waiter/waiter-scanner-page').then(({ WaiterScannerPage }) => ({
+    default: WaiterScannerPage,
+  })),
+)
 const WaiterDashboardPage = lazy(() =>
   import('@/pages/waiter/waiter-dashboard-page').then(({ WaiterDashboardPage }) => ({
     default: WaiterDashboardPage,
@@ -204,6 +220,11 @@ const WaiterOrdersPage = lazy(() =>
 const WaiterProfilePage = lazy(() =>
   import('@/pages/waiter/waiter-profile-page').then(({ WaiterProfilePage }) => ({
     default: WaiterProfilePage,
+  })),
+)
+const WaiterOrderDetailPage = lazy(() =>
+  import('@/pages/waiter/waiter-order-detail-page').then(({ WaiterOrderDetailPage }) => ({
+    default: WaiterOrderDetailPage,
   })),
 )
 
@@ -338,6 +359,11 @@ export const appRouter = createBrowserRouter(
               element: <CashierDashboardPage />,
               errorElement: routeErrorElement,
             },
+            {
+              path: 'profile',
+              element: <CashierProfilePage />,
+              errorElement: routeErrorElement,
+            },
           ],
         },
         {
@@ -457,6 +483,16 @@ export const appRouter = createBrowserRouter(
             {
               path: 'orders',
               element: <WaiterOrdersPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'orders/:orderId',
+              element: <WaiterOrderDetailPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'scan',
+              element: <WaiterScannerPage />,
               errorElement: routeErrorElement,
             },
             {

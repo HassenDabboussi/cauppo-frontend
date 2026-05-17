@@ -193,7 +193,9 @@ describe('manager settings page', () => {
 
     expect(await screen.findByText(/restaurant details saved/i)).toBeInTheDocument()
     expect(
-      screen.getByText(/restaurant identity details were saved to the live manager settings contract/i),
+      screen.getByText(
+        /restaurant identity details were saved to the live manager settings contract/i,
+      ),
     ).toBeInTheDocument()
   })
 

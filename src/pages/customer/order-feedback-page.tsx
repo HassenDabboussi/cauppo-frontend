@@ -13,16 +13,34 @@ import {
   useSubmitCustomerFeedbackMutation,
 } from '@/services/api/customer-api'
 
-const ratingLabels = ['Not good', 'Could be better', 'It was okay', 'Really good!', 'Loved it!'] as const
+const ratingLabels = [
+  'Not good',
+  'Could be better',
+  'It was okay',
+  'Really good!',
+  'Loved it!',
+] as const
 
 const ratingTags = {
   high: ['Fast service', 'Great food', 'Good portions', 'Friendly staff', 'Nice presentation'],
-  low: ['Slow service', 'Food quality', 'Order accuracy', 'Wait time', 'Temperature', 'Missing items'],
+  low: [
+    'Slow service',
+    'Food quality',
+    'Order accuracy',
+    'Wait time',
+    'Temperature',
+    'Missing items',
+  ],
 } as const
 
 export function CustomerOrderFeedbackPage() {
   const { orderId } = useParams<{ orderId: string }>()
-  const { data: order, isLoading, isError, error } = useGetCustomerOrderDetailQuery(orderId ?? '', {
+  const {
+    data: order,
+    isLoading,
+    isError,
+    error,
+  } = useGetCustomerOrderDetailQuery(orderId ?? '', {
     skip: !orderId,
   })
   const [submitFeedback, submitState] = useSubmitCustomerFeedbackMutation()
@@ -34,11 +52,19 @@ export function CustomerOrderFeedbackPage() {
   const quickTags = useMemo(() => (rating >= 4 ? ratingTags.high : ratingTags.low), [rating])
 
   if (!orderId) {
-    return <Alert variant='destructive'><AlertDescription>Missing order id.</AlertDescription></Alert>
+    return (
+      <Alert variant='destructive'>
+        <AlertDescription>Missing order id.</AlertDescription>
+      </Alert>
+    )
   }
 
   if (isLoading) {
-    return <div className='mx-auto min-h-screen w-full max-w-2xl bg-background px-4 py-6 text-sm text-neutral-500'>Loading order details...</div>
+    return (
+      <div className='mx-auto min-h-screen w-full max-w-2xl bg-background px-4 py-6 text-sm text-neutral-500'>
+        Loading order details...
+      </div>
+    )
   }
 
   if (isError || !order) {
@@ -59,9 +85,7 @@ export function CustomerOrderFeedbackPage() {
     return (
       <div className='mx-auto min-h-screen w-full max-w-2xl bg-background px-4 py-6'>
         <Alert>
-          <AlertDescription>
-            This order is not currently eligible for feedback.
-          </AlertDescription>
+          <AlertDescription>This order is not currently eligible for feedback.</AlertDescription>
         </Alert>
       </div>
     )
@@ -126,7 +150,9 @@ export function CustomerOrderFeedbackPage() {
                 </button>
               ))}
             </div>
-            {rating > 0 ? <p className='text-sm text-neutral-600'>{ratingLabels[rating - 1]}</p> : null}
+            {rating > 0 ? (
+              <p className='text-sm text-neutral-600'>{ratingLabels[rating - 1]}</p>
+            ) : null}
             {rating > 0 ? (
               <div className='space-y-3 rounded-2xl border border-neutral-100 p-4'>
                 <button
@@ -135,7 +161,10 @@ export function CustomerOrderFeedbackPage() {
                   type='button'
                 >
                   Want to tell us more?
-                  <ChevronDown aria-hidden='true' className={`size-4 transition-transform ${showMoreSection ? 'rotate-180' : ''}`} />
+                  <ChevronDown
+                    aria-hidden='true'
+                    className={`size-4 transition-transform ${showMoreSection ? 'rotate-180' : ''}`}
+                  />
                 </button>
                 {showMoreSection ? (
                   <>
@@ -180,7 +209,9 @@ export function CustomerOrderFeedbackPage() {
             {submitState.isError ? (
               <Alert variant='destructive'>
                 <AlertDescription>
-                  {typeof submitState.error === 'object' && submitState.error && 'message' in submitState.error
+                  {typeof submitState.error === 'object' &&
+                  submitState.error &&
+                  'message' in submitState.error
                     ? String(submitState.error.message)
                     : 'Feedback could not be submitted.'}
                 </AlertDescription>
@@ -194,8 +225,9 @@ export function CustomerOrderFeedbackPage() {
                     orderId,
                     rating,
                     comment:
-                      [comment.trim(), ...selectedTags].filter(Boolean).join(comment.trim() ? '\n\n' : ', ') ||
-                      undefined,
+                      [comment.trim(), ...selectedTags]
+                        .filter(Boolean)
+                        .join(comment.trim() ? '\n\n' : ', ') || undefined,
                   }).unwrap()
 
                   setIsSubmitted(true)

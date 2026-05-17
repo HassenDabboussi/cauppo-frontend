@@ -145,17 +145,25 @@ describe('lane B REST route stop behavior', () => {
     renderRoute(<OwnerAnalyticsPage />, '/owner/analytics')
 
     expect(screen.getByRole('heading', { name: /owner analytics paused/i })).toBeInTheDocument()
-    expect(screen.getByText(/owner analytics remains a rest-only lane b surface/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/owner analytics remains a rest-only lane b surface/i),
+    ).toBeInTheDocument()
     expect(screen.getByText(/will not fall back to legacy-only rest traffic/i)).toBeInTheDocument()
-    expect(screen.queryByText(/compare performance across every restaurant/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/compare performance across every restaurant/i),
+    ).not.toBeInTheDocument()
   })
 
   it('stops owner feedback in place and preserves read-only scope', () => {
     renderRoute(<OwnerFeedbackPage />, '/owner/feedback')
 
     expect(screen.getByRole('heading', { name: /owner feedback paused/i })).toBeInTheDocument()
-    expect(screen.getByText(/owner feedback remains read-only and aggregate-first/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/owner feedback remains read-only and aggregate-first/i),
+    ).toBeInTheDocument()
     expect(screen.getByText(/will not fall back to legacy-only rest traffic/i)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: /organization feedback/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: /organization feedback/i }),
+    ).not.toBeInTheDocument()
   })
 })

@@ -15,7 +15,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { TableSessionParticipantRole } from '@/contracts/rest/menu.contract'
 import { useLogout } from '@/hooks/use-logout'
 import { useCustomerActiveWorkspace } from '@/hooks/use-customer-active-workspace'
-import { clearCustomerActiveWorkspace, type CustomerActiveWorkspace } from '@/lib/customer-active-workspace'
+import {
+  clearCustomerActiveWorkspace,
+  type CustomerActiveWorkspace,
+} from '@/lib/customer-active-workspace'
 import { useLeaveTableSessionMutation } from '@/services/api/table-api'
 
 type ExitAction = 'logout' | 'scan'
@@ -101,7 +104,11 @@ export function useCustomerSessionExit() {
         return
       }
 
-      try { sessionStorage.setItem('cauppo_ended_table_session', pendingExit.target.tableId) } catch { /* ignore */ }
+      try {
+        sessionStorage.setItem('cauppo_ended_table_session', pendingExit.target.tableId)
+      } catch {
+        /* ignore */
+      }
       window.location.replace('/scanner')
     } catch (error) {
       setExitMessage(
@@ -117,7 +124,9 @@ export function useCustomerSessionExit() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {pendingExit?.action === 'logout' ? 'Log out and leave this session?' : 'Scan another table?'}
+            {pendingExit?.action === 'logout'
+              ? 'Log out and leave this session?'
+              : 'Scan another table?'}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {pendingExit ? getExitDescription(pendingExit.target) : ''}

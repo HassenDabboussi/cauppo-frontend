@@ -122,9 +122,7 @@ export function PostAuthResolutionShell({
             {copy.eyebrow}
           </span>
           <div className='space-y-2'>
-            <CardTitle className='text-xl font-semibold text-neutral-dark'>
-              {copy.title}
-            </CardTitle>
+            <CardTitle className='text-xl font-semibold text-neutral-dark'>{copy.title}</CardTitle>
             <CardDescription className='text-sm leading-relaxed text-muted-foreground'>
               {copy.description}
             </CardDescription>

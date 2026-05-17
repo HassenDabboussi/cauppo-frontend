@@ -156,7 +156,10 @@ describe('CDC Consumer Contract - Customer table-session boundary', () => {
 
   it('allows only shared-order and browse-only active-session modes', () => {
     expect(activeLookupWithoutSession.allowedModes).toEqual(['SHARED_ORDER', 'BROWSE_ONLY'])
-    expect(activeLookupWithSession.tableSession.allowedModes).toEqual(['SHARED_ORDER', 'BROWSE_ONLY'])
+    expect(activeLookupWithSession.tableSession.allowedModes).toEqual([
+      'SHARED_ORDER',
+      'BROWSE_ONLY',
+    ])
     expect(CUSTOMER_SESSION_PARTICIPATION_MODES).toEqual(['SHARED_ORDER', 'BROWSE_ONLY'])
   })
 

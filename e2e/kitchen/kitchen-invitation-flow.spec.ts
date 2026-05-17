@@ -49,7 +49,9 @@ test('chef login -> role picker -> kitchen landing', async ({ browser }) => {
   }
 })
 
-test('kitchen page does not show traditional nav layout when authenticated as chef', async ({ browser }) => {
+test('kitchen page does not show traditional nav layout when authenticated as chef', async ({
+  browser,
+}) => {
   test.setTimeout(120_000)
 
   const { chefContext, chefPage } = await restoreAcceptedChefRolePickerState(browser)

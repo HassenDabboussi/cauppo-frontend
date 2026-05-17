@@ -70,7 +70,10 @@ export function StaffOnboardingNewPage() {
         description='This invitation can no longer start a new account continuation.'
         title='Invitation unavailable'
       >
-        <InvitationErrorState invitation={invitation} onRetry={() => void validationQuery.refetch()} />
+        <InvitationErrorState
+          invitation={invitation}
+          onRetry={() => void validationQuery.refetch()}
+        />
       </AuthShell>
     )
   }
@@ -147,7 +150,10 @@ export function StaffOnboardingNewPage() {
             </div>
 
             <div className='grid gap-3 sm:grid-cols-2'>
-              <Button asChild className='h-11 bg-primary text-primary-foreground hover:bg-primary/90'>
+              <Button
+                asChild
+                className='h-11 bg-primary text-primary-foreground hover:bg-primary/90'
+              >
                 <Link state={{ returnToPath: buildAcceptPath(tokenValue) }} to='/register'>
                   Continue to registration
                   <ArrowRight className='h-4 w-4' aria-hidden='true' />

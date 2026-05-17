@@ -126,7 +126,11 @@ async function openCustomRange(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getAllByRole('button', { name: /custom range/i })[0])
 }
 
-async function fillDateInput(user: ReturnType<typeof userEvent.setup>, label: RegExp, value: string) {
+async function fillDateInput(
+  user: ReturnType<typeof userEvent.setup>,
+  label: RegExp,
+  value: string,
+) {
   const input = screen.getByLabelText(label)
 
   await user.clear(input)
@@ -194,7 +198,9 @@ describe('manager analytics custom range validation', () => {
     await fillDateInput(user, /end date/i, '2026-04-01')
     await user.click(screen.getByRole('button', { name: /apply range/i }))
 
-    expect(screen.getAllByText('Start date must be on or before end date.').length).toBeGreaterThanOrEqual(2)
+    expect(
+      screen.getAllByText('Start date must be on or before end date.').length,
+    ).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByText(/invalid custom date range/i).length).toBeGreaterThanOrEqual(1)
     expect(analyticsApiMocks.useGetManagerStatsQuery).toHaveBeenLastCalledWith(skipToken)
   })

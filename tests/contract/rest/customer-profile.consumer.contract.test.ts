@@ -73,7 +73,9 @@ describe('CDC Consumer Contract - Customer profile boundary', () => {
         province: 'Sfax',
       },
     })
-    expect(CUSTOMER_PROFILE_CONTRACT_NOTES).toMatch(/Email and application username remain read-only/i)
+    expect(CUSTOMER_PROFILE_CONTRACT_NOTES).toMatch(
+      /Email and application username remain read-only/i,
+    )
   })
 
   it('keeps canonical validation envelopes for customer profile update failures', () => {

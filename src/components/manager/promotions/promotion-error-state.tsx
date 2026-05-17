@@ -1,12 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import {
-  AlertTriangle,
-  Ban,
-  CalendarX2,
-  LockKeyhole,
-  PauseCircle,
-  PlayCircle,
-} from 'lucide-react'
+import { AlertTriangle, Ban, CalendarX2, LockKeyhole, PauseCircle, PlayCircle } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'

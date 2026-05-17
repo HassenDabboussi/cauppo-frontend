@@ -17,9 +17,14 @@ import {
 
 test.describe.configure({ mode: 'serial', timeout: sprint28CustomerProductTimeoutMs })
 
-test('sprint 28 first diner auto-starts a shared ordering round and lands directly in menu', async ({ browser }) => {
+test('sprint 28 first diner auto-starts a shared ordering round and lands directly in menu', async ({
+  browser,
+}) => {
   const managerMetadata = readSprint23AcceptedManagerMetadata()
-  expect(managerMetadata?.restaurantId, 'Fixed manager metadata must be available from Phase A.').toBeTruthy()
+  expect(
+    managerMetadata?.restaurantId,
+    'Fixed manager metadata must be available from Phase A.',
+  ).toBeTruthy()
 
   const managerContext = await browser.newContext({ serviceWorkers: 'block' })
   const managerPage = await managerContext.newPage()
@@ -35,14 +40,22 @@ test('sprint 28 first diner auto-starts a shared ordering round and lands direct
       .toMatch(/\/(role-picker|manager)(?:\/|$)/)
 
     if (new URL(managerPage.url()).pathname === '/role-picker') {
-      await managerPage.locator('label').filter({ has: managerPage.getByRole('radio', { name: /MANAGER/i }) }).first().click()
+      await managerPage
+        .locator('label')
+        .filter({ has: managerPage.getByRole('radio', { name: /MANAGER/i }) })
+        .first()
+        .click()
       await managerPage.getByRole('button', { name: /^continue$/i }).click()
     }
 
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null, {
-        timeout: 60_000,
-      })
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+        {
+          timeout: 60_000,
+        },
+      )
       .toBe('MANAGER')
 
     const managerApiContext = await createActiveRoleApiContext(managerPage)
@@ -55,9 +68,15 @@ test('sprint 28 first diner auto-starts a shared ordering round and lands direct
     await expect
       .poll(async () => new URL(customerSession.page.url()).pathname, { timeout: 30_000 })
       .toBe(`/table/${table.id}/menu`)
-    await expect(customerSession.page.getByPlaceholder('Search menu…')).toBeVisible({ timeout: 30_000 })
-    await expect(customerSession.page.getByText(/shared order/i).first()).toBeVisible({ timeout: 30_000 })
-    await expect(customerSession.page.getByText(/organizer/i).first()).toBeVisible({ timeout: 30_000 })
+    await expect(customerSession.page.getByPlaceholder('Search menu…')).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(customerSession.page.getByText(/shared order/i).first()).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(customerSession.page.getByText(/organizer/i).first()).toBeVisible({
+      timeout: 30_000,
+    })
     await expect(customerSession.page.getByText(/join existing session/i)).toHaveCount(0)
     await expect(customerSession.page.getByText(/browse only/i)).toHaveCount(0)
 

@@ -107,9 +107,7 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
 
   expect(refreshResponse.status()).toBe(200)
   expect(refreshedActiveRoleSessionRef).toMatch(/^ars_/)
-  expect(refreshedActiveRoleSessionRef).not.toBe(
-    initialSession.activeRole.activeRoleSessionRef,
-  )
+  expect(refreshedActiveRoleSessionRef).not.toBe(initialSession.activeRole.activeRoleSessionRef)
 
   await expect(page).toHaveURL(/\/owner(?:\/|$)/, { timeout: 120_000 })
   await expect(page.getByRole('heading', { name: 'Portfolio Overview' })).toBeVisible({
@@ -119,9 +117,7 @@ test('Phase 3 fail-closed proof: a protected-route reload rotates the active-rol
 
   const refreshedSession = await readStoredAuthSession(page)
 
-  expect(refreshedSession.activeRole?.activeRoleSessionRef).toBe(
-    refreshedActiveRoleSessionRef,
-  )
+  expect(refreshedSession.activeRole?.activeRoleSessionRef).toBe(refreshedActiveRoleSessionRef)
   expect(refreshedSession.activeRole?.activeRoleSessionRef).not.toBe(
     initialSession.activeRole.activeRoleSessionRef,
   )

@@ -6,7 +6,11 @@ import type { Page } from '@playwright/test'
 
 const authStorageKey = 'cauppo_auth_v1'
 
-const proofStateDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.auth')
+const proofStateDirectory = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '.auth',
+)
 
 export const sprint23AcceptedManagerStorageStatePath = path.join(
   proofStateDirectory,
@@ -86,7 +90,10 @@ export async function persistSprint23AcceptedManagerState(
 }
 
 export function readSprint23AcceptedManagerMetadata(): Sprint23AcceptedManagerMetadata | null {
-  if (!fs.existsSync(sprint23AcceptedManagerStorageStatePath) || !fs.existsSync(sprint23AcceptedManagerMetadataPath)) {
+  if (
+    !fs.existsSync(sprint23AcceptedManagerStorageStatePath) ||
+    !fs.existsSync(sprint23AcceptedManagerMetadataPath)
+  ) {
     return null
   }
 

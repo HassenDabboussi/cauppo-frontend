@@ -31,11 +31,21 @@ export const normalizeCustomerTableTarget = (
   }
 
   let parsedUrl: URL
+  let isRelativeUrl = false
 
   try {
     parsedUrl = new URL(value)
   } catch {
-    return null
+    if (!value.startsWith('/')) {
+      return null
+    }
+
+    try {
+      parsedUrl = new URL(value, 'https://scanner.cauppo.local')
+      isRelativeUrl = true
+    } catch {
+      return null
+    }
   }
 
   if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
@@ -48,7 +58,7 @@ export const normalizeCustomerTableTarget = (
       .filter((origin): origin is string => typeof origin === 'string'),
   )
 
-  if (acceptedOrigins.size > 0 && !acceptedOrigins.has(parsedUrl.origin)) {
+  if (!isRelativeUrl && acceptedOrigins.size > 0 && !acceptedOrigins.has(parsedUrl.origin)) {
     return null
   }
 

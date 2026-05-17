@@ -23,7 +23,9 @@ export function pruneFieldErrors<FieldName extends string>(
   fieldErrors: Partial<Record<FieldName, string | undefined>>,
 ) {
   return Object.fromEntries(
-    Object.entries(fieldErrors).filter(([, value]) => typeof value === 'string' && value.length > 0),
+    Object.entries(fieldErrors).filter(
+      ([, value]) => typeof value === 'string' && value.length > 0,
+    ),
   ) as FieldErrors<FieldName>
 }
 
@@ -479,10 +481,7 @@ export function resolvePostAuthResolution(input: {
 }): PostAuthResolution {
   const resolvedRoles = mergeResolvedRoles(input.activeRole ?? null, input.roles)
 
-  if (
-    input.recovery?.action === 'login' ||
-    input.refreshOutcome?.outcome === 'SIGN_IN_REQUIRED'
-  ) {
+  if (input.recovery?.action === 'login' || input.refreshOutcome?.outcome === 'SIGN_IN_REQUIRED') {
     return {
       state: 'expired-session',
       destination: '/login',

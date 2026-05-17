@@ -52,9 +52,7 @@ const dockerEnv = resolveDockerEnv()
 
 const readEnvValue = (name) => {
   const envFile = readFileSync(resolve(workspaceRoot, 'envs/.env.test'), 'utf8')
-  const line = envFile
-    .split(/\r?\n/)
-    .find((candidate) => candidate.trim().startsWith(`${name}=`))
+  const line = envFile.split(/\r?\n/).find((candidate) => candidate.trim().startsWith(`${name}=`))
 
   return line?.slice(line.indexOf('=') + 1).trim()
 }
@@ -86,7 +84,7 @@ const resetAuthRateLimitState = () => {
       'redis',
       'sh',
       '-lc',
-      "keys=$(redis-cli -n 1 --scan --pattern 'auth:ratelimit:*'); if [ -n \"$keys\" ]; then printf '%s\n' \"$keys\" | xargs redis-cli -n 1 del >/dev/null; fi",
+      'keys=$(redis-cli -n 1 --scan --pattern \'auth:ratelimit:*\'); if [ -n "$keys" ]; then printf \'%s\n\' "$keys" | xargs redis-cli -n 1 del >/dev/null; fi',
     ],
     {
       cwd: workspaceRoot,

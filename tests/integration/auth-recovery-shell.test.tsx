@@ -13,7 +13,11 @@ import {
   createAuthEntryValidationState,
   createScopedAuthEntryState,
 } from '@/services/auth/auth-entry-state'
-import { authReducer, createInitialAuthEntryState, createInitialAuthRoutingState } from '@/store/auth-slice'
+import {
+  authReducer,
+  createInitialAuthEntryState,
+  createInitialAuthRoutingState,
+} from '@/store/auth-slice'
 import type { AuthEntryState } from '@/types/auth'
 
 const authApiMocks = vi.hoisted(() => ({

@@ -25,9 +25,7 @@ function KPICardInner({ card }: { card: KPICardConfig }) {
   return (
     <>
       <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-        <CardTitle className='text-xs font-medium text-neutral-500'>
-          {card.label}
-        </CardTitle>
+        <CardTitle className='text-xs font-medium text-neutral-500'>{card.label}</CardTitle>
         <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.color}`}>
           <card.icon className='h-4 w-4' />
         </div>
@@ -40,7 +38,10 @@ function KPICardInner({ card }: { card: KPICardConfig }) {
 }
 
 const STATUS_SORT_ORDER: Record<string, number> = {
-  READY: 0, PREPARING: 1, ACCEPTED: 2, PENDING: 3,
+  READY: 0,
+  PREPARING: 1,
+  ACCEPTED: 2,
+  PENDING: 3,
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: LucideIcon }> = {
@@ -73,9 +74,7 @@ export function WaiterDashboardPage() {
     isLoading: ordersLoading,
     isError: ordersError,
   } = useGetWaiterOrdersQuery(
-    dashboardTab === 'completed'
-      ? { tab: 'completed', since: historySince }
-      : { tab: 'active' },
+    dashboardTab === 'completed' ? { tab: 'completed', since: historySince } : { tab: 'active' },
     { refetchOnMountOrArgChange: true, refetchOnFocus: true },
   )
 
@@ -100,7 +99,10 @@ export function WaiterDashboardPage() {
     try {
       await acceptOrder(orderId).unwrap()
     } catch (err) {
-      setAcceptError((err as { data?: { error?: { message?: string } } })?.data?.error?.message ?? 'Failed to accept order.')
+      setAcceptError(
+        (err as { data?: { error?: { message?: string } } })?.data?.error?.message ??
+          'Failed to accept order.',
+      )
       setTimeout(() => setAcceptError(null), 5000)
     } finally {
       setAcceptingOrderId(null)
@@ -113,7 +115,10 @@ export function WaiterDashboardPage() {
     try {
       await serveOrder(orderId).unwrap()
     } catch (err) {
-      setServeError((err as { data?: { error?: { message?: string } } })?.data?.error?.message ?? 'Failed to serve order.')
+      setServeError(
+        (err as { data?: { error?: { message?: string } } })?.data?.error?.message ??
+          'Failed to serve order.',
+      )
       setTimeout(() => setServeError(null), 5000)
     } finally {
       setServingOrderId(null)
@@ -141,10 +146,30 @@ export function WaiterDashboardPage() {
   }
 
   const kpiCards: KPICardConfig[] = [
-    { icon: ClipboardList, label: 'Active Orders', value: stats.activeOrders, color: 'bg-primary/10 text-primary' },
-    { icon: CheckCircle2, label: 'Completed Today', value: stats.completedToday, color: 'bg-amber-100 text-amber-700' },
-    { icon: Users, label: 'Occupied Tables', value: stats.occupiedTables, color: 'bg-blue-50 text-blue-600' },
-    { icon: DollarSign, label: 'Today Revenue', value: `$${stats.todayRevenue.toFixed(2)}`, color: 'bg-emerald-50 text-emerald-600' },
+    {
+      icon: ClipboardList,
+      label: 'Active Orders',
+      value: stats.activeOrders,
+      color: 'bg-primary/10 text-primary',
+    },
+    {
+      icon: CheckCircle2,
+      label: 'Completed Today',
+      value: stats.completedToday,
+      color: 'bg-amber-100 text-amber-700',
+    },
+    {
+      icon: Users,
+      label: 'Occupied Tables',
+      value: stats.occupiedTables,
+      color: 'bg-blue-50 text-blue-600',
+    },
+    {
+      icon: DollarSign,
+      label: 'Today Revenue',
+      value: `$${stats.todayRevenue.toFixed(2)}`,
+      color: 'bg-emerald-50 text-emerald-600',
+    },
   ]
 
   const serviceModeBadge =
@@ -155,15 +180,19 @@ export function WaiterDashboardPage() {
     (a, b) => (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99),
   )
 
-  const groupedOrders = sortedOrders.reduce((acc, order) => {
-    if (!acc[order.status]) acc[order.status] = []
-    acc[order.status].push(order)
-    return acc
-  }, {} as Record<string, WaiterOrderSummary[]>)
+  const groupedOrders = sortedOrders.reduce(
+    (acc, order) => {
+      if (!acc[order.status]) acc[order.status] = []
+      acc[order.status].push(order)
+      return acc
+    },
+    {} as Record<string, WaiterOrderSummary[]>,
+  )
 
-  const statusOrder = dashboardTab === 'active'
-    ? ['READY', 'PENDING', 'ACCEPTED', 'PREPARING'].filter((s) => groupedOrders[s]?.length)
-    : ['SERVED', 'CANCELLED'].filter((s) => groupedOrders[s]?.length)
+  const statusOrder =
+    dashboardTab === 'active'
+      ? ['READY', 'PENDING', 'ACCEPTED', 'PREPARING'].filter((s) => groupedOrders[s]?.length)
+      : ['SERVED', 'CANCELLED'].filter((s) => groupedOrders[s]?.length)
 
   return (
     <div className='fade-up space-y-6'>
@@ -200,16 +229,22 @@ export function WaiterDashboardPage() {
       </div>
 
       {acceptError ? (
-        <div className='rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800'>{acceptError}</div>
+        <div className='rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800'>
+          {acceptError}
+        </div>
       ) : null}
       {serveError ? (
-        <div className='rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800'>{serveError}</div>
+        <div className='rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800'>
+          {serveError}
+        </div>
       ) : null}
 
       <div className='flex gap-2'>
         <button
           className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-            dashboardTab === 'active' ? 'bg-primary text-white' : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-100'
+            dashboardTab === 'active'
+              ? 'bg-primary text-white'
+              : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-100'
           }`}
           onClick={() => setDashboardTab('active')}
           type='button'
@@ -218,7 +253,9 @@ export function WaiterDashboardPage() {
         </button>
         <button
           className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-            dashboardTab === 'completed' ? 'bg-primary text-white' : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-100'
+            dashboardTab === 'completed'
+              ? 'bg-primary text-white'
+              : 'border border-neutral-200 text-neutral-600 hover:bg-neutral-100'
           }`}
           onClick={() => setDashboardTab('completed')}
           type='button'
@@ -231,18 +268,26 @@ export function WaiterDashboardPage() {
         <div className='flex min-h-[20vh] flex-col items-center justify-center text-center'>
           <ClipboardList className='mb-2 h-8 w-8 text-neutral-300' />
           <p className='text-sm text-neutral-400'>
-            {dashboardTab === 'active' ? 'All caught up! New orders will appear here.' : 'No completed orders yet.'}
+            {dashboardTab === 'active'
+              ? 'All caught up! New orders will appear here.'
+              : 'No completed orders yet.'}
           </p>
         </div>
       ) : (
         <div className='space-y-6'>
           {statusOrder.map((status) => {
-            const config = STATUS_CONFIG[status] ?? { label: status, color: 'bg-neutral-500', icon: Clock }
+            const config = STATUS_CONFIG[status] ?? {
+              label: status,
+              color: 'bg-neutral-500',
+              icon: Clock,
+            }
             return (
               <div key={status}>
                 <div className='mb-3 flex items-center gap-2'>
                   <div className={`h-3 w-3 rounded-full ${config.color}`} />
-                  <h3 className='text-sm font-semibold uppercase tracking-wider text-neutral-500'>{config.label}</h3>
+                  <h3 className='text-sm font-semibold uppercase tracking-wider text-neutral-500'>
+                    {config.label}
+                  </h3>
                   <span className='rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500'>
                     {groupedOrders[status].length}
                   </span>
@@ -266,7 +311,10 @@ export function WaiterDashboardPage() {
               </div>
             )
           })}
-          <Link className='block text-center text-sm font-medium text-primary hover:underline' to='/waiter/orders'>
+          <Link
+            className='block text-center text-sm font-medium text-primary hover:underline'
+            to='/waiter/orders'
+          >
             View all orders in detail →
           </Link>
         </div>
@@ -292,7 +340,9 @@ function DashboardSkeleton() {
               <div className='h-4 w-20 animate-pulse rounded bg-neutral-200' />
               <div className='h-8 w-8 animate-pulse rounded-lg bg-neutral-200' />
             </CardHeader>
-            <CardContent><div className='h-8 w-16 animate-pulse rounded bg-neutral-200' /></CardContent>
+            <CardContent>
+              <div className='h-8 w-16 animate-pulse rounded bg-neutral-200' />
+            </CardContent>
           </Card>
         ))}
       </div>

@@ -36,9 +36,8 @@ test('chef receives a live self-service order toast, flash, and queue entry', as
     await ensureServiceMode(harness.managerApiContext, 'SELF_SERVICE')
     const table = await createProofTable(harness.managerApiContext, 'Realtime')
     const menuItem = await createOrderableMenuItem(harness.managerApiContext)
-    const notificationSocketPromise = harness.chefPage.waitForEvent(
-      'websocket',
-      (webSocket) => webSocket.url().includes('/v1/ws'),
+    const notificationSocketPromise = harness.chefPage.waitForEvent('websocket', (webSocket) =>
+      webSocket.url().includes('/v1/ws'),
     )
 
     await openChefKitchenPage(harness.chefPage)
@@ -60,21 +59,27 @@ test('chef receives a live self-service order toast, flash, and queue entry', as
       state.__kitchenToastSeen = false
       state.__kitchenFlashSeen = false
       state.__kitchenHiddenAtToast = null
-      window.addEventListener('cauppo:kitchen-order-toast', () => {
-        state.__kitchenToastSeen = true
-        state.__kitchenHiddenAtToast = document.hidden
-      }, { once: true })
+      window.addEventListener(
+        'cauppo:kitchen-order-toast',
+        () => {
+          state.__kitchenToastSeen = true
+          state.__kitchenHiddenAtToast = document.hidden
+        },
+        { once: true },
+      )
 
       state.__kitchenFlashObserver?.disconnect()
       const observer = new MutationObserver(() => {
-        const hasKitchenAlertFlash = Array.from(document.querySelectorAll('div')).some((element) => {
-          return (
-            element.classList.contains('fixed')
-            && element.classList.contains('inset-0')
-            && element.classList.contains('pointer-events-none')
-            && element.getAttribute('style')?.includes('rgba(255,255,255,0.1)') === true
-          )
-        })
+        const hasKitchenAlertFlash = Array.from(document.querySelectorAll('div')).some(
+          (element) => {
+            return (
+              element.classList.contains('fixed') &&
+              element.classList.contains('inset-0') &&
+              element.classList.contains('pointer-events-none') &&
+              element.getAttribute('style')?.includes('rgba(255,255,255,0.1)') === true
+            )
+          },
+        )
 
         if (document.querySelector('[data-testid="kitchen-alert-flash"]') || hasKitchenAlertFlash) {
           state.__kitchenFlashSeen = true
@@ -85,39 +90,66 @@ test('chef receives a live self-service order toast, flash, and queue entry', as
       state.__kitchenFlashObserver = observer
     })
 
-    const order = await createCustomerOrder(harness.customerApiContext, table, menuItem, 'SELF_SERVICE')
+    const order = await createCustomerOrder(
+      harness.customerApiContext,
+      table,
+      menuItem,
+      'SELF_SERVICE',
+    )
     expect(order.status).toBe('ACCEPTED')
 
     await expect
-      .poll(async () => harness.chefPage.evaluate(() => {
-        const state = window as Window & { __kitchenToastSeen?: boolean }
-        return state.__kitchenToastSeen === true
-      }), { timeout: 20_000 })
+      .poll(
+        async () =>
+          harness.chefPage.evaluate(() => {
+            const state = window as Window & { __kitchenToastSeen?: boolean }
+            return state.__kitchenToastSeen === true
+          }),
+        { timeout: 20_000 },
+      )
       .toBe(true)
 
     await expect
-      .poll(async () => harness.chefPage.evaluate(() => {
-        const state = window as Window & { __kitchenHiddenAtToast?: boolean | null }
-        return state.__kitchenHiddenAtToast
-      }), { timeout: 20_000 })
+      .poll(
+        async () =>
+          harness.chefPage.evaluate(() => {
+            const state = window as Window & { __kitchenHiddenAtToast?: boolean | null }
+            return state.__kitchenHiddenAtToast
+          }),
+        { timeout: 20_000 },
+      )
       .toBe(false)
 
-    const kitchenToast = harness.chefPage.locator('div').filter({
-      has: harness.chefPage.getByText(`NEW ORDER — Table ${table.number}`),
-    }).first()
-    await expect(kitchenToast.getByText(`NEW ORDER — Table ${table.number}`)).toBeVisible({ timeout: 20_000 })
-    await expect(kitchenToast.locator('span.text-xs.text-blue-200')).toHaveText('1 item', { timeout: 20_000 })
+    const kitchenToast = harness.chefPage
+      .locator('div')
+      .filter({
+        has: harness.chefPage.getByText(`NEW ORDER — Table ${table.number}`),
+      })
+      .first()
+    await expect(kitchenToast.getByText(`NEW ORDER — Table ${table.number}`)).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(kitchenToast.locator('span.text-xs.text-blue-200')).toHaveText('1 item', {
+      timeout: 20_000,
+    })
 
     await expect
-      .poll(async () => harness.chefPage.evaluate(() => {
-        const state = window as Window & { __kitchenFlashSeen?: boolean }
-        return state.__kitchenFlashSeen === true
-      }), { timeout: 20_000 })
+      .poll(
+        async () =>
+          harness.chefPage.evaluate(() => {
+            const state = window as Window & { __kitchenFlashSeen?: boolean }
+            return state.__kitchenFlashSeen === true
+          }),
+        { timeout: 20_000 },
+      )
       .toBe(true)
 
-    const queuedCard = harness.chefPage.locator('div[role="button"]').filter({
-      hasText: table.number,
-    }).first()
+    const queuedCard = harness.chefPage
+      .locator('div[role="button"]')
+      .filter({
+        hasText: table.number,
+      })
+      .first()
     await expect(queuedCard).toContainText(menuItem.itemName, { timeout: 20_000 })
   } finally {
     await disposeKitchenCertificationHarness(harness)

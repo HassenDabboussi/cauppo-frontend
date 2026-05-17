@@ -76,7 +76,10 @@ export function AnalyticsPeriodToolbar({
         </div>
 
         <div className='grid gap-3 md:grid-cols-[minmax(0,16rem)_auto] xl:hidden'>
-          <Select onValueChange={(value) => onPeriodChange(value as AnalyticsPeriod)} value={period}>
+          <Select
+            onValueChange={(value) => onPeriodChange(value as AnalyticsPeriod)}
+            value={period}
+          >
             <SelectTrigger className='h-11 rounded-full bg-surface'>
               <SelectValue placeholder='Select a period' />
             </SelectTrigger>
@@ -119,7 +122,11 @@ export function AnalyticsPeriodToolbar({
             <div className='space-y-2'>
               <Label htmlFor='manager-analytics-start-date'>Start date</Label>
               <Input
-                aria-describedby={customRangeFieldErrors.startDate ? 'manager-analytics-start-date-error' : undefined}
+                aria-describedby={
+                  customRangeFieldErrors.startDate
+                    ? 'manager-analytics-start-date-error'
+                    : undefined
+                }
                 aria-invalid={Boolean(customRangeFieldErrors.startDate) || hasFormError}
                 id='manager-analytics-start-date'
                 onChange={(event) => onCustomRangeChange('startDate', event.target.value)}
@@ -135,7 +142,9 @@ export function AnalyticsPeriodToolbar({
             <div className='space-y-2'>
               <Label htmlFor='manager-analytics-end-date'>End date</Label>
               <Input
-                aria-describedby={customRangeFieldErrors.endDate ? 'manager-analytics-end-date-error' : undefined}
+                aria-describedby={
+                  customRangeFieldErrors.endDate ? 'manager-analytics-end-date-error' : undefined
+                }
                 aria-invalid={Boolean(customRangeFieldErrors.endDate) || hasFormError}
                 id='manager-analytics-end-date'
                 onChange={(event) => onCustomRangeChange('endDate', event.target.value)}

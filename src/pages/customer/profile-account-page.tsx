@@ -6,7 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useGetCustomerProfileQuery, useUpdateCustomerProfileMutation } from '@/services/api/customer-api'
+import {
+  useGetCustomerProfileQuery,
+  useUpdateCustomerProfileMutation,
+} from '@/services/api/customer-api'
 
 export function CustomerProfileAccountPage() {
   const { data: profile, isLoading, isError, error } = useGetCustomerProfileQuery()
@@ -25,9 +28,7 @@ export function CustomerProfileAccountPage() {
       return
     }
 
-    setDetailsExpanded(
-      Boolean(profile.sex || profile.birthDate || profile.province),
-    )
+    setDetailsExpanded(Boolean(profile.sex || profile.birthDate || profile.province))
 
     setFormState({
       name: profile.name,
@@ -66,10 +67,18 @@ export function CustomerProfileAccountPage() {
         <div className='flex items-start justify-between gap-3'>
           <div>
             <CardTitle>Account info</CardTitle>
-            <CardDescription>Update your profile details without changing your email or username.</CardDescription>
+            <CardDescription>
+              Update your profile details without changing your email or username.
+            </CardDescription>
           </div>
           <div className='rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600'>
-            {updateState.isLoading ? 'Saving...' : saveMessage ? 'All changes saved' : hasChanges ? 'Unsaved changes' : 'Up to date'}
+            {updateState.isLoading
+              ? 'Saving...'
+              : saveMessage
+                ? 'All changes saved'
+                : hasChanges
+                  ? 'Unsaved changes'
+                  : 'Up to date'}
           </div>
         </div>
       </CardHeader>
@@ -78,11 +87,16 @@ export function CustomerProfileAccountPage() {
           <div className='space-y-2 md:col-span-2'>
             <Label htmlFor='customer-name'>Full name</Label>
             <div className='relative'>
-              <UserRound aria-hidden='true' className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400' />
+              <UserRound
+                aria-hidden='true'
+                className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400'
+              />
               <Input
                 className='pl-9'
                 id='customer-name'
-                onChange={(event) => setFormState((current) => ({ ...current, name: event.target.value }))}
+                onChange={(event) =>
+                  setFormState((current) => ({ ...current, name: event.target.value }))
+                }
                 value={formState.name}
               />
             </div>
@@ -114,7 +128,10 @@ export function CustomerProfileAccountPage() {
                 <p className='text-sm font-medium text-neutral-dark'>Personal details (optional)</p>
                 <p className='text-xs text-neutral-500'>Help us personalize your experience.</p>
               </div>
-              <ChevronDown aria-hidden='true' className={`size-4 transition-transform ${detailsExpanded ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                aria-hidden='true'
+                className={`size-4 transition-transform ${detailsExpanded ? 'rotate-180' : ''}`}
+              />
             </button>
             {detailsExpanded ? (
               <div className='mt-4 grid gap-4 md:grid-cols-2'>
@@ -122,7 +139,9 @@ export function CustomerProfileAccountPage() {
                   <Label htmlFor='customer-sex'>Sex</Label>
                   <Input
                     id='customer-sex'
-                    onChange={(event) => setFormState((current) => ({ ...current, sex: event.target.value }))}
+                    onChange={(event) =>
+                      setFormState((current) => ({ ...current, sex: event.target.value }))
+                    }
                     placeholder='MALE or FEMALE'
                     value={formState.sex}
                   />
@@ -162,7 +181,9 @@ export function CustomerProfileAccountPage() {
         {updateState.isError ? (
           <Alert variant='destructive'>
             <AlertDescription>
-              {typeof updateState.error === 'object' && updateState.error && 'message' in updateState.error
+              {typeof updateState.error === 'object' &&
+              updateState.error &&
+              'message' in updateState.error
                 ? String(updateState.error.message)
                 : 'Profile changes could not be saved.'}
             </AlertDescription>
@@ -187,7 +208,9 @@ export function CustomerProfileAccountPage() {
           }}
           type='button'
         >
-          {!updateState.isLoading && saveMessage ? <Check aria-hidden='true' className='size-4' /> : null}
+          {!updateState.isLoading && saveMessage ? (
+            <Check aria-hidden='true' className='size-4' />
+          ) : null}
           {updateState.isLoading ? 'Saving...' : 'Save changes'}
         </Button>
 

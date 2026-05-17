@@ -46,7 +46,9 @@ export function TableToolbar({
           <div>
             <h1 className='text-2xl font-semibold text-neutral-dark'>Tables</h1>
             <p className='mt-1 max-w-3xl text-sm leading-relaxed text-neutral-500'>
-              Manage floor-facing table metadata, activation state, and QR lifecycle messaging against the live manager tables contract while keeping recoverable backend gaps visible.
+              Manage floor-facing table metadata, activation state, and QR lifecycle messaging
+              against the live manager tables contract while keeping recoverable backend gaps
+              visible.
             </p>
           </div>
         </div>
@@ -60,7 +62,11 @@ export function TableToolbar({
             <QrCode className='h-4 w-4' />
             Download all QR
           </Button>
-          <Button className='gap-2 bg-primary text-primary-foreground hover:bg-primary/90' onClick={onAddTable} type='button'>
+          <Button
+            className='gap-2 bg-primary text-primary-foreground hover:bg-primary/90'
+            onClick={onAddTable}
+            type='button'
+          >
             <Plus className='h-4 w-4' />
             Add table
           </Button>
@@ -78,7 +84,10 @@ export function TableToolbar({
           />
         </div>
 
-        <Select onValueChange={(value) => onStatusFilterChange(value as TableWorkspaceStatusFilter)} value={statusFilter}>
+        <Select
+          onValueChange={(value) => onStatusFilterChange(value as TableWorkspaceStatusFilter)}
+          value={statusFilter}
+        >
           <SelectTrigger className='h-11 w-full lg:w-56'>
             <SelectValue placeholder='Filter tables' />
           </SelectTrigger>

@@ -10,9 +10,7 @@ import type {
   ManagerFeedbackRecord,
   ManagerFeedbackStatus,
 } from '@/components/manager/feedback/feedback-table'
-import type {
-  ManagerFeedbackSummary,
-} from '@/components/manager/feedback/feedback-summary-cards'
+import type { ManagerFeedbackSummary } from '@/components/manager/feedback/feedback-summary-cards'
 import type { FeedbackStatus } from '@/contracts/rest/feedback.contract'
 import { resolveActiveRoleProtectedRestGateFailure } from '@/lib/active-role-protected-rest'
 import {
@@ -33,13 +31,11 @@ import {
 export type FeedbackWorkspaceTab = 'submitted' | 'read' | 'archived' | 'all'
 export type FeedbackSummaryState = 'healthy' | 'degraded'
 
-export type FeedbackWorkspaceNotice =
-  | {
-      tone: 'destructive' | 'warning'
-      title: string
-      description: string
-    }
-  | null
+export type FeedbackWorkspaceNotice = {
+  tone: 'destructive' | 'warning'
+  title: string
+  description: string
+} | null
 
 export const feedbackWorkspaceTabs = [
   { label: 'New', value: 'submitted' },
@@ -85,7 +81,10 @@ const formatOrderLabel = (orderId: string) => {
     return 'Order context pending'
   }
 
-  const compactId = orderId.replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()
+  const compactId = orderId
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(-6)
+    .toUpperCase()
   return compactId.length > 0 ? `Order ${compactId}` : 'Order context pending'
 }
 
@@ -189,11 +188,13 @@ const getRecommendedAction = (status: FeedbackStatus) => {
   }
 }
 
-const getOrderStatusLabel = (status: ManagerFeedbackDetail['order'] extends infer T
-  ? T extends { status: infer TStatus }
-    ? TStatus | null
-    : null
-  : null) => {
+const getOrderStatusLabel = (
+  status: ManagerFeedbackDetail['order'] extends infer T
+    ? T extends { status: infer TStatus }
+      ? TStatus | null
+      : null
+    : null,
+) => {
   switch (status) {
     case 'PENDING':
       return 'Pending'
@@ -294,10 +295,11 @@ const buildItemContext = (detail?: ManagerFeedbackDetail | null) => {
   const itemCount = detail?.order?.itemCount
 
   if (detailedLineCount > 0) {
-    const itemLines = detail?.order?.items.map((item) => {
-      const extras = item.extras.length > 0 ? ` + ${item.extras.join(', ')}` : ''
-      return `${item.quantity}x ${item.name}${extras}`
-    }) ?? []
+    const itemLines =
+      detail?.order?.items.map((item) => {
+        const extras = item.extras.length > 0 ? ` + ${item.extras.join(', ')}` : ''
+        return `${item.quantity}x ${item.name}${extras}`
+      }) ?? []
 
     return {
       itemContextLabel:
@@ -329,8 +331,7 @@ const buildFeedbackRecord = (
 
   return {
     id: feedback.feedbackId,
-    customerName:
-      detail?.customerName?.trim() || feedback.customerName?.trim() || 'Guest',
+    customerName: detail?.customerName?.trim() || feedback.customerName?.trim() || 'Guest',
     orderLabel: formatOrderLabel(detail?.order?.id || feedback.orderId),
     orderStatusLabel: getOrderStatusLabel(detail?.order?.status ?? null),
     rating: clampRating(detail?.rating ?? feedback.rating),
@@ -357,7 +358,9 @@ const buildFeedbackRecord = (
       feedback.content?.trim() ||
       'No written comment was included with this feedback rating.',
     tableLabel:
-      detail?.order?.tableNumber?.trim() || feedback.tableNumber?.trim() || 'Table context unavailable',
+      detail?.order?.tableNumber?.trim() ||
+      feedback.tableNumber?.trim() ||
+      'Table context unavailable',
     visitLabel: getVisitLabel(detail?.order?.servedAt ?? detail?.createdAt ?? feedback.createdAt),
     tags: buildFeedbackTags(detail?.rating ?? feedback.rating, detail?.status ?? feedback.status),
     recommendedAction: getRecommendedAction(detail?.status ?? feedback.status),
@@ -414,7 +417,8 @@ const filterFeedbackRecords = (
     return records
   }
 
-  const status = activeTab === 'submitted' ? 'SUBMITTED' : activeTab === 'read' ? 'READ' : 'ARCHIVED'
+  const status =
+    activeTab === 'submitted' ? 'SUBMITTED' : activeTab === 'read' ? 'READ' : 'ARCHIVED'
   return records.filter((record) => record.status === status)
 }
 
@@ -474,7 +478,10 @@ export function useManagerFeedbackWorkspace() {
 
   const summaryState: FeedbackSummaryState = summaryQuery.data ? 'healthy' : 'degraded'
   const summary = useMemo<ManagerFeedbackSummary>(
-    () => (summaryQuery.data ? buildLiveSummary(summaryQuery.data) : buildFallbackSummary(feedbackRecords)),
+    () =>
+      summaryQuery.data
+        ? buildLiveSummary(summaryQuery.data)
+        : buildFallbackSummary(feedbackRecords),
     [feedbackRecords, summaryQuery.data],
   )
 
@@ -574,19 +581,27 @@ export function useManagerFeedbackWorkspace() {
 
   const refreshWorkspace = useCallback(async () => {
     setNotice(null)
-    const [listResult, summaryResult] = await Promise.all([listQuery.refetch(), summaryQuery.refetch()])
+    const [listResult, summaryResult] = await Promise.all([
+      listQuery.refetch(),
+      summaryQuery.refetch(),
+    ])
 
-    if (('error' in listResult && listResult.error) || ('error' in summaryResult && summaryResult.error)) {
+    if (
+      ('error' in listResult && listResult.error) ||
+      ('error' in summaryResult && summaryResult.error)
+    ) {
       setNotice({
         tone: 'warning',
         title: 'Feedback refresh partially failed',
-        description:
-          getApiErrorMessage(
-            ('error' in listResult && listResult.error) || ('error' in summaryResult && summaryResult.error)
-              ? ('error' in listResult && listResult.error ? listResult.error : summaryResult.error)
-              : null,
-            'One or more feedback reads could not be refreshed.',
-          ),
+        description: getApiErrorMessage(
+          ('error' in listResult && listResult.error) ||
+            ('error' in summaryResult && summaryResult.error)
+            ? 'error' in listResult && listResult.error
+              ? listResult.error
+              : summaryResult.error
+            : null,
+          'One or more feedback reads could not be refreshed.',
+        ),
       })
     }
   }, [listQuery, summaryQuery])
@@ -596,10 +611,13 @@ export function useManagerFeedbackWorkspace() {
     setBatchResult(null)
   }, [])
 
-  const handleTabChange = useCallback((value: FeedbackWorkspaceTab) => {
-    setActiveTab(value)
-    resetSelectionState()
-  }, [resetSelectionState])
+  const handleTabChange = useCallback(
+    (value: FeedbackWorkspaceTab) => {
+      setActiveTab(value)
+      resetSelectionState()
+    },
+    [resetSelectionState],
+  )
 
   const openDetails = useCallback((record: ManagerFeedbackRecord) => {
     setSelectedFeedbackId(record.id)
@@ -622,28 +640,28 @@ export function useManagerFeedbackWorkspace() {
     })
   }, [])
 
-  const toggleAllVisibleFeedback = useCallback((checked: boolean) => {
-    setBatchResult(null)
-    setSelectedFeedbackIds((currentValue) => {
-      const nextValue = new Set(currentValue)
+  const toggleAllVisibleFeedback = useCallback(
+    (checked: boolean) => {
+      setBatchResult(null)
+      setSelectedFeedbackIds((currentValue) => {
+        const nextValue = new Set(currentValue)
 
-      for (const feedbackId of visibleRecords.map((record) => record.id)) {
-        if (checked) {
-          nextValue.add(feedbackId)
-        } else {
-          nextValue.delete(feedbackId)
+        for (const feedbackId of visibleRecords.map((record) => record.id)) {
+          if (checked) {
+            nextValue.add(feedbackId)
+          } else {
+            nextValue.delete(feedbackId)
+          }
         }
-      }
 
-      return nextValue
-    })
-  }, [visibleRecords])
+        return nextValue
+      })
+    },
+    [visibleRecords],
+  )
 
   const runSingleMutation = useCallback(
-    async (
-      feedbackId: string,
-      action: 'mark-read' | 'archive' | 'unarchive',
-    ) => {
+    async (feedbackId: string, action: 'mark-read' | 'archive' | 'unarchive') => {
       setNotice(null)
       setBatchResult(null)
 
@@ -676,68 +694,74 @@ export function useManagerFeedbackWorkspace() {
     [archive, markRead, unarchive],
   )
 
-  const applyBatchAction = useCallback(async (action: FeedbackBatchAction) => {
-    const eligibleStatus: FeedbackStatus = action === 'mark-read' ? 'SUBMITTED' : 'READ'
-    const selectedSnapshot = feedbackRecords.filter((record) => selectedFeedbackIds.has(record.id))
-    const eligibleIds = selectedSnapshot
-      .filter((record) => record.status === eligibleStatus)
-      .map((record) => record.id)
-    const localSkippedIds = selectedSnapshot
-      .filter((record) => record.status !== eligibleStatus)
-      .map((record) => record.id)
-    const localSkippedReason = getSkippedReason(
-      action,
-      selectedSnapshot.some((record) => record.status === 'ARCHIVED'),
-    )
-
-    setNotice(null)
-
-    if (eligibleIds.length === 0) {
-      setBatchResult({
+  const applyBatchAction = useCallback(
+    async (action: FeedbackBatchAction) => {
+      const eligibleStatus: FeedbackStatus = action === 'mark-read' ? 'SUBMITTED' : 'READ'
+      const selectedSnapshot = feedbackRecords.filter((record) =>
+        selectedFeedbackIds.has(record.id),
+      )
+      const eligibleIds = selectedSnapshot
+        .filter((record) => record.status === eligibleStatus)
+        .map((record) => record.id)
+      const localSkippedIds = selectedSnapshot
+        .filter((record) => record.status !== eligibleStatus)
+        .map((record) => record.id)
+      const localSkippedReason = getSkippedReason(
         action,
-        requestedCount: selectedSnapshot.length,
-        skippedCount: localSkippedIds.length,
-        skippedReason: localSkippedReason,
-        updatedCount: 0,
-      })
-      setSelectedFeedbackIds(new Set(localSkippedIds))
-      return
-    }
+        selectedSnapshot.some((record) => record.status === 'ARCHIVED'),
+      )
 
-    try {
-      const response =
-        action === 'mark-read'
-          ? await batchRead({ feedbackIds: eligibleIds }).unwrap()
-          : await batchArchive({ feedbackIds: eligibleIds }).unwrap()
-      const processedIds =
-        response.feedbackIds.length > 0
-          ? new Set(response.feedbackIds)
-          : response.updatedCount === eligibleIds.length
-            ? new Set(eligibleIds)
-            : new Set<string>()
-      const responseSkippedIds = eligibleIds.filter((feedbackId) => !processedIds.has(feedbackId))
-      const totalSkippedCount = localSkippedIds.length + response.skippedCount + responseSkippedIds.length
+      setNotice(null)
 
-      setSelectedFeedbackIds(new Set([...localSkippedIds, ...responseSkippedIds]))
-      setBatchResult({
-        action,
-        requestedCount: selectedSnapshot.length,
-        skippedCount: totalSkippedCount,
-        skippedReason: combineBatchSkipReason(
-          localSkippedReason,
-          localSkippedIds.length,
-          response,
-        ),
-        updatedCount: response.updatedCount,
-      })
-    } catch (error) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Batch update failed',
-        description: getApiErrorMessage(error, 'The selected feedback could not be updated.'),
-      })
-    }
-  }, [batchArchive, batchRead, feedbackRecords, selectedFeedbackIds])
+      if (eligibleIds.length === 0) {
+        setBatchResult({
+          action,
+          requestedCount: selectedSnapshot.length,
+          skippedCount: localSkippedIds.length,
+          skippedReason: localSkippedReason,
+          updatedCount: 0,
+        })
+        setSelectedFeedbackIds(new Set(localSkippedIds))
+        return
+      }
+
+      try {
+        const response =
+          action === 'mark-read'
+            ? await batchRead({ feedbackIds: eligibleIds }).unwrap()
+            : await batchArchive({ feedbackIds: eligibleIds }).unwrap()
+        const processedIds =
+          response.feedbackIds.length > 0
+            ? new Set(response.feedbackIds)
+            : response.updatedCount === eligibleIds.length
+              ? new Set(eligibleIds)
+              : new Set<string>()
+        const responseSkippedIds = eligibleIds.filter((feedbackId) => !processedIds.has(feedbackId))
+        const totalSkippedCount =
+          localSkippedIds.length + response.skippedCount + responseSkippedIds.length
+
+        setSelectedFeedbackIds(new Set([...localSkippedIds, ...responseSkippedIds]))
+        setBatchResult({
+          action,
+          requestedCount: selectedSnapshot.length,
+          skippedCount: totalSkippedCount,
+          skippedReason: combineBatchSkipReason(
+            localSkippedReason,
+            localSkippedIds.length,
+            response,
+          ),
+          updatedCount: response.updatedCount,
+        })
+      } catch (error) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Batch update failed',
+          description: getApiErrorMessage(error, 'The selected feedback could not be updated.'),
+        })
+      }
+    },
+    [batchArchive, batchRead, feedbackRecords, selectedFeedbackIds],
+  )
 
   return {
     activeTab,

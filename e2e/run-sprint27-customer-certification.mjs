@@ -67,9 +67,7 @@ const parseDotEnv = (filePath) => {
 
 const readEnvValue = (name) => {
   const envFile = readFileSync(approvedEnvFilePath, 'utf8')
-  const line = envFile
-    .split(/\r?\n/)
-    .find((candidate) => candidate.trim().startsWith(`${name}=`))
+  const line = envFile.split(/\r?\n/).find((candidate) => candidate.trim().startsWith(`${name}=`))
 
   return line?.slice(line.indexOf('=') + 1).trim()
 }
@@ -108,12 +106,21 @@ const approvedHostEnv = parseDotEnv(approvedEnvFilePath)
 const phase = resolveSprint27CustomerPhase(phaseArgument)
 const canonicalStaffProofArtifacts = [
   {
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint23-accepted-manager-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint23-accepted-manager-metadata.json',
+    ),
     role: 'manager',
-    storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint23-accepted-manager-storage.json'),
+    storagePath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint23-accepted-manager-storage.json',
+    ),
   },
   {
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint24-accepted-waiter-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint24-accepted-waiter-metadata.json',
+    ),
     role: 'waiter',
     storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint24-accepted-waiter-storage.json'),
   },
@@ -123,9 +130,15 @@ const canonicalStaffProofArtifacts = [
     storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint25-accepted-chef-storage.json'),
   },
   {
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint26-accepted-cashier-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint26-accepted-cashier-metadata.json',
+    ),
     role: 'cashier',
-    storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint26-accepted-cashier-storage.json'),
+    storagePath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint26-accepted-cashier-storage.json',
+    ),
   },
 ]
 
@@ -135,8 +148,8 @@ if (!phase) {
   )
 }
 
-const missingSpecs = phase.specs.filter((specPath) =>
-  !existsSync(resolve(workspaceRoot, 'frontend', specPath.replace(/^e2e\//, 'e2e/'))),
+const missingSpecs = phase.specs.filter(
+  (specPath) => !existsSync(resolve(workspaceRoot, 'frontend', specPath.replace(/^e2e\//, 'e2e/'))),
 )
 
 if (missingSpecs.length > 0) {
@@ -156,7 +169,9 @@ const resetAuthRateLimitState = () => {
   const redisPassword = readEnvValue('REDIS_PASSWORD')
 
   if (!redisPassword) {
-    throw new Error('REDIS_PASSWORD is required in envs/.env.test for Sprint 27 customer rate-limit reset')
+    throw new Error(
+      'REDIS_PASSWORD is required in envs/.env.test for Sprint 27 customer rate-limit reset',
+    )
   }
 
   const result = spawnSync(
@@ -172,7 +187,7 @@ const resetAuthRateLimitState = () => {
       'redis',
       'sh',
       '-lc',
-      "keys=$(redis-cli -n 1 --scan --pattern 'auth:ratelimit:*'); if [ -n \"$keys\" ]; then printf '%s\n' \"$keys\" | xargs redis-cli -n 1 del >/dev/null; fi",
+      'keys=$(redis-cli -n 1 --scan --pattern \'auth:ratelimit:*\'); if [ -n "$keys" ]; then printf \'%s\n\' "$keys" | xargs redis-cli -n 1 del >/dev/null; fi',
     ],
     {
       cwd: workspaceRoot,
@@ -246,7 +261,9 @@ const ensureCanonicalStaffProofState = () => {
   }
 
   if (canonicalStaffProofStateNeedsSeed()) {
-    throw new Error('Sprint 27 staff proof-state seed finished without producing canonical persisted auth artifacts.')
+    throw new Error(
+      'Sprint 27 staff proof-state seed finished without producing canonical persisted auth artifacts.',
+    )
   }
 }
 
@@ -341,7 +358,10 @@ const collectSprint27Readiness = async () => {
   resetAuthRateLimitState()
 
   const healthChecks = await Promise.all([
-    probeHttp({ url: 'http://auth.cauppo.localhost/ui/v2/login/healthy', requireHealthyBodyStatus: true }),
+    probeHttp({
+      url: 'http://auth.cauppo.localhost/ui/v2/login/healthy',
+      requireHealthyBodyStatus: true,
+    }),
     probeHttp({ url: 'http://app.cauppo.localhost/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:3001/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:3002/health', requireHealthyBodyStatus: true }),
@@ -418,11 +438,11 @@ const collectSprint27Readiness = async () => {
       })
     : null
 
-  const customerRoles = Array.isArray(myRolesProbe?.bodyJson?.roles) ? myRolesProbe.bodyJson.roles : []
+  const customerRoles = Array.isArray(myRolesProbe?.bodyJson?.roles)
+    ? myRolesProbe.bodyJson.roles
+    : []
   const hasSingleCustomerRole =
-    myRolesProbe?.ok === true &&
-    customerRoles.length === 1 &&
-    customerRoles[0]?.role === 'CUSTOMER'
+    myRolesProbe?.ok === true && customerRoles.length === 1 && customerRoles[0]?.role === 'CUSTOMER'
 
   if (myRolesProbe && !hasSingleCustomerRole) {
     blockers.push(
@@ -438,7 +458,8 @@ const collectSprint27Readiness = async () => {
     customerIdentityBootstrap: customerIdentityBootstrap.registrationReady,
     realAuthLogin: Boolean(loginReturnsBrowserSession),
     singleRoleCustomerReady: hasSingleCustomerRole,
-    realtimeReady: notificationHealth?.checks?.replaySafe === 'ok' || executionMode !== 'compose-backed',
+    realtimeReady:
+      notificationHealth?.checks?.replaySafe === 'ok' || executionMode !== 'compose-backed',
   }
 
   return {
@@ -539,8 +560,10 @@ const result = spawnSync(
       CAUPPO_PLAYWRIGHT_SPRINT27_CUSTOMER_READINESS_FILE: readinessArtifactPath,
       CAUPPO_PLAYWRIGHT_SPRINT27_CUSTOMER_EXPECTED_LANDING: '/scanner',
       CAUPPO_PLAYWRIGHT_SPRINT27_CUSTOMER_FORBID_ROLE_PICKER: 'true',
-      CAUPPO_SPRINT27_CUSTOMER_EMAIL: readinessChecks.customerIdentityBootstrap.customerIdentity.email,
-      CAUPPO_SPRINT27_CUSTOMER_PASSWORD: readinessChecks.customerIdentityBootstrap.customerIdentity.password,
+      CAUPPO_SPRINT27_CUSTOMER_EMAIL:
+        readinessChecks.customerIdentityBootstrap.customerIdentity.email,
+      CAUPPO_SPRINT27_CUSTOMER_PASSWORD:
+        readinessChecks.customerIdentityBootstrap.customerIdentity.password,
     },
     stdio: 'inherit',
   },

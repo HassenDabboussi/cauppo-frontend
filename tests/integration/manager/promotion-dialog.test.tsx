@@ -98,8 +98,16 @@ describe('promotion dialog', () => {
     )
 
     expect(screen.getByRole('dialog', { name: /edit spring reset/i })).toBeInTheDocument()
-    expect(screen.getByText(/application type, discount type, and scope are treated as immutable after creation/i)).toBeInTheDocument()
-    expect(screen.getByText(/live promotion-detail metric from get \/v1\/manager\/promotions\/\{promotionId\}/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /application type, discount type, and scope are treated as immutable after creation/i,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /live promotion-detail metric from get \/v1\/manager\/promotions\/\{promotionId\}/i,
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText('640 TND')).toBeInTheDocument()
     expect(screen.getByText(/2 selected menu items/i)).toBeInTheDocument()
     expect(screen.getAllByText('Lamb kebab').length).toBeGreaterThanOrEqual(2)
@@ -120,7 +128,9 @@ describe('promotion dialog', () => {
     )
 
     expect(screen.getByRole('dialog', { name: /create promotion/i })).toBeInTheDocument()
-    expect(screen.getByText(/historical usage appears after the promotion is active/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/historical usage appears after the promotion is active/i),
+    ).toBeInTheDocument()
     expect(screen.getByText(/no live analytics before the promotion launches/i)).toBeInTheDocument()
     expect(screen.getByText(/no optional usage caps set yet/i)).toBeInTheDocument()
   })

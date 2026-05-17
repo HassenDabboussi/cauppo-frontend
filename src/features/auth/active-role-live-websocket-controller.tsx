@@ -94,7 +94,10 @@ const isNonEmptyString = (value: unknown): value is string =>
 const isManagerRoute = (pathname: string) =>
   pathname === '/manager' || pathname.startsWith('/manager/')
 
-const resolveScopedWebSocketUrl = (baseUrl: string | null | undefined, path: string): string | null => {
+const resolveScopedWebSocketUrl = (
+  baseUrl: string | null | undefined,
+  path: string,
+): string | null => {
   const normalizedBaseUrl = baseUrl?.trim()
 
   if (!normalizedBaseUrl) {
@@ -141,9 +144,7 @@ const hasNonEmptyBearerCarrier = (protocols: readonly string[]): boolean => {
   )
 }
 
-const toIdlePlan = (
-  contract: ActiveRoleWebSocketAudienceContract,
-): LaneBLiveWebSocketIdlePlan => ({
+const toIdlePlan = (contract: ActiveRoleWebSocketAudienceContract): LaneBLiveWebSocketIdlePlan => ({
   mode: 'idle',
   contract,
 })
@@ -235,7 +236,10 @@ export const resolveLaneBLiveWebSocketPlan = (input: {
     input.notificationWsUrl,
     notificationRealtimeWebSocketHandshakeContract.path,
   )
-  const analyticsUrl = resolveScopedWebSocketUrl(input.analyticsWsUrl, analyticsManagerLiveWebSocketPath)
+  const analyticsUrl = resolveScopedWebSocketUrl(
+    input.analyticsWsUrl,
+    analyticsManagerLiveWebSocketPath,
+  )
 
   let notification: LaneBLiveWebSocketTargetPlan = toIdlePlan(
     notificationRealtimeWebSocketHandshakeContract,
@@ -255,15 +259,15 @@ export const resolveLaneBLiveWebSocketPlan = (input: {
         hasApprovedActiveRoleCarrier(notificationResult.handshake.protocols) &&
         hasNonEmptyBearerCarrier(notificationResult.handshake.protocols) &&
         hasNonEmptyActiveRoleSessionCarrier(notificationResult.handshake.protocols)
-        ? toConnectPlan(
-            notificationRealtimeWebSocketHandshakeContract,
-            notificationResult.handshake,
-          )
-        : toStopPlan(notificationRealtimeWebSocketHandshakeContract, {
-            failureCode: 'WEBSOCKET_AUTH_MISMATCH',
-            reconnectPolicy: 'refresh-active-role',
-            retryable: false,
-          })
+          ? toConnectPlan(
+              notificationRealtimeWebSocketHandshakeContract,
+              notificationResult.handshake,
+            )
+          : toStopPlan(notificationRealtimeWebSocketHandshakeContract, {
+              failureCode: 'WEBSOCKET_AUTH_MISMATCH',
+              reconnectPolicy: 'refresh-active-role',
+              retryable: false,
+            })
     } else {
       notification = toStopPlan(notificationRealtimeWebSocketHandshakeContract, notificationResult)
     }
@@ -287,15 +291,12 @@ export const resolveLaneBLiveWebSocketPlan = (input: {
         hasApprovedActiveRoleCarrier(analyticsResult.handshake.protocols) &&
         hasNonEmptyBearerCarrier(analyticsResult.handshake.protocols) &&
         hasNonEmptyActiveRoleSessionCarrier(analyticsResult.handshake.protocols)
-        ? toConnectPlan(
-            analyticsManagerLiveWebSocketHandshakeContract,
-            analyticsResult.handshake,
-          )
-        : toStopPlan(analyticsManagerLiveWebSocketHandshakeContract, {
-            failureCode: 'WEBSOCKET_AUTH_MISMATCH',
-            reconnectPolicy: 'refresh-active-role',
-            retryable: false,
-          })
+          ? toConnectPlan(analyticsManagerLiveWebSocketHandshakeContract, analyticsResult.handshake)
+          : toStopPlan(analyticsManagerLiveWebSocketHandshakeContract, {
+              failureCode: 'WEBSOCKET_AUTH_MISMATCH',
+              reconnectPolicy: 'refresh-active-role',
+              retryable: false,
+            })
     } else {
       analytics = toStopPlan(analyticsManagerLiveWebSocketHandshakeContract, analyticsResult)
     }
@@ -307,9 +308,7 @@ export const resolveLaneBLiveWebSocketPlan = (input: {
   }
 }
 
-export function ActiveRoleLiveWebSocketController(
-  _props: ActiveRoleLiveWebSocketControllerProps,
-) {
+export function ActiveRoleLiveWebSocketController(_props: ActiveRoleLiveWebSocketControllerProps) {
   const dispatch = useAppDispatch()
   const location = useLocation()
   const pathnameRef = useRef(location.pathname)
@@ -329,8 +328,8 @@ export function ActiveRoleLiveWebSocketController(
   })
   const [analyticsReconnectRevision, setAnalyticsReconnectRevision] = useState(0)
   const [notificationReconnectRevision, setNotificationReconnectRevision] = useState(0)
-  const activeRoleSessionRef = isRoleReady ? activeRole?.activeRoleSessionRef ?? null : null
-  const selectedRole = isRoleReady ? activeRole?.selectedRole.role ?? null : null
+  const activeRoleSessionRef = isRoleReady ? (activeRole?.activeRoleSessionRef ?? null) : null
+  const selectedRole = isRoleReady ? (activeRole?.selectedRole.role ?? null) : null
 
   const notificationReconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const analyticsReconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -344,9 +343,12 @@ export function ActiveRoleLiveWebSocketController(
     activeRoleSessionRef,
   }
 
-  const invalidateBaseApiTags = useCallback((tags: BaseApiInvalidateTagsInput) => {
-    dispatch(baseApi.util.invalidateTags(tags))
-  }, [dispatch])
+  const invalidateBaseApiTags = useCallback(
+    (tags: BaseApiInvalidateTagsInput) => {
+      dispatch(baseApi.util.invalidateTags(tags))
+    },
+    [dispatch],
+  )
 
   useEffect(() => {
     const notificationStateResetKey = `${activeRoleSessionRef ?? 'none'}:${selectedRole ?? 'none'}`
@@ -357,39 +359,39 @@ export function ActiveRoleLiveWebSocketController(
     notificationConnectionCountRef.current = notificationStateResetKey ? 0 : 0
   }, [activeRoleSessionRef, selectedRole])
 
-  const plan = useMemo(
-    () => {
-      // Reconnect revisions intentionally invalidate this memo so close timers rebuild a socket with the latest cursor refs.
-      void analyticsReconnectRevision
-      void notificationReconnectRevision
+  const plan = useMemo(() => {
+    // Reconnect revisions intentionally invalidate this memo so close timers rebuild a socket with the latest cursor refs.
+    void analyticsReconnectRevision
+    void notificationReconnectRevision
 
-      return resolveLaneBLiveWebSocketPlan({
-        pathname: pathnameRef.current,
-        role: selectedRole,
-        accessToken,
-        activeRoleSessionRef,
-        analyticsWsUrl: import.meta.env.VITE_ANALYTICS_WS_URL,
-        notificationWsUrl: import.meta.env.VITE_WS_URL,
-        reconnect: {
-          analytics: analyticsReconnectCursor,
-          notification: notificationReconnectCursor,
-        },
-      })
-    },
-    [
-      selectedRole,
+    return resolveLaneBLiveWebSocketPlan({
+      pathname: pathnameRef.current,
+      role: selectedRole,
       accessToken,
       activeRoleSessionRef,
-      analyticsReconnectRevision,
-      analyticsReconnectCursor,
-      notificationReconnectRevision,
-      notificationReconnectCursor,
-    ],
-  )
+      analyticsWsUrl: import.meta.env.VITE_ANALYTICS_WS_URL,
+      notificationWsUrl: import.meta.env.VITE_WS_URL,
+      reconnect: {
+        analytics: analyticsReconnectCursor,
+        notification: notificationReconnectCursor,
+      },
+    })
+  }, [
+    selectedRole,
+    accessToken,
+    activeRoleSessionRef,
+    analyticsReconnectRevision,
+    analyticsReconnectCursor,
+    notificationReconnectRevision,
+    notificationReconnectCursor,
+  ])
 
   useEffect(() => {
     if (plan.notification.mode !== 'connect') {
-      closeSocket(notificationSocketRef.current, plan.notification.mode === 'stop' ? plan.notification.failureCode : 'notification-idle')
+      closeSocket(
+        notificationSocketRef.current,
+        plan.notification.mode === 'stop' ? plan.notification.failureCode : 'notification-idle',
+      )
       notificationSocketRef.current = null
       return
     }
@@ -403,7 +405,9 @@ export function ActiveRoleLiveWebSocketController(
       return
     }
 
-    const socket = new WebSocket(plan.notification.handshake.url, [...plan.notification.handshake.protocols])
+    const socket = new WebSocket(plan.notification.handshake.url, [
+      ...plan.notification.handshake.protocols,
+    ])
     notificationSocketRef.current = socket
     const socketSessionSnapshot: ActiveRoleLiveSessionSnapshot = {
       accessToken,
@@ -437,7 +441,9 @@ export function ActiveRoleLiveWebSocketController(
           parsedMessage.code === 'WEBSOCKET_AUTH_MISSING' ||
           parsedMessage.code === 'WEBSOCKET_SESSION_REVOKED'
         ) {
-          if (!isSocketAuthFailureForCurrentSession(socketSessionSnapshot, liveSessionRef.current)) {
+          if (
+            !isSocketAuthFailureForCurrentSession(socketSessionSnapshot, liveSessionRef.current)
+          ) {
             return
           }
 
@@ -456,9 +462,13 @@ export function ActiveRoleLiveWebSocketController(
       }
 
       if (isRoleReady && selectedRole === 'WAITER') {
-        handleWaiterNotification(parsedMessage, (tags) => {
-          invalidateBaseApiTags(tags)
-        }, waiterNotificationStateRef.current)
+        handleWaiterNotification(
+          parsedMessage,
+          (tags) => {
+            invalidateBaseApiTags(tags)
+          },
+          waiterNotificationStateRef.current,
+        )
       }
 
       if (isRoleReady && selectedRole === 'CHEF') {
@@ -468,15 +478,23 @@ export function ActiveRoleLiveWebSocketController(
       }
 
       if (isRoleReady && selectedRole === 'CASHIER') {
-        handleCashierNotification(parsedMessage, (tags) => {
-          invalidateBaseApiTags(tags)
-        }, cashierNotificationStateRef.current)
+        handleCashierNotification(
+          parsedMessage,
+          (tags) => {
+            invalidateBaseApiTags(tags)
+          },
+          cashierNotificationStateRef.current,
+        )
       }
 
       if (isRoleReady && selectedRole === 'CUSTOMER') {
-        handleCustomerNotification(parsedMessage, (tags) => {
-          invalidateBaseApiTags(tags)
-        }, customerNotificationStateRef.current)
+        handleCustomerNotification(
+          parsedMessage,
+          (tags) => {
+            invalidateBaseApiTags(tags)
+          },
+          customerNotificationStateRef.current,
+        )
       }
     })
 
@@ -508,11 +526,22 @@ export function ActiveRoleLiveWebSocketController(
       }
       closeSocket(socket, 'notification-cleanup')
     }
-  }, [accessToken, activeRoleSessionRef, dispatch, invalidateBaseApiTags, isRoleReady, plan.notification, selectedRole])
+  }, [
+    accessToken,
+    activeRoleSessionRef,
+    dispatch,
+    invalidateBaseApiTags,
+    isRoleReady,
+    plan.notification,
+    selectedRole,
+  ])
 
   useEffect(() => {
     if (plan.analytics.mode !== 'connect') {
-      closeSocket(analyticsSocketRef.current, plan.analytics.mode === 'stop' ? plan.analytics.failureCode : 'analytics-idle')
+      closeSocket(
+        analyticsSocketRef.current,
+        plan.analytics.mode === 'stop' ? plan.analytics.failureCode : 'analytics-idle',
+      )
       analyticsSocketRef.current = null
       return
     }
@@ -526,7 +555,9 @@ export function ActiveRoleLiveWebSocketController(
       return
     }
 
-    const socket = new WebSocket(plan.analytics.handshake.url, [...plan.analytics.handshake.protocols])
+    const socket = new WebSocket(plan.analytics.handshake.url, [
+      ...plan.analytics.handshake.protocols,
+    ])
     analyticsSocketRef.current = socket
     const socketSessionSnapshot: ActiveRoleLiveSessionSnapshot = {
       accessToken,
@@ -553,7 +584,9 @@ export function ActiveRoleLiveWebSocketController(
           parsedMessage.code === 'WEBSOCKET_AUTH_MISSING' ||
           parsedMessage.code === 'WEBSOCKET_SESSION_REVOKED'
         ) {
-          if (!isSocketAuthFailureForCurrentSession(socketSessionSnapshot, liveSessionRef.current)) {
+          if (
+            !isSocketAuthFailureForCurrentSession(socketSessionSnapshot, liveSessionRef.current)
+          ) {
             return
           }
 

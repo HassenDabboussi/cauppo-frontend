@@ -70,9 +70,11 @@ export function RecentOrdersPanel({ orders, isLoading, state, onRetry }: RecentO
               </TableRow>
             </TableHeader>
             <TableBody>
-              {Array.from({ length: 5 }, (_, index) => `recent-order-shell-${index + 1}`).map((key) => (
-                <TableSkeletonRow cols={6} key={key} />
-              ))}
+              {Array.from({ length: 5 }, (_, index) => `recent-order-shell-${index + 1}`).map(
+                (key) => (
+                  <TableSkeletonRow cols={6} key={key} />
+                ),
+              )}
             </TableBody>
           </Table>
         ) : state === 'forbidden' ? (
@@ -132,12 +134,16 @@ export function RecentOrdersPanel({ orders, isLoading, state, onRetry }: RecentO
                     <TableCell className='text-sm font-medium text-neutral-dark'>
                       Table {order.tableNumber}
                     </TableCell>
-                    <TableCell className='text-sm text-neutral-500'>{order.itemCount} items</TableCell>
+                    <TableCell className='text-sm text-neutral-500'>
+                      {order.itemCount} items
+                    </TableCell>
                     <TableCell className='text-sm font-medium text-neutral-dark'>
                       {formatCurrency(order.totalPrice)}
                     </TableCell>
                     <TableCell>
-                      <Badge className={getOrderStatusBadgeClass(order.status)}>{order.status}</Badge>
+                      <Badge className={getOrderStatusBadgeClass(order.status)}>
+                        {order.status}
+                      </Badge>
                     </TableCell>
                     <TableCell className='text-xs text-neutral-500'>
                       {formatRelativeTime(order.createdAt)}

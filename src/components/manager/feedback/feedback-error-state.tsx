@@ -17,7 +17,9 @@ export function FeedbackErrorState({ variant }: FeedbackErrorStateProps) {
         <AlertTriangle className='h-4 w-4 text-amber-800' aria-hidden='true' />
         <AlertTitle>Summary is temporarily degraded</AlertTitle>
         <AlertDescription>
-          Summary cards are showing local preview values while live summary wiring is still pending. The feedback queue and manager-only lifecycle controls below remain available, and archived feedback still requires explicit unarchive.
+          Summary cards are showing local preview values while live summary wiring is still pending.
+          The feedback queue and manager-only lifecycle controls below remain available, and
+          archived feedback still requires explicit unarchive.
         </AlertDescription>
       </Alert>
     )
@@ -35,9 +37,13 @@ export function FeedbackErrorState({ variant }: FeedbackErrorStateProps) {
               Feedback queue empty
             </Badge>
           </div>
-          <h2 className='text-xl font-semibold text-neutral-dark'>No guest feedback is available yet</h2>
+          <h2 className='text-xl font-semibold text-neutral-dark'>
+            No guest feedback is available yet
+          </h2>
           <p className='max-w-xl text-sm leading-relaxed text-neutral-500'>
-            Feedback appears here after served orders receive a customer rating or comment. When new items arrive, managers move them through SUBMITTED, READ, and ARCHIVED without skipping the explicit unarchive rule.
+            Feedback appears here after served orders receive a customer rating or comment. When new
+            items arrive, managers move them through SUBMITTED, READ, and ARCHIVED without skipping
+            the explicit unarchive rule.
           </p>
         </div>
       </CardContent>

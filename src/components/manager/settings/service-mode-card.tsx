@@ -81,7 +81,11 @@ export function ServiceModeCard({
           <label className='text-sm font-medium text-neutral-dark' htmlFor='manager-service-mode'>
             Service mode
           </label>
-          <Select disabled={disabled} onValueChange={(nextValue) => onModeChange(nextValue as ServiceModeOption)} value={value}>
+          <Select
+            disabled={disabled}
+            onValueChange={(nextValue) => onModeChange(nextValue as ServiceModeOption)}
+            value={value}
+          >
             <SelectTrigger className='w-full' id='manager-service-mode'>
               <SelectValue placeholder='Choose how orders should enter service' />
             </SelectTrigger>
@@ -118,7 +122,9 @@ export function ServiceModeCard({
                     </div>
                     <div className='space-y-1'>
                       <h3 className='text-base font-semibold text-neutral-dark'>{option.title}</h3>
-                      <p className='text-sm leading-relaxed text-neutral-500'>{option.description}</p>
+                      <p className='text-sm leading-relaxed text-neutral-500'>
+                        {option.description}
+                      </p>
                     </div>
                   </div>
 
@@ -139,7 +145,12 @@ export function ServiceModeCard({
           </p>
           <div className='flex flex-col gap-3 sm:flex-row'>
             {onReset ? (
-              <Button disabled={disabled || !isDirty} onClick={onReset} type='button' variant='outline'>
+              <Button
+                disabled={disabled || !isDirty}
+                onClick={onReset}
+                type='button'
+                variant='outline'
+              >
                 Revert selection
               </Button>
             ) : null}

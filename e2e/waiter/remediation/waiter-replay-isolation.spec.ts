@@ -11,9 +11,15 @@ import {
 import { notificationRealtimeWebSocketPath } from '../../../contracts/ws/active-role-handshake.contract'
 import { KITCHEN_ENDPOINTS } from '../../../contracts/rest/kitchen.contract'
 import { MANAGER_MENU_ENDPOINTS } from '../../../contracts/rest/manager-menu.contract'
-import { MANAGER_RESTAURANT_ENDPOINTS, type ManagerServiceMode } from '../../../contracts/rest/manager-settings.contract'
+import {
+  MANAGER_RESTAURANT_ENDPOINTS,
+  type ManagerServiceMode,
+} from '../../../contracts/rest/manager-settings.contract'
 import { MANAGER_TABLE_ENDPOINTS } from '../../../contracts/rest/manager-table.contract'
-import type { GetMenuSuccessResponse, GetTableContextSuccessResponse } from '../../../contracts/rest/menu.contract'
+import type {
+  GetMenuSuccessResponse,
+  GetTableContextSuccessResponse,
+} from '../../../contracts/rest/menu.contract'
 import { WAITER_ORDERS_ENDPOINTS } from '../../../contracts/rest/waiter-orders.contract'
 import { createOwnerStorageStateFixtures } from '../../owner-auth'
 import {
@@ -125,8 +131,12 @@ async function restoreAcceptedManagerRolePickerState(
     try {
       await managerPage.goto('/role-picker')
       await expect(managerPage).toHaveURL(/\/role-picker$/)
-      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({ timeout: 20_000 })
-      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({ timeout: 20_000 })
+      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({
+        timeout: 20_000,
+      })
 
       const managerSession = await readStoredAuthSession(managerPage)
 
@@ -137,7 +147,9 @@ async function restoreAcceptedManagerRolePickerState(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -177,7 +189,9 @@ async function createApiContext(page: Page): Promise<APIRequestContext> {
 }
 
 async function ensureWaiterServiceMode(managerApiContext: APIRequestContext) {
-  const serviceModeResponse = await managerApiContext.get(`/api${MANAGER_RESTAURANT_ENDPOINTS.serviceMode}`)
+  const serviceModeResponse = await managerApiContext.get(
+    `/api${MANAGER_RESTAURANT_ENDPOINTS.serviceMode}`,
+  )
   expect(serviceModeResponse.status()).toBe(200)
 
   const serviceModeBody = (await serviceModeResponse.json()) as { serviceMode?: ManagerServiceMode }
@@ -218,12 +232,15 @@ async function ensureProofTable(managerApiContext: APIRequestContext) {
 }
 
 async function ensureOrderableMenuItem(managerApiContext: APIRequestContext) {
-  const createdCategoryResponse = await managerApiContext.post(`/api${MANAGER_MENU_ENDPOINTS.categories}`, {
-    data: {
-      name: `Sprint 24 replay menu proof ${Date.now()}`,
-      sortOrder: 1,
+  const createdCategoryResponse = await managerApiContext.post(
+    `/api${MANAGER_MENU_ENDPOINTS.categories}`,
+    {
+      data: {
+        name: `Sprint 24 replay menu proof ${Date.now()}`,
+        sortOrder: 1,
+      },
     },
-  })
+  )
   expect([200, 201]).toContain(createdCategoryResponse.status())
   const createdCategoryBody = (await createdCategoryResponse.json()) as Record<string, unknown>
   const categoryId = expectNonEmptyString(createdCategoryBody.id, 'Created proof menu category id')
@@ -265,7 +282,9 @@ async function createOrderProbe(
 
   await customerPage.goto(`/table/${tableId}`)
   await expect.poll(() => new URL(customerPage.url()).pathname).toBe(`/table/${tableId}`)
-  await expect(customerPage.getByRole('button', { name: /Start Shared Session/i })).toBeVisible({ timeout: 20_000 })
+  await expect(customerPage.getByRole('button', { name: /Start Shared Session/i })).toBeVisible({
+    timeout: 20_000,
+  })
 
   const createSessionResponse = await customerApiContext.post('/api/v1/customer/table-sessions', {
     data: {
@@ -276,32 +295,48 @@ async function createOrderProbe(
   const createSessionRawBody = await createSessionResponse.text()
   expect([200, 201]).toContain(createSessionResponse.status())
   const createSessionBody = JSON.parse(createSessionRawBody) as CreateTableSessionProbeResponse
-  const tableSessionId = expectNonEmptyString(createSessionBody.tableSession?.id, 'Created proof table session id')
+  const tableSessionId = expectNonEmptyString(
+    createSessionBody.tableSession?.id,
+    'Created proof table session id',
+  )
 
   const menuResponse = await customerApiContext.get(`/api/v1/menus/${tableContextBody.menuId}`)
   expect(menuResponse.status()).toBe(200)
   let menuBody = (await menuResponse.json()) as GetMenuSuccessResponse
-  let firstAvailableItem = menuBody.categories.flatMap((category) => category.items).find((item) => item.isAvailable)
+  let firstAvailableItem = menuBody.categories
+    .flatMap((category) => category.items)
+    .find((item) => item.isAvailable)
 
   if (!firstAvailableItem) {
     await ensureOrderableMenuItem(managerApiContext)
 
     await expect
-      .poll(async () => {
-        const refreshedMenuResponse = await customerApiContext.get(`/api/v1/menus/${tableContextBody.menuId}`)
-        if (refreshedMenuResponse.status() !== 200) {
-          return false
-        }
+      .poll(
+        async () => {
+          const refreshedMenuResponse = await customerApiContext.get(
+            `/api/v1/menus/${tableContextBody.menuId}`,
+          )
+          if (refreshedMenuResponse.status() !== 200) {
+            return false
+          }
 
-        const refreshedMenuBody = (await refreshedMenuResponse.json()) as GetMenuSuccessResponse
-        return refreshedMenuBody.categories.flatMap((category) => category.items).some((item) => item.isAvailable)
-      }, { timeout: 20_000 })
+          const refreshedMenuBody = (await refreshedMenuResponse.json()) as GetMenuSuccessResponse
+          return refreshedMenuBody.categories
+            .flatMap((category) => category.items)
+            .some((item) => item.isAvailable)
+        },
+        { timeout: 20_000 },
+      )
       .toBe(true)
 
-    const refreshedMenuResponse = await customerApiContext.get(`/api/v1/menus/${tableContextBody.menuId}`)
+    const refreshedMenuResponse = await customerApiContext.get(
+      `/api/v1/menus/${tableContextBody.menuId}`,
+    )
     expect(refreshedMenuResponse.status()).toBe(200)
     menuBody = (await refreshedMenuResponse.json()) as GetMenuSuccessResponse
-    firstAvailableItem = menuBody.categories.flatMap((category) => category.items).find((item) => item.isAvailable)
+    firstAvailableItem = menuBody.categories
+      .flatMap((category) => category.items)
+      .find((item) => item.isAvailable)
   }
 
   if (!firstAvailableItem) {
@@ -344,7 +379,10 @@ function findOrderMessage(
   return messages.find(predicate) ?? null
 }
 
-async function connectNotificationSocket(page: Page, reconnect?: { lastEventAt: string; lastEventId?: string }): Promise<SocketCapture> {
+async function connectNotificationSocket(
+  page: Page,
+  reconnect?: { lastEventAt: string; lastEventId?: string },
+): Promise<SocketCapture> {
   const session = await readStoredAuthSession(page)
   const wsUrl = process.env.FRONTEND_VITE_WS_URL
 
@@ -495,10 +533,20 @@ test('Sprint 24 remediation red phase: reconnect replay remains scoped to the ac
   await ensureAcceptedManagerRolePickerState(browser, page, workerStorageState)
   await ensureAcceptedChefRolePickerState(browser)
 
-  const waiterOneProvision = await provisionAcceptedWaiterRolePickerState(browser, page, workerStorageState)
-  const { waiterContext: waiterOneContext, waiterPage: waiterOnePage } = await restoreAcceptedWaiterRolePickerState(browser)
-  const waiterTwoProvision = await provisionAcceptedWaiterRolePickerState(browser, page, workerStorageState)
-  const { waiterContext: waiterTwoContext, waiterPage: waiterTwoPage } = await restoreAcceptedWaiterRolePickerState(browser)
+  const waiterOneProvision = await provisionAcceptedWaiterRolePickerState(
+    browser,
+    page,
+    workerStorageState,
+  )
+  const { waiterContext: waiterOneContext, waiterPage: waiterOnePage } =
+    await restoreAcceptedWaiterRolePickerState(browser)
+  const waiterTwoProvision = await provisionAcceptedWaiterRolePickerState(
+    browser,
+    page,
+    workerStorageState,
+  )
+  const { waiterContext: waiterTwoContext, waiterPage: waiterTwoPage } =
+    await restoreAcceptedWaiterRolePickerState(browser)
   let chefRestore = null
 
   try {
@@ -519,7 +567,8 @@ test('Sprint 24 remediation red phase: reconnect replay remains scoped to the ac
   }
 
   const { managerContext, managerPage } = managerRestore
-  const { managerContext: customerContext, managerPage: customerPage } = await restoreAcceptedManagerRolePickerState(browser)
+  const { managerContext: customerContext, managerPage: customerPage } =
+    await restoreAcceptedManagerRolePickerState(browser)
 
   let waiterOneSocket: SocketCapture | null = null
   let waiterTwoSocket: SocketCapture | null = null
@@ -531,7 +580,10 @@ test('Sprint 24 remediation red phase: reconnect replay remains scoped to the ac
   try {
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
     managerApiContext = await createApiContext(managerPage)
     await ensureWaiterServiceMode(managerApiContext)
@@ -540,24 +592,35 @@ test('Sprint 24 remediation red phase: reconnect replay remains scoped to the ac
 
     await selectRole(customerPage, /CUSTOMER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CUSTOMER')
     customerApiContext = await createApiContext(customerPage)
 
     await selectWaiterRole(waiterOnePage)
     await expect
-      .poll(async () => (await readStoredAuthSession(waiterOnePage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(waiterOnePage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('WAITER')
     waiterOneApiContext = await createApiContext(waiterOnePage)
 
     await selectWaiterRole(waiterTwoPage)
     await expect
-      .poll(async () => (await readStoredAuthSession(waiterTwoPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(waiterTwoPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('WAITER')
 
     await selectChefRole(chefPage)
     await expect
-      .poll(async () => (await readStoredAuthSession(chefPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () => (await readStoredAuthSession(chefPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CHEF')
     chefApiContext = await createApiContext(chefPage)
 
@@ -577,8 +640,7 @@ test('Sprint 24 remediation red phase: reconnect replay remains scoped to the ac
           findOrderMessage(
             (await waiterOneSocket?.readMessages()) ?? [],
             (message) =>
-              message.routingKey === 'order.created' &&
-              message.data?.orderId === createdOrder.id,
+              message.routingKey === 'order.created' && message.data?.orderId === createdOrder.id,
           ),
         { timeout: 20_000 },
       )

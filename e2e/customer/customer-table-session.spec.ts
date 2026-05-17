@@ -21,7 +21,10 @@ test('sprint 27 customer table session supports organizer create and second-phon
   workerStorageState,
 }) => {
   const harness = await createSprint27CustomerJourneyHarness(browser, page, workerStorageState)
-  const secondCustomer = await createAdditionalSprint27CustomerSession(browser, 'sprint27.customer.shared')
+  const secondCustomer = await createAdditionalSprint27CustomerSession(
+    browser,
+    'sprint27.customer.shared',
+  )
 
   try {
     const { table } = await createSprint27WaiterTableAndMenu(
@@ -35,7 +38,10 @@ test('sprint 27 customer table session supports organizer create and second-phon
       harness.customerPage.getByRole('main').getByText('Organizer', { exact: true }).first(),
     ).toBeVisible()
     await expect(
-      harness.customerPage.getByRole('main').getByText(/1 participant/i).first(),
+      harness.customerPage
+        .getByRole('main')
+        .getByText(/1 participant/i)
+        .first(),
     ).toBeVisible()
 
     await navigateScannerToTable(secondCustomer.page, table.id)
@@ -63,7 +69,10 @@ test('sprint 27 customer table session allows browse-only join while keeping ord
   workerStorageState,
 }) => {
   const harness = await createSprint27CustomerJourneyHarness(browser, page, workerStorageState)
-  const secondCustomer = await createAdditionalSprint27CustomerSession(browser, 'sprint27.customer.browse')
+  const secondCustomer = await createAdditionalSprint27CustomerSession(
+    browser,
+    'sprint27.customer.browse',
+  )
 
   try {
     const { menuItem, table } = await createSprint27WaiterTableAndMenu(
@@ -76,22 +85,20 @@ test('sprint 27 customer table session allows browse-only join while keeping ord
 
     await navigateScannerToTable(secondCustomer.page, table.id)
     await joinExistingSession(secondCustomer.page, 'BROWSE_ONLY')
-    await expect(
-      secondCustomer.page.getByText(/you're browsing only/i),
-    ).toBeVisible({ timeout: 20_000 })
+    await expect(secondCustomer.page.getByText(/you're browsing only/i)).toBeVisible({
+      timeout: 20_000,
+    })
 
     await openMenuFromSession(secondCustomer.page)
-    await expect(
-      secondCustomer.page.getByText(/browse-only mode/i),
-    ).toBeVisible({ timeout: 20_000 })
+    await expect(secondCustomer.page.getByText(/browse-only mode/i)).toBeVisible({
+      timeout: 20_000,
+    })
     await secondCustomer.page.getByPlaceholder('Search menu…').fill(menuItem.itemName)
     await secondCustomer.page
       .getByRole('button', { name: new RegExp(`View ${menuItem.itemName}`, 'i') })
       .first()
       .click()
-    await expect(
-      secondCustomer.page.getByRole('button', { name: /add to cart/i }),
-    ).toBeDisabled()
+    await expect(secondCustomer.page.getByRole('button', { name: /add to cart/i })).toBeDisabled()
   } finally {
     await secondCustomer.context.close().catch(() => {})
     await disposeSprint27CustomerJourneyHarness(harness)

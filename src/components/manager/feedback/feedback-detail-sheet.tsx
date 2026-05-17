@@ -82,7 +82,10 @@ export function FeedbackDetailSheet({
                 <Badge className={cn('w-fit', getStatusTone(feedback.status))} variant='outline'>
                   {getStatusLabel(feedback.status)}
                 </Badge>
-                <Badge className='border-neutral-200 bg-background text-neutral-600' variant='outline'>
+                <Badge
+                  className='border-neutral-200 bg-background text-neutral-600'
+                  variant='outline'
+                >
                   {feedback.orderLabel}
                 </Badge>
               </div>
@@ -102,7 +105,11 @@ export function FeedbackDetailSheet({
                   <p className='text-sm leading-relaxed text-neutral-600'>{feedback.summary}</p>
                   <div className='flex flex-wrap gap-2'>
                     {feedback.tags.map((tag) => (
-                      <Badge className='border-neutral-200 bg-background text-neutral-600' key={tag} variant='outline'>
+                      <Badge
+                        className='border-neutral-200 bg-background text-neutral-600'
+                        key={tag}
+                        variant='outline'
+                      >
                         {tag}
                       </Badge>
                     ))}
@@ -113,40 +120,70 @@ export function FeedbackDetailSheet({
               <Card className='border-neutral-200 bg-surface shadow-none'>
                 <CardContent className='space-y-4 p-5'>
                   <div className='space-y-1'>
-                    <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Order context</p>
-                    <p className='text-sm leading-relaxed text-neutral-600'>{feedback.managerNote}</p>
+                    <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                      Order context
+                    </p>
+                    <p className='text-sm leading-relaxed text-neutral-600'>
+                      {feedback.managerNote}
+                    </p>
                   </div>
 
                   <div className='grid gap-3 sm:grid-cols-2'>
                     <div className='rounded-2xl border border-neutral-200 bg-background p-4'>
-                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Order status</p>
-                      <p className='mt-2 text-sm font-medium text-neutral-dark'>{feedback.orderStatusLabel}</p>
+                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                        Order status
+                      </p>
+                      <p className='mt-2 text-sm font-medium text-neutral-dark'>
+                        {feedback.orderStatusLabel}
+                      </p>
                       <p className='mt-1 text-sm text-neutral-500'>{feedback.orderLabel}</p>
                     </div>
                     <div className='rounded-2xl border border-neutral-200 bg-background p-4'>
-                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Submitted</p>
-                      <p className='mt-2 text-sm font-medium text-neutral-dark'>{feedback.submittedAtLabel}</p>
-                      <p className='mt-1 text-sm text-neutral-500'>{feedback.submittedRelativeLabel}</p>
+                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                        Submitted
+                      </p>
+                      <p className='mt-2 text-sm font-medium text-neutral-dark'>
+                        {feedback.submittedAtLabel}
+                      </p>
+                      <p className='mt-1 text-sm text-neutral-500'>
+                        {feedback.submittedRelativeLabel}
+                      </p>
                     </div>
                     <div className='rounded-2xl border border-neutral-200 bg-background p-4'>
-                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Placed</p>
-                      <p className='mt-2 text-sm font-medium text-neutral-dark'>{feedback.orderPlacedAtLabel}</p>
+                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                        Placed
+                      </p>
+                      <p className='mt-2 text-sm font-medium text-neutral-dark'>
+                        {feedback.orderPlacedAtLabel}
+                      </p>
                       <p className='mt-1 text-sm text-neutral-500'>{feedback.orderTotalLabel}</p>
                     </div>
                     <div className='rounded-2xl border border-neutral-200 bg-background p-4'>
-                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Service handoff</p>
-                      <p className='mt-2 text-sm font-medium text-neutral-dark'>{feedback.acceptedByLabel}</p>
+                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                        Service handoff
+                      </p>
+                      <p className='mt-2 text-sm font-medium text-neutral-dark'>
+                        {feedback.acceptedByLabel}
+                      </p>
                       <p className='mt-1 text-sm text-neutral-500'>{feedback.orderServedAtLabel}</p>
                     </div>
                     <div className='rounded-2xl border border-neutral-200 bg-background p-4'>
-                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Next allowed action</p>
-                      <p className='mt-2 text-sm font-medium text-neutral-dark'>{feedback.recommendedAction}</p>
-                      <p className='mt-1 text-sm text-neutral-500'>{getLifecycleCopy(feedback.status)}</p>
+                      <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                        Next allowed action
+                      </p>
+                      <p className='mt-2 text-sm font-medium text-neutral-dark'>
+                        {feedback.recommendedAction}
+                      </p>
+                      <p className='mt-1 text-sm text-neutral-500'>
+                        {getLifecycleCopy(feedback.status)}
+                      </p>
                     </div>
                   </div>
 
                   <div className='rounded-2xl border border-neutral-200 bg-background p-4'>
-                    <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Order items</p>
+                    <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                      Order items
+                    </p>
                     <p className='mt-2 text-sm text-neutral-600'>{feedback.itemContextLabel}</p>
                     {feedback.itemLines.length > 0 ? (
                       <ul className='mt-3 space-y-2 text-sm text-neutral-dark'>

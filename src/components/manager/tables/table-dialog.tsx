@@ -99,7 +99,9 @@ export function TableDialog({
           <div className='space-y-1'>
             <DialogTitle>{isEditMode ? `Edit ${table?.number}` : 'Add a new table'}</DialogTitle>
             <DialogDescription>
-              Capture floor metadata now and keep activation and QR lifecycle messaging explicit. Cauppo saves metadata first, then applies a separate status toggle when the backend contract requires it.
+              Capture floor metadata now and keep activation and QR lifecycle messaging explicit.
+              Cauppo saves metadata first, then applies a separate status toggle when the backend
+              contract requires it.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -122,7 +124,9 @@ export function TableDialog({
               <Input
                 id='manager-table-number'
                 maxLength={50}
-                onChange={(event) => setDraft((current) => ({ ...current, number: event.target.value }))}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, number: event.target.value }))
+                }
                 placeholder='Table 16, Booth A, Terrace 3'
                 value={draft.number}
               />
@@ -150,7 +154,9 @@ export function TableDialog({
               <Input
                 id='manager-table-location'
                 maxLength={100}
-                onChange={(event) => setDraft((current) => ({ ...current, location: event.target.value }))}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, location: event.target.value }))
+                }
                 placeholder='Main floor, Terrace, Window booths'
                 value={draft.location}
               />
@@ -161,21 +167,33 @@ export function TableDialog({
             <Label>Status</Label>
             <RadioGroup
               className='grid gap-3 sm:grid-cols-2'
-              onValueChange={(value) => setDraft((current) => ({ ...current, isActive: value === 'active' }))}
+              onValueChange={(value) =>
+                setDraft((current) => ({ ...current, isActive: value === 'active' }))
+              }
               value={draft.isActive ? 'active' : 'inactive'}
             >
-              <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-table-active'>
+              <label
+                className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                htmlFor='manager-table-active'
+              >
                 <RadioGroupItem id='manager-table-active' value='active' />
                 <div>
                   <p className='font-medium text-neutral-dark'>Active</p>
-                  <p className='text-sm leading-relaxed text-neutral-500'>Accepts new orders when the backend guard is live.</p>
+                  <p className='text-sm leading-relaxed text-neutral-500'>
+                    Accepts new orders when the backend guard is live.
+                  </p>
                 </div>
               </label>
-              <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-table-inactive'>
+              <label
+                className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                htmlFor='manager-table-inactive'
+              >
                 <RadioGroupItem id='manager-table-inactive' value='inactive' />
                 <div>
                   <p className='font-medium text-neutral-dark'>Inactive</p>
-                  <p className='text-sm leading-relaxed text-neutral-500'>Blocks new orders while preserving existing in-flight orders.</p>
+                  <p className='text-sm leading-relaxed text-neutral-500'>
+                    Blocks new orders while preserving existing in-flight orders.
+                  </p>
                 </div>
               </label>
             </RadioGroup>
@@ -190,7 +208,9 @@ export function TableDialog({
                 <div>
                   <p className='font-semibold text-neutral-dark'>Current QR preview</p>
                   <p className='text-sm text-neutral-500'>
-                    {table.qrVersion === null ? 'Version unavailable' : `Version v${table.qrVersion}`}
+                    {table.qrVersion === null
+                      ? 'Version unavailable'
+                      : `Version v${table.qrVersion}`}
                   </p>
                 </div>
               </div>
@@ -205,7 +225,9 @@ export function TableDialog({
             <Alert>
               <AlertTitle>QR generation happens after create</AlertTitle>
               <AlertDescription>
-                Menu-service issues the current QR asset after the table is created. If you save this table as inactive, Cauppo performs the status change as a follow-up request instead of assuming create and toggle are one backend operation.
+                Menu-service issues the current QR asset after the table is created. If you save
+                this table as inactive, Cauppo performs the status change as a follow-up request
+                instead of assuming create and toggle are one backend operation.
               </AlertDescription>
             </Alert>
           )}
@@ -214,7 +236,10 @@ export function TableDialog({
             <Button onClick={() => onOpenChange(false)} type='button' variant='outline'>
               Cancel
             </Button>
-            <Button className='bg-primary text-primary-foreground hover:bg-primary/90' type='submit'>
+            <Button
+              className='bg-primary text-primary-foreground hover:bg-primary/90'
+              type='submit'
+            >
               {isEditMode ? 'Save table' : 'Create table'}
             </Button>
           </DialogFooter>

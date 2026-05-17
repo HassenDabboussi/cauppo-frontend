@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import type { DeleteManagerEntityReceipt, ManagerMenuWorkspaceResponse } from '../../../../contracts/rest/manager-menu.contract'
+import type {
+  DeleteManagerEntityReceipt,
+  ManagerMenuWorkspaceResponse,
+} from '../../../../contracts/rest/manager-menu.contract'
 import type { ApiError } from '@/services/api/base-api'
 import {
   menuApi,
@@ -31,13 +34,11 @@ import type {
   MenuWorkspaceItemDraft,
 } from '../../../components/manager/menu/menu-types'
 
-export type WorkspaceNotice =
-  | {
-      tone: 'destructive' | 'success' | 'warning'
-      title: string
-      description: string
-    }
-  | null
+export type WorkspaceNotice = {
+  tone: 'destructive' | 'success' | 'warning'
+  title: string
+  description: string
+} | null
 
 type LocalCategoryState = {
   description: string
@@ -55,7 +56,8 @@ const extraKey = (extraId: string) => `extra:${extraId}`
 const unsupportedFieldWarning =
   'Category descriptions, category guest visibility, and extra guest visibility remain local because the current menu-service contract does not expose those fields yet.'
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
 
 const toApiErrorMessage = (error: unknown, fallback: string) => {
   if (typeof error === 'string' && error.length > 0) {
@@ -67,7 +69,11 @@ const toApiErrorMessage = (error: unknown, fallback: string) => {
   if (typeof error.message === 'string' && error.message.length > 0) {
     return error.message
   }
-  if (isRecord(error.data) && typeof error.data.message === 'string' && error.data.message.length > 0) {
+  if (
+    isRecord(error.data) &&
+    typeof error.data.message === 'string' &&
+    error.data.message.length > 0
+  ) {
     return error.data.message
   }
   if (typeof error.error === 'string' && error.error.length > 0) {
@@ -138,9 +144,15 @@ export function useManagerMenuWorkspace() {
   const [error, setError] = useState<ApiError | null>(null)
   const [isFetching, setIsFetching] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [publishStateByEntity, setPublishStateByEntity] = useState<Record<string, MenuPublishState>>({})
-  const [localCategoryStateById, setLocalCategoryStateById] = useState<Record<string, LocalCategoryState>>({})
-  const [localExtraStateById, setLocalExtraStateById] = useState<Record<string, LocalExtraState>>({})
+  const [publishStateByEntity, setPublishStateByEntity] = useState<
+    Record<string, MenuPublishState>
+  >({})
+  const [localCategoryStateById, setLocalCategoryStateById] = useState<
+    Record<string, LocalCategoryState>
+  >({})
+  const [localExtraStateById, setLocalExtraStateById] = useState<Record<string, LocalExtraState>>(
+    {},
+  )
   const hasLoadedWorkspaceRef = useRef(false)
 
   const [createCategory, createCategoryState] = useCreateManagerCategoryMutation()
@@ -150,7 +162,8 @@ export function useManagerMenuWorkspace() {
   const [createItem, createItemState] = useCreateManagerMenuItemMutation()
   const [updateItem, updateItemState] = useUpdateManagerMenuItemMutation()
   const [deleteItem, deleteItemState] = useDeleteManagerMenuItemMutation()
-  const [toggleItemAvailability, toggleItemAvailabilityState] = useUpdateManagerMenuItemAvailabilityMutation()
+  const [toggleItemAvailability, toggleItemAvailabilityState] =
+    useUpdateManagerMenuItemAvailabilityMutation()
   const [uploadItemImage, uploadItemImageState] = useUploadManagerMenuItemImageMutation()
   const [deleteItemImage, deleteItemImageState] = useDeleteManagerMenuItemImageMutation()
   const [createExtra, createExtraState] = useCreateManagerExtraMutation()
@@ -188,7 +201,9 @@ export function useManagerMenuWorkspace() {
         categoryId: item.categoryId,
         description: item.description,
         hasImage: Boolean(item.imageUrl),
-        imageLabel: item.imageUrl ? deriveMenuItemImageLabel(item.imageUrl, `${item.name} image`) : 'No image',
+        imageLabel: item.imageUrl
+          ? deriveMenuItemImageLabel(item.imageUrl, `${item.name} image`)
+          : 'No image',
         imageUrl: item.imageUrl,
         isAvailable: item.isAvailable,
         linkedExtraIds: item.extras.map((extra) => extra.id),
@@ -221,45 +236,51 @@ export function useManagerMenuWorkspace() {
     return toApiErrorMessage(error, 'The manager menu workspace could not be loaded.')
   }, [error])
 
-  const reloadWorkspace = useCallback(async (forceRefetch = false) => {
-    if (!hasLoadedWorkspaceRef.current) {
-      setIsLoading(true)
-    }
-    setIsFetching(true)
+  const reloadWorkspace = useCallback(
+    async (forceRefetch = false) => {
+      if (!hasLoadedWorkspaceRef.current) {
+        setIsLoading(true)
+      }
+      setIsFetching(true)
 
-    const request = dispatch(
-      menuApi.endpoints.managerMenuWorkspace.initiate(undefined, {
-        forceRefetch,
-        subscribe: false,
-      }),
-    )
+      const request = dispatch(
+        menuApi.endpoints.managerMenuWorkspace.initiate(undefined, {
+          forceRefetch,
+          subscribe: false,
+        }),
+      )
 
-    try {
-      const workspace = await request.unwrap()
-      hasLoadedWorkspaceRef.current = true
-      setData(workspace)
-      setError(null)
-      return { data: workspace } as const
-    } catch (loadError) {
-      setError(loadError as ApiError)
-      return { error: loadError as ApiError } as const
-    } finally {
-      setIsLoading(false)
-      setIsFetching(false)
-      request.unsubscribe()
-    }
-  }, [dispatch])
+      try {
+        const workspace = await request.unwrap()
+        hasLoadedWorkspaceRef.current = true
+        setData(workspace)
+        setError(null)
+        return { data: workspace } as const
+      } catch (loadError) {
+        setError(loadError as ApiError)
+        return { error: loadError as ApiError } as const
+      } finally {
+        setIsLoading(false)
+        setIsFetching(false)
+        request.unsubscribe()
+      }
+    },
+    [dispatch],
+  )
 
   useEffect(() => {
     void reloadWorkspace(true)
   }, [reloadWorkspace])
 
-  const upsertCategoryLocalState = useCallback((categoryId: string, draft: MenuWorkspaceCategoryDraft) => {
-    setLocalCategoryStateById((currentValue) => ({
-      ...currentValue,
-      [categoryId]: { description: draft.description, isActive: draft.isActive },
-    }))
-  }, [])
+  const upsertCategoryLocalState = useCallback(
+    (categoryId: string, draft: MenuWorkspaceCategoryDraft) => {
+      setLocalCategoryStateById((currentValue) => ({
+        ...currentValue,
+        [categoryId]: { description: draft.description, isActive: draft.isActive },
+      }))
+    },
+    [],
+  )
 
   const upsertExtraLocalState = useCallback((extraId: string, draft: MenuWorkspaceExtraDraft) => {
     setLocalExtraStateById((currentValue) => ({
@@ -272,14 +293,17 @@ export function useManagerMenuWorkspace() {
     setPublishStateByEntity((currentValue) => ({ ...currentValue, [entityKey]: state }))
   }, [])
 
-  const clearEntityState = useCallback((entityKey: string, entityId: string, type: 'category' | 'extra') => {
-    setPublishStateByEntity((currentValue) => removeRecordKey(currentValue, entityKey))
-    if (type === 'category') {
-      setLocalCategoryStateById((currentValue) => removeRecordKey(currentValue, entityId))
-      return
-    }
-    setLocalExtraStateById((currentValue) => removeRecordKey(currentValue, entityId))
-  }, [])
+  const clearEntityState = useCallback(
+    (entityKey: string, entityId: string, type: 'category' | 'extra') => {
+      setPublishStateByEntity((currentValue) => removeRecordKey(currentValue, entityKey))
+      if (type === 'category') {
+        setLocalCategoryStateById((currentValue) => removeRecordKey(currentValue, entityId))
+        return
+      }
+      setLocalExtraStateById((currentValue) => removeRecordKey(currentValue, entityId))
+    },
+    [],
+  )
 
   const refreshWorkspace = useCallback(async () => {
     const result = await reloadWorkspace(true)
@@ -287,7 +311,10 @@ export function useManagerMenuWorkspace() {
       setNotice({
         tone: 'destructive',
         title: 'Workspace refresh failed',
-        description: toApiErrorMessage(result.error, 'The menu workspace could not be refreshed from the backend.'),
+        description: toApiErrorMessage(
+          result.error,
+          'The menu workspace could not be refreshed from the backend.',
+        ),
       })
       return
     }
@@ -295,226 +322,298 @@ export function useManagerMenuWorkspace() {
     setNotice({
       tone: 'success',
       title: 'Workspace refreshed',
-      description: 'The manager menu workspace has been refreshed from menu-service and local publish markers were cleared.',
+      description:
+        'The manager menu workspace has been refreshed from menu-service and local publish markers were cleared.',
     })
   }, [reloadWorkspace])
 
-  const saveCategory = useCallback(async (draft: MenuWorkspaceCategoryDraft, currentCategory: MenuWorkspaceCategorySummary | null) => {
-    try {
-      if (currentCategory) {
-        await updateCategory({ categoryId: currentCategory.id, body: { name: draft.name, sortOrder: draft.sortOrder } }).unwrap()
-        if (draft.sortOrder !== currentCategory.sortOrder) {
-          await reorderCategories({ categoryIds: moveCategoryToSortOrder(categories, currentCategory.id, draft.sortOrder) }).unwrap()
+  const saveCategory = useCallback(
+    async (
+      draft: MenuWorkspaceCategoryDraft,
+      currentCategory: MenuWorkspaceCategorySummary | null,
+    ) => {
+      try {
+        if (currentCategory) {
+          await updateCategory({
+            categoryId: currentCategory.id,
+            body: { name: draft.name, sortOrder: draft.sortOrder },
+          }).unwrap()
+          if (draft.sortOrder !== currentCategory.sortOrder) {
+            await reorderCategories({
+              categoryIds: moveCategoryToSortOrder(categories, currentCategory.id, draft.sortOrder),
+            }).unwrap()
+          }
+          upsertCategoryLocalState(currentCategory.id, draft)
+          markPublishState(categoryKey(currentCategory.id), 'queued')
+          await reloadWorkspace(true)
+          setNotice({
+            tone: hasCategoryLocalOnlyChanges(draft, currentCategory) ? 'warning' : 'success',
+            title: hasCategoryLocalOnlyChanges(draft, currentCategory)
+              ? 'Category saved with local-only fields'
+              : 'Category updated',
+            description: hasCategoryLocalOnlyChanges(draft, currentCategory)
+              ? `${draft.name} was saved to menu-service. ${unsupportedFieldWarning}`
+              : `${draft.name} was updated and marked as awaiting publish refresh.`,
+          })
+          return
         }
-        upsertCategoryLocalState(currentCategory.id, draft)
-        markPublishState(categoryKey(currentCategory.id), 'queued')
+
+        const createdCategory = await createCategory({
+          name: draft.name,
+          sortOrder: draft.sortOrder,
+        }).unwrap()
+        if (draft.sortOrder !== categories.length + 1) {
+          await reorderCategories({
+            categoryIds: insertCategoryAtSortOrder(categories, createdCategory.id, draft.sortOrder),
+          }).unwrap()
+        }
+        upsertCategoryLocalState(createdCategory.id, draft)
+        markPublishState(categoryKey(createdCategory.id), 'draft')
         await reloadWorkspace(true)
         setNotice({
-          tone: hasCategoryLocalOnlyChanges(draft, currentCategory) ? 'warning' : 'success',
-          title: hasCategoryLocalOnlyChanges(draft, currentCategory) ? 'Category saved with local-only fields' : 'Category updated',
-          description: hasCategoryLocalOnlyChanges(draft, currentCategory)
-            ? `${draft.name} was saved to menu-service. ${unsupportedFieldWarning}`
-            : `${draft.name} was updated and marked as awaiting publish refresh.`,
+          tone: hasCategoryLocalOnlyChanges(draft, null) ? 'warning' : 'success',
+          title: hasCategoryLocalOnlyChanges(draft, null)
+            ? 'Category created with local-only fields'
+            : 'Category created',
+          description: hasCategoryLocalOnlyChanges(draft, null)
+            ? `${draft.name} was created in menu-service. ${unsupportedFieldWarning}`
+            : `${draft.name} was created and marked as draft until you run a refresh.`,
         })
-        return
+      } catch (saveError) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Category save failed',
+          description: toApiErrorMessage(saveError, 'The category could not be saved.'),
+        })
       }
+    },
+    [
+      categories,
+      createCategory,
+      markPublishState,
+      reloadWorkspace,
+      reorderCategories,
+      updateCategory,
+      upsertCategoryLocalState,
+    ],
+  )
 
-      const createdCategory = await createCategory({ name: draft.name, sortOrder: draft.sortOrder }).unwrap()
-      if (draft.sortOrder !== categories.length + 1) {
-        await reorderCategories({ categoryIds: insertCategoryAtSortOrder(categories, createdCategory.id, draft.sortOrder) }).unwrap()
+  const removeCategory = useCallback(
+    async (category: MenuWorkspaceCategorySummary) => {
+      try {
+        await deleteCategory({ categoryId: category.id }).unwrap()
+        clearEntityState(categoryKey(category.id), category.id, 'category')
+        await reloadWorkspace(true)
+        setNotice({
+          tone: 'warning',
+          title: 'Category deleted',
+          description: `${category.name} was removed from menu-service and customer-facing menu caches were invalidated.`,
+        })
+      } catch (deleteError) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Category delete failed',
+          description: toApiErrorMessage(deleteError, 'The category could not be deleted.'),
+        })
       }
-      upsertCategoryLocalState(createdCategory.id, draft)
-      markPublishState(categoryKey(createdCategory.id), 'draft')
-      await reloadWorkspace(true)
-      setNotice({
-        tone: hasCategoryLocalOnlyChanges(draft, null) ? 'warning' : 'success',
-        title: hasCategoryLocalOnlyChanges(draft, null) ? 'Category created with local-only fields' : 'Category created',
-        description: hasCategoryLocalOnlyChanges(draft, null)
-          ? `${draft.name} was created in menu-service. ${unsupportedFieldWarning}`
-          : `${draft.name} was created and marked as draft until you run a refresh.`,
-      })
-    } catch (saveError) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Category save failed',
-        description: toApiErrorMessage(saveError, 'The category could not be saved.'),
-      })
-    }
-  }, [categories, createCategory, markPublishState, reloadWorkspace, reorderCategories, updateCategory, upsertCategoryLocalState])
+    },
+    [clearEntityState, deleteCategory, reloadWorkspace],
+  )
 
-  const removeCategory = useCallback(async (category: MenuWorkspaceCategorySummary) => {
-    try {
-      await deleteCategory({ categoryId: category.id }).unwrap()
-      clearEntityState(categoryKey(category.id), category.id, 'category')
-      await reloadWorkspace(true)
-      setNotice({
-        tone: 'warning',
-        title: 'Category deleted',
-        description: `${category.name} was removed from menu-service and customer-facing menu caches were invalidated.`,
-      })
-    } catch (deleteError) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Category delete failed',
-        description: toApiErrorMessage(deleteError, 'The category could not be deleted.'),
-      })
-    }
-  }, [clearEntityState, deleteCategory, reloadWorkspace])
-
-  const saveItem = useCallback(async (draft: MenuWorkspaceItemDraft, currentItem: MenuWorkspaceItem | null) => {
-    try {
-      const itemResponse = currentItem
-        ? await updateItem({
-            itemId: currentItem.id,
-            body: {
+  const saveItem = useCallback(
+    async (draft: MenuWorkspaceItemDraft, currentItem: MenuWorkspaceItem | null) => {
+      try {
+        const itemResponse = currentItem
+          ? await updateItem({
+              itemId: currentItem.id,
+              body: {
+                categoryId: draft.categoryId,
+                description: draft.description,
+                extraIds: draft.linkedExtraIds,
+                name: draft.name,
+                price: draft.price,
+              },
+            }).unwrap()
+          : await createItem({
               categoryId: draft.categoryId,
               description: draft.description,
               extraIds: draft.linkedExtraIds,
               name: draft.name,
               price: draft.price,
-            },
-          }).unwrap()
-        : await createItem({
-            categoryId: draft.categoryId,
-            description: draft.description,
-            extraIds: draft.linkedExtraIds,
-            name: draft.name,
-            price: draft.price,
-          }).unwrap()
+            }).unwrap()
 
-      const followUpOperations: Array<Promise<unknown>> = []
-      const currentAvailability = currentItem?.isAvailable ?? true
+        const followUpOperations: Array<Promise<unknown>> = []
+        const currentAvailability = currentItem?.isAvailable ?? true
 
-      if (draft.isAvailable !== currentAvailability) {
-        followUpOperations.push(toggleItemAvailability({ itemId: itemResponse.id, body: { isAvailable: draft.isAvailable } }).unwrap())
-      }
-      if (draft.image.kind === 'upload') {
-        followUpOperations.push(uploadItemImage({ itemId: itemResponse.id, file: draft.image.file }).unwrap())
-      }
-      if (draft.image.kind === 'remove' && currentItem?.hasImage) {
-        followUpOperations.push(deleteItemImage({ itemId: itemResponse.id }).unwrap())
-      }
+        if (draft.isAvailable !== currentAvailability) {
+          followUpOperations.push(
+            toggleItemAvailability({
+              itemId: itemResponse.id,
+              body: { isAvailable: draft.isAvailable },
+            }).unwrap(),
+          )
+        }
+        if (draft.image.kind === 'upload') {
+          followUpOperations.push(
+            uploadItemImage({ itemId: itemResponse.id, file: draft.image.file }).unwrap(),
+          )
+        }
+        if (draft.image.kind === 'remove' && currentItem?.hasImage) {
+          followUpOperations.push(deleteItemImage({ itemId: itemResponse.id }).unwrap())
+        }
 
-      const followUpResults = await Promise.allSettled(followUpOperations)
-      const followUpFailure = followUpResults.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+        const followUpResults = await Promise.allSettled(followUpOperations)
+        const followUpFailure = followUpResults.find(
+          (result): result is PromiseRejectedResult => result.status === 'rejected',
+        )
 
-      markPublishState(itemKey(itemResponse.id), currentItem ? 'queued' : 'draft')
-      await reloadWorkspace(true)
+        markPublishState(itemKey(itemResponse.id), currentItem ? 'queued' : 'draft')
+        await reloadWorkspace(true)
 
-      if (followUpFailure) {
+        if (followUpFailure) {
+          setNotice({
+            tone: 'warning',
+            title: currentItem
+              ? 'Item saved with follow-up warnings'
+              : 'Item created with follow-up warnings',
+            description: `${draft.name} was saved, but a follow-up action did not complete: ${toApiErrorMessage(followUpFailure.reason, 'image or availability update failed')}.`,
+          })
+          return
+        }
+
         setNotice({
-          tone: 'warning',
-          title: currentItem ? 'Item saved with follow-up warnings' : 'Item created with follow-up warnings',
-          description: `${draft.name} was saved, but a follow-up action did not complete: ${toApiErrorMessage(followUpFailure.reason, 'image or availability update failed')}.`,
-        })
-        return
-      }
-
-      setNotice({
-        tone: 'success',
-        title: currentItem ? 'Item updated' : 'Item created',
-        description: currentItem
-          ? `${draft.name} was updated and marked as awaiting publish refresh.`
-          : `${draft.name} was created and marked as draft until you refresh the workspace.`,
-      })
-    } catch (saveError) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Item save failed',
-        description: toApiErrorMessage(saveError, 'The item could not be saved.'),
-      })
-    }
-  }, [createItem, deleteItemImage, markPublishState, reloadWorkspace, toggleItemAvailability, updateItem, uploadItemImage])
-
-  const removeItem = useCallback(async (item: MenuWorkspaceItem) => {
-    try {
-      const deleted = await deleteItem({ itemId: item.id }).unwrap()
-      setPublishStateByEntity((currentValue) => removeRecordKey(currentValue, itemKey(item.id)))
-      await reloadWorkspace(true)
-      setNotice({
-        tone: 'warning',
-        title: 'Item deleted',
-        description: `${isDeleteReceipt(deleted) ? deleted.name : item.name} was deleted from menu-service and menu caches were invalidated.`,
-      })
-    } catch (deleteError) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Item delete failed',
-        description: toApiErrorMessage(deleteError, 'The item could not be deleted.'),
-      })
-    }
-  }, [deleteItem, reloadWorkspace])
-
-  const setItemAvailability = useCallback(async (item: MenuWorkspaceItem, nextValue: boolean) => {
-    try {
-      await toggleItemAvailability({ itemId: item.id, body: { isAvailable: nextValue } }).unwrap()
-      markPublishState(itemKey(item.id), 'queued')
-      await reloadWorkspace(true)
-      setNotice({
-        tone: 'success',
-        title: 'Availability updated',
-        description: `${item.name} is now ${nextValue ? 'available' : 'held from ordering'} and marked as awaiting publish refresh.`,
-      })
-    } catch (toggleError) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Availability update failed',
-        description: toApiErrorMessage(toggleError, 'The item availability could not be updated.'),
-      })
-    }
-  }, [markPublishState, reloadWorkspace, toggleItemAvailability])
-
-  const saveExtra = useCallback(async (draft: MenuWorkspaceExtraDraft, currentExtra: MenuWorkspaceExtraSummary | null) => {
-    try {
-      const response = currentExtra
-        ? await updateExtra({ extraId: currentExtra.id, body: { name: draft.name, price: draft.price } }).unwrap()
-        : await createExtra({ name: draft.name, price: draft.price }).unwrap()
-
-      upsertExtraLocalState(response.id, draft)
-      markPublishState(extraKey(response.id), currentExtra ? 'queued' : 'draft')
-      await reloadWorkspace(true)
-      setNotice({
-        tone: hasExtraLocalOnlyChanges(draft, currentExtra) ? 'warning' : 'success',
-        title: hasExtraLocalOnlyChanges(draft, currentExtra)
-          ? currentExtra
-            ? 'Extra saved with local-only visibility'
-            : 'Extra created with local-only visibility'
-          : currentExtra
-            ? 'Extra updated'
-            : 'Extra created',
-        description: hasExtraLocalOnlyChanges(draft, currentExtra)
-          ? `${draft.name} was saved to menu-service. ${unsupportedFieldWarning}`
-          : currentExtra
+          tone: 'success',
+          title: currentItem ? 'Item updated' : 'Item created',
+          description: currentItem
             ? `${draft.name} was updated and marked as awaiting publish refresh.`
             : `${draft.name} was created and marked as draft until you refresh the workspace.`,
-      })
-    } catch (saveError) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Extra save failed',
-        description: toApiErrorMessage(saveError, 'The extra could not be saved.'),
-      })
-    }
-  }, [createExtra, markPublishState, reloadWorkspace, updateExtra, upsertExtraLocalState])
+        })
+      } catch (saveError) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Item save failed',
+          description: toApiErrorMessage(saveError, 'The item could not be saved.'),
+        })
+      }
+    },
+    [
+      createItem,
+      deleteItemImage,
+      markPublishState,
+      reloadWorkspace,
+      toggleItemAvailability,
+      updateItem,
+      uploadItemImage,
+    ],
+  )
 
-  const removeExtra = useCallback(async (extra: MenuWorkspaceExtraSummary) => {
-    try {
-      const deleted = await deleteExtra({ extraId: extra.id }).unwrap()
-      clearEntityState(extraKey(extra.id), extra.id, 'extra')
-      await reloadWorkspace(true)
-      setNotice({
-        tone: 'warning',
-        title: 'Extra deleted',
-        description: `${isDeleteReceipt(deleted) ? deleted.name : extra.name} was deleted from menu-service and related menu caches were invalidated.`,
-      })
-    } catch (deleteError) {
-      setNotice({
-        tone: 'destructive',
-        title: 'Extra delete failed',
-        description: toApiErrorMessage(deleteError, 'The extra could not be deleted.'),
-      })
-    }
-  }, [clearEntityState, deleteExtra, reloadWorkspace])
+  const removeItem = useCallback(
+    async (item: MenuWorkspaceItem) => {
+      try {
+        const deleted = await deleteItem({ itemId: item.id }).unwrap()
+        setPublishStateByEntity((currentValue) => removeRecordKey(currentValue, itemKey(item.id)))
+        await reloadWorkspace(true)
+        setNotice({
+          tone: 'warning',
+          title: 'Item deleted',
+          description: `${isDeleteReceipt(deleted) ? deleted.name : item.name} was deleted from menu-service and menu caches were invalidated.`,
+        })
+      } catch (deleteError) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Item delete failed',
+          description: toApiErrorMessage(deleteError, 'The item could not be deleted.'),
+        })
+      }
+    },
+    [deleteItem, reloadWorkspace],
+  )
+
+  const setItemAvailability = useCallback(
+    async (item: MenuWorkspaceItem, nextValue: boolean) => {
+      try {
+        await toggleItemAvailability({ itemId: item.id, body: { isAvailable: nextValue } }).unwrap()
+        markPublishState(itemKey(item.id), 'queued')
+        await reloadWorkspace(true)
+        setNotice({
+          tone: 'success',
+          title: 'Availability updated',
+          description: `${item.name} is now ${nextValue ? 'available' : 'held from ordering'} and marked as awaiting publish refresh.`,
+        })
+      } catch (toggleError) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Availability update failed',
+          description: toApiErrorMessage(
+            toggleError,
+            'The item availability could not be updated.',
+          ),
+        })
+      }
+    },
+    [markPublishState, reloadWorkspace, toggleItemAvailability],
+  )
+
+  const saveExtra = useCallback(
+    async (draft: MenuWorkspaceExtraDraft, currentExtra: MenuWorkspaceExtraSummary | null) => {
+      try {
+        const response = currentExtra
+          ? await updateExtra({
+              extraId: currentExtra.id,
+              body: { name: draft.name, price: draft.price },
+            }).unwrap()
+          : await createExtra({ name: draft.name, price: draft.price }).unwrap()
+
+        upsertExtraLocalState(response.id, draft)
+        markPublishState(extraKey(response.id), currentExtra ? 'queued' : 'draft')
+        await reloadWorkspace(true)
+        setNotice({
+          tone: hasExtraLocalOnlyChanges(draft, currentExtra) ? 'warning' : 'success',
+          title: hasExtraLocalOnlyChanges(draft, currentExtra)
+            ? currentExtra
+              ? 'Extra saved with local-only visibility'
+              : 'Extra created with local-only visibility'
+            : currentExtra
+              ? 'Extra updated'
+              : 'Extra created',
+          description: hasExtraLocalOnlyChanges(draft, currentExtra)
+            ? `${draft.name} was saved to menu-service. ${unsupportedFieldWarning}`
+            : currentExtra
+              ? `${draft.name} was updated and marked as awaiting publish refresh.`
+              : `${draft.name} was created and marked as draft until you refresh the workspace.`,
+        })
+      } catch (saveError) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Extra save failed',
+          description: toApiErrorMessage(saveError, 'The extra could not be saved.'),
+        })
+      }
+    },
+    [createExtra, markPublishState, reloadWorkspace, updateExtra, upsertExtraLocalState],
+  )
+
+  const removeExtra = useCallback(
+    async (extra: MenuWorkspaceExtraSummary) => {
+      try {
+        const deleted = await deleteExtra({ extraId: extra.id }).unwrap()
+        clearEntityState(extraKey(extra.id), extra.id, 'extra')
+        await reloadWorkspace(true)
+        setNotice({
+          tone: 'warning',
+          title: 'Extra deleted',
+          description: `${isDeleteReceipt(deleted) ? deleted.name : extra.name} was deleted from menu-service and related menu caches were invalidated.`,
+        })
+      } catch (deleteError) {
+        setNotice({
+          tone: 'destructive',
+          title: 'Extra delete failed',
+          description: toApiErrorMessage(deleteError, 'The extra could not be deleted.'),
+        })
+      }
+    },
+    [clearEntityState, deleteExtra, reloadWorkspace],
+  )
 
   return {
     categories,

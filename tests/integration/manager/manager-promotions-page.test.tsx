@@ -153,8 +153,8 @@ beforeEach(() => {
     notice: null,
     errorMessage: null,
     clearNotice,
-    getPromotionById: vi.fn((promotionId: string) =>
-      promotions.find((promotion) => promotion.id === promotionId) ?? null,
+    getPromotionById: vi.fn(
+      (promotionId: string) => promotions.find((promotion) => promotion.id === promotionId) ?? null,
     ),
     savePromotion,
     togglePromotion,
@@ -179,8 +179,14 @@ describe('manager promotions page', () => {
 
     const dialog = await screen.findByRole('dialog', { name: /create promotion/i })
 
-    expect(within(dialog).getByText(/define the promotion behavior, usage caps, date window, and item targeting/i)).toBeInTheDocument()
-    expect(within(dialog).getByText(/historical usage appears after the promotion is active/i)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(
+        /define the promotion behavior, usage caps, date window, and item targeting/i,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/historical usage appears after the promotion is active/i),
+    ).toBeInTheDocument()
   })
 
   it('routes deactivate and activate confirmation flows through the workspace toggle handler', async () => {
@@ -192,9 +198,13 @@ describe('manager promotions page', () => {
 
     const deactivateDialog = await screen.findByRole('dialog', { name: /deactivate friday lunch/i })
 
-    expect(within(deactivateDialog).getByText(/existing orders remain unchanged/i)).toBeInTheDocument()
+    expect(
+      within(deactivateDialog).getByText(/existing orders remain unchanged/i),
+    ).toBeInTheDocument()
 
-    await user.click(within(deactivateDialog).getByRole('button', { name: /deactivate promotion/i }))
+    await user.click(
+      within(deactivateDialog).getByRole('button', { name: /deactivate promotion/i }),
+    )
 
     await waitFor(() => expect(togglePromotion).toHaveBeenNthCalledWith(1, activePromotion))
 
@@ -202,7 +212,9 @@ describe('manager promotions page', () => {
 
     const activateDialog = await screen.findByRole('dialog', { name: /activate welcome10/i })
 
-    expect(within(activateDialog).getByText(/if the campaign is still within its valid date window/i)).toBeInTheDocument()
+    expect(
+      within(activateDialog).getByText(/if the campaign is still within its valid date window/i),
+    ).toBeInTheDocument()
 
     await user.click(within(activateDialog).getByRole('button', { name: /activate promotion/i }))
 
@@ -215,7 +227,11 @@ describe('manager promotions page', () => {
     const expiredRow = screen.getByRole('row', { name: /late night flash/i })
 
     expect(within(expiredRow).getAllByText(/^expired$/i)).toHaveLength(2)
-    expect(within(expiredRow).getByText(/this promotion has passed its end date/i)).toBeInTheDocument()
-    expect(within(expiredRow).getByRole('button', { name: /activate late night flash/i })).toBeDisabled()
+    expect(
+      within(expiredRow).getByText(/this promotion has passed its end date/i),
+    ).toBeInTheDocument()
+    expect(
+      within(expiredRow).getByRole('button', { name: /activate late night flash/i }),
+    ).toBeDisabled()
   })
 })

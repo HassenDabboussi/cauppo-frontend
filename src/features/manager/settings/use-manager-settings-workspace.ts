@@ -23,13 +23,11 @@ import {
   validateRestaurantSettingsDraft,
 } from '@/lib/validation/restaurant-settings'
 
-type WorkspaceNotice =
-  | {
-      description: string
-      title: string
-      tone: 'error' | 'success'
-    }
-  | null
+type WorkspaceNotice = {
+  description: string
+  title: string
+  tone: 'error' | 'success'
+} | null
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -47,7 +45,11 @@ const toApiErrorMessage = (error: unknown, fallback: string) => {
     return error.message
   }
 
-  if (isRecord(error.data) && typeof error.data.message === 'string' && error.data.message.length > 0) {
+  if (
+    isRecord(error.data) &&
+    typeof error.data.message === 'string' &&
+    error.data.message.length > 0
+  ) {
     return error.data.message
   }
 
@@ -114,7 +116,11 @@ const formatTimestamp = (value: string | null | undefined) => {
 const toServiceModeAuditContext = (
   serviceModeState: ManagerRestaurantServiceModeState,
 ): ServiceModeAuditContext | null => {
-  if (!serviceModeState.lastChangedAt && !serviceModeState.lastChangedBy && !serviceModeState.traceId) {
+  if (
+    !serviceModeState.lastChangedAt &&
+    !serviceModeState.lastChangedBy &&
+    !serviceModeState.traceId
+  ) {
     return null
   }
 
@@ -135,13 +141,15 @@ const toServiceModeAuditContext = (
 
 export function useManagerSettingsWorkspace() {
   const [pageNotice, setPageNotice] = useState<WorkspaceNotice>(null)
-  const [restaurantFieldErrors, setRestaurantFieldErrors] =
-    useState<RestaurantSettingsFieldErrors>({})
+  const [restaurantFieldErrors, setRestaurantFieldErrors] = useState<RestaurantSettingsFieldErrors>(
+    {},
+  )
   const [restaurantDraft, setRestaurantDraft] = useState<RestaurantSettingsDraft>(
     emptyRestaurantSettingsDraft,
   )
-  const [appliedRestaurantDraft, setAppliedRestaurantDraft] =
-    useState<RestaurantSettingsDraft>(emptyRestaurantSettingsDraft)
+  const [appliedRestaurantDraft, setAppliedRestaurantDraft] = useState<RestaurantSettingsDraft>(
+    emptyRestaurantSettingsDraft,
+  )
   const [serviceModeDraft, setServiceModeDraft] = useState<ManagerServiceMode>('WAITER')
   const [appliedServiceMode, setAppliedServiceMode] = useState<ManagerServiceMode>('WAITER')
   const [latestAuditContext, setLatestAuditContext] = useState<ServiceModeAuditContext | null>(null)
@@ -169,7 +177,8 @@ export function useManagerSettingsWorkspace() {
     refetch: refetchServiceMode,
   } = useManagerRestaurantServiceModeQuery()
   const [updateRestaurant, updateRestaurantState] = useUpdateManagerRestaurantMutation()
-  const [updateServiceMode, updateServiceModeState] = useUpdateManagerRestaurantServiceModeMutation()
+  const [updateServiceMode, updateServiceModeState] =
+    useUpdateManagerRestaurantServiceModeMutation()
 
   useEffect(() => {
     if (!restaurantRecord) {
@@ -290,8 +299,7 @@ export function useManagerSettingsWorkspace() {
       setRestaurantFieldErrors(validationResult.fieldErrors)
       setPageNotice({
         title: 'Validation is required before saving',
-        description:
-          'Review the highlighted fields before saving restaurant identity details.',
+        description: 'Review the highlighted fields before saving restaurant identity details.',
         tone: 'error',
       })
       return

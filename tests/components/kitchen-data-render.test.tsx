@@ -42,12 +42,7 @@ afterEach(() => {
 
 describe('kitchen data rendering', () => {
   it('renders queue cards from shipped producer fields only', () => {
-    render(
-      <KitchenOrderCard
-        order={queueOrderFixture}
-        statusColor='#2563EB'
-      />,
-    )
+    render(<KitchenOrderCard order={queueOrderFixture} statusColor='#2563EB' />)
 
     expect(screen.getByText('7')).toBeInTheDocument()
     expect(screen.getByText('Margherita Pizza')).toBeInTheDocument()
@@ -57,12 +52,7 @@ describe('kitchen data rendering', () => {
   })
 
   it('renders detail modal items, extras, and notes without undocumented session fields', () => {
-    render(
-      <KitchenOrderDetailModal
-        order={queueOrderFixture}
-        onClose={vi.fn()}
-      />,
-    )
+    render(<KitchenOrderDetailModal order={queueOrderFixture} onClose={vi.fn()} />)
 
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Margherita Pizza')).toBeInTheDocument()

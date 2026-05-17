@@ -62,11 +62,12 @@ describe('register form invitation continuation', () => {
     loginUser.mockReset()
 
     registerUser.mockReturnValue({
-      unwrap: () => Promise.resolve({
-        email: 'invited.manager@cauppo.test',
-        registrationState: 'REGISTERED',
-        role: 'CUSTOMER',
-      }),
+      unwrap: () =>
+        Promise.resolve({
+          email: 'invited.manager@cauppo.test',
+          registrationState: 'REGISTERED',
+          role: 'CUSTOMER',
+        }),
     })
     loginUser.mockReturnValue({
       unwrap: () =>
@@ -144,6 +145,8 @@ describe('register form invitation continuation', () => {
       })
     })
 
-    expect(await screen.findByRole('heading', { name: 'Invitation route reached' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Invitation route reached' }),
+    ).toBeInTheDocument()
   })
 })

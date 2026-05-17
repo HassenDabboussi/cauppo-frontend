@@ -38,13 +38,29 @@ test('kitchen done panel refreshes when a ready waiter-mode order is served', as
     await openChefKitchenPage(harness.chefPage)
     chefApiContext = await createActiveRoleApiContext(harness.chefPage)
 
-    const orderCard = harness.chefPage.locator('div[role="button"]').filter({
-      hasText: table.number,
-    }).first()
+    const orderCard = harness.chefPage
+      .locator('div[role="button"]')
+      .filter({
+        hasText: table.number,
+      })
+      .first()
 
-    await orderCard.locator('button').filter({ hasText: /Start Cooking/i }).first().click()
-    await expect(orderCard.locator('button').filter({ hasText: /Mark Ready/i }).first()).toBeVisible({ timeout: 20_000 })
-    await orderCard.locator('button').filter({ hasText: /Mark Ready/i }).first().click()
+    await orderCard
+      .locator('button')
+      .filter({ hasText: /Start Cooking/i })
+      .first()
+      .click()
+    await expect(
+      orderCard
+        .locator('button')
+        .filter({ hasText: /Mark Ready/i })
+        .first(),
+    ).toBeVisible({ timeout: 20_000 })
+    await orderCard
+      .locator('button')
+      .filter({ hasText: /Mark Ready/i })
+      .first()
+      .click()
 
     const serveOrderResponse = await harness.waiterApiContext.post(
       `/api${WAITER_ORDERS_ENDPOINTS.serve(order.id)}`,
@@ -53,27 +69,40 @@ test('kitchen done panel refreshes when a ready waiter-mode order is served', as
     expect(serveOrderResponse.status()).toBe(200)
 
     await expect
-      .poll(async () => {
-        const completedResponse = await chefApiContext.get('/api/v1/kitchen/orders/completed')
-        if (completedResponse.status() !== 200) {
-          return false
-        }
+      .poll(
+        async () => {
+          const completedResponse = await chefApiContext.get('/api/v1/kitchen/orders/completed')
+          if (completedResponse.status() !== 200) {
+            return false
+          }
 
-        const completedBody = (await completedResponse.json()) as {
-          orders?: Array<{ id: string; status: string }>
-        }
+          const completedBody = (await completedResponse.json()) as {
+            orders?: Array<{ id: string; status: string }>
+          }
 
-        return completedBody.orders?.some(
-          (currentOrder) => currentOrder.id === order.id && currentOrder.status === 'SERVED',
-        ) ?? false
-      }, { timeout: 20_000 })
+          return (
+            completedBody.orders?.some(
+              (currentOrder) => currentOrder.id === order.id && currentOrder.status === 'SERVED',
+            ) ?? false
+          )
+        },
+        { timeout: 20_000 },
+      )
       .toBe(true)
 
     await expect
-      .poll(async () => {
-        const mainText = (await harness.chefPage.getByRole('main').textContent()) ?? ''
-        return mainText.includes(table.number) && mainText.includes('1 item') && mainText.includes('Served at') && !mainText.includes('No orders served yet')
-      }, { timeout: 20_000 })
+      .poll(
+        async () => {
+          const mainText = (await harness.chefPage.getByRole('main').textContent()) ?? ''
+          return (
+            mainText.includes(table.number) &&
+            mainText.includes('1 item') &&
+            mainText.includes('Served at') &&
+            !mainText.includes('No orders served yet')
+          )
+        },
+        { timeout: 20_000 },
+      )
       .toBe(true)
   } finally {
     await chefApiContext?.dispose().catch(() => {})

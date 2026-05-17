@@ -5,13 +5,9 @@ const phaseCSpecs = [
   'e2e/customer/sprint28-later-diner-participation.spec.ts',
 ]
 
-const phaseDSpecs = [
-  'e2e/customer/sprint28-menu-cart-confirmation.spec.ts',
-]
+const phaseDSpecs = ['e2e/customer/sprint28-menu-cart-confirmation.spec.ts']
 
-const phaseESpecs = [
-  'e2e/customer/sprint28-session-lifecycle-realtime.spec.ts',
-]
+const phaseESpecs = ['e2e/customer/sprint28-session-lifecycle-realtime.spec.ts']
 
 const phaseFSpecs = [
   'e2e/waiter/sprint28-waiter-grouping.spec.ts',
@@ -132,11 +128,15 @@ export const resolveSprint28CustomerProductPhase = (requestedPhase = 'phase-a') 
       : 'phase-a'
 
   if (normalizedRequestedPhase === 'full') {
-    return sprint28CustomerProductPhaseDefinitions[sprint28CustomerProductPhaseDefinitions.length - 1]
+    return sprint28CustomerProductPhaseDefinitions[
+      sprint28CustomerProductPhaseDefinitions.length - 1
+    ]
   }
 
   return (
-    sprint28CustomerProductPhaseDefinitions.find((phase) => phase.id === normalizedRequestedPhase) ?? null
+    sprint28CustomerProductPhaseDefinitions.find(
+      (phase) => phase.id === normalizedRequestedPhase,
+    ) ?? null
   )
 }
 
@@ -147,6 +147,8 @@ export const resolveSprint28CustomerProductIndividualProof = (requestedProof = '
       : ''
 
   return (
-    sprint28CustomerProductIndividualProofDefinitions.find((proof) => proof.id === normalizedRequestedProof) ?? null
+    sprint28CustomerProductIndividualProofDefinitions.find(
+      (proof) => proof.id === normalizedRequestedProof,
+    ) ?? null
   )
 }

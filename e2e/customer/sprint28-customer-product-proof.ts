@@ -24,8 +24,12 @@ export type Sprint28CustomerCredentials = {
 }
 
 export const resolveSprint28PrimaryCustomerCredentials = (): Sprint28CustomerCredentials => {
-  const email = process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ?? process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ?? ''
-  const password = process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ?? process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ?? ''
+  const email =
+    process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ?? process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ?? ''
+  const password =
+    process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ??
+    process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ??
+    ''
 
   expect(
     email,
@@ -46,8 +50,14 @@ export const resolveSprint28SecondaryCustomerCredentials = (): Sprint28CustomerC
   const email = process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ?? ''
   const password = process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ?? ''
 
-  expect(email, 'Sprint 28 later-diner proofs require CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL.').toBeTruthy()
-  expect(password, 'Sprint 28 later-diner proofs require CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD.').toBeTruthy()
+  expect(
+    email,
+    'Sprint 28 later-diner proofs require CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL.',
+  ).toBeTruthy()
+  expect(
+    password,
+    'Sprint 28 later-diner proofs require CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD.',
+  ).toBeTruthy()
 
   return {
     email,
@@ -67,9 +77,7 @@ export const createSprint28CustomerSession = async (
   const page = await context.newPage()
 
   await completeAppOwnedLogin(page, credentials)
-  await expect
-    .poll(async () => new URL(page.url()).pathname, { timeout: 60_000 })
-    .toBe('/scanner')
+  await expect.poll(async () => new URL(page.url()).pathname, { timeout: 60_000 }).toBe('/scanner')
 
   const session = await readStoredAuthSession(page)
 
@@ -95,7 +103,10 @@ export const disposeSprint28CustomerSession = async (session: {
 export const createSprint28ManagerSession = async (browser: Browser) => {
   const managerMetadata = readSprint23AcceptedManagerMetadata()
 
-  expect(managerMetadata?.restaurantId, 'Fixed manager metadata must be available from Phase A.').toBeTruthy()
+  expect(
+    managerMetadata?.restaurantId,
+    'Fixed manager metadata must be available from Phase A.',
+  ).toBeTruthy()
 
   const context = await browser.newContext({ serviceWorkers: 'block' })
   const page = await context.newPage()
@@ -109,7 +120,11 @@ export const createSprint28ManagerSession = async (browser: Browser) => {
     .toMatch(/\/role-picker|\/manager/)
 
   if (new URL(page.url()).pathname === '/role-picker') {
-    await page.locator('label').filter({ has: page.getByRole('radio', { name: /MANAGER/i }) }).first().click()
+    await page
+      .locator('label')
+      .filter({ has: page.getByRole('radio', { name: /MANAGER/i }) })
+      .first()
+      .click()
     await page.getByRole('button', { name: /^continue$/i }).click()
   }
 
@@ -127,7 +142,9 @@ export const createSprint28ManagerSession = async (browser: Browser) => {
   }
 }
 
-export const disposeSprint28ManagerSession = async (session: Awaited<ReturnType<typeof createSprint28ManagerSession>>) => {
+export const disposeSprint28ManagerSession = async (
+  session: Awaited<ReturnType<typeof createSprint28ManagerSession>>,
+) => {
   await session.apiContext.dispose().catch(() => {})
   await session.context.close().catch(() => {})
 }
@@ -160,10 +177,7 @@ export const createSprint28ProofTable = async (
   }
 }
 
-export const createSprint28TableFixture = async (
-  browser: Browser,
-  label: string,
-) => {
+export const createSprint28TableFixture = async (browser: Browser, label: string) => {
   const manager = await createSprint28ManagerSession(browser)
 
   await ensureServiceMode(manager.apiContext, 'WAITER')
@@ -180,7 +194,10 @@ export const createSprint28TableFixture = async (
 
 export const createSprint28ActiveCodePromotion = async (managerApiContext: APIRequestContext) => {
   const uniqueSuffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-  const promoCode = `S28${uniqueSuffix.replace(/[^a-z0-9]/gi, '').slice(-10).toUpperCase()}`
+  const promoCode = `S28${uniqueSuffix
+    .replace(/[^a-z0-9]/gi, '')
+    .slice(-10)
+    .toUpperCase()}`
   const startDate = new Date(Date.now() - 60_000).toISOString()
   const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
   const createPromotionResponse = await managerApiContext.post(
@@ -232,6 +249,13 @@ export const applySprint28PromoCodeInCart = async (page: Page, promoCode: string
   await page.getByRole('button', { name: 'Apply', exact: true }).click()
 
   await expect(page.getByText('Promo applied', { exact: true })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText(/estimated to save you \$\d+\.\d{2}\./i)).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText(/^Discount$/).locator('..').getByText(/-\$\d+\.\d{2}/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/estimated to save you \$\d+\.\d{2}\./i)).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(
+    page
+      .getByText(/^Discount$/)
+      .locator('..')
+      .getByText(/-\$\d+\.\d{2}/),
+  ).toBeVisible({ timeout: 30_000 })
 }

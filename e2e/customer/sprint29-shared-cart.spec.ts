@@ -19,10 +19,13 @@ const joinSession = async (
   tableSessionId: string,
   participationMode: 'SHARED_ORDER' | 'BROWSE_ONLY',
 ) => {
-  const response = await session.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/participants`, {
-    data: { participationMode },
-  })
-  const body = await response.json() as JoinTableSessionSuccessResponse
+  const response = await session.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/participants`,
+    {
+      data: { participationMode },
+    },
+  )
+  const body = (await response.json()) as JoinTableSessionSuccessResponse
 
   expect(response.status(), `join ${participationMode} response`).toBe(200)
 
@@ -30,11 +33,13 @@ const joinSession = async (
 }
 
 const readSharedCart = async (session: CustomerApiSession, tableSessionId: string) => {
-  const response = await session.apiContext.get(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`)
+  const response = await session.apiContext.get(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+  )
 
   expect(response.status(), 'GET shared cart').toBe(200)
 
-  return await response.json() as CustomerSharedCartResponse
+  return (await response.json()) as CustomerSharedCartResponse
 }
 
 const addSharedCartLine = async (
@@ -43,12 +48,18 @@ const addSharedCartLine = async (
   menuItemId: string,
   quantity: number,
 ) => {
-  const response = await session.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-    data: { menuItemId, quantity, selectedExtras: [] },
-  })
+  const response = await session.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+    {
+      data: { menuItemId, quantity, selectedExtras: [] },
+    },
+  )
   const responseText = await response.text()
 
-  expect(response.status(), `POST shared cart line returned ${response.status()} with ${responseText}`).toBe(201)
+  expect(
+    response.status(),
+    `POST shared cart line returned ${response.status()} with ${responseText}`,
+  ).toBe(201)
 
   return JSON.parse(responseText) as CustomerSharedCartResponse
 }
@@ -58,18 +69,27 @@ const updateSharedCartLine = async (
   tableSessionId: string,
   lineId: string,
   quantity: number,
-) => session.apiContext.patch(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart/lines/${lineId}`, {
-  data: { quantity, selectedExtras: [] },
-})
+) =>
+  session.apiContext.patch(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart/lines/${lineId}`,
+    {
+      data: { quantity, selectedExtras: [] },
+    },
+  )
 
 const deleteSharedCartLine = async (
   session: CustomerApiSession,
   tableSessionId: string,
   lineId: string,
-) => session.apiContext.delete(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart/lines/${lineId}`)
+) =>
+  session.apiContext.delete(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart/lines/${lineId}`,
+  )
 
 const findOwnedLine = (cart: CustomerSharedCartResponse, participantId: string) => {
-  const section = cart.participants.find((participant) => participant.participantId === participantId)
+  const section = cart.participants.find(
+    (participant) => participant.participantId === participantId,
+  )
 
   expect(section, `participant section ${participantId}`).toBeTruthy()
   expect(section?.lines.length, `participant ${participantId} line count`).toBeGreaterThan(0)
@@ -82,7 +102,7 @@ const resolveCustomerVisibleMenuItem = async (session: CustomerApiSession, table
 
   expect(contextResponse.status(), 'customer table context').toBe(200)
 
-  const context = await contextResponse.json() as { menuId?: string }
+  const context = (await contextResponse.json()) as { menuId?: string }
 
   expect(context.menuId, 'customer table context menu id').toBeTruthy()
 
@@ -90,7 +110,7 @@ const resolveCustomerVisibleMenuItem = async (session: CustomerApiSession, table
 
   expect(menuResponse.status(), 'customer menu read').toBe(200)
 
-  const menu = await menuResponse.json() as {
+  const menu = (await menuResponse.json()) as {
     categories?: Array<{
       items?: Array<{
         id: string
@@ -99,15 +119,18 @@ const resolveCustomerVisibleMenuItem = async (session: CustomerApiSession, table
       }>
     }>
   }
-  const candidates = menu.categories
-    ?.flatMap((category) => category.items ?? [])
-    .filter((candidate) => candidate.isAvailable) ?? []
+  const candidates =
+    menu.categories
+      ?.flatMap((category) => category.items ?? [])
+      .filter((candidate) => candidate.isAvailable) ?? []
 
   for (const candidate of candidates) {
-    const detailResponse = await session.apiContext.get(`/api/v1/menus/${context.menuId}/items/${candidate.id}`)
+    const detailResponse = await session.apiContext.get(
+      `/api/v1/menus/${context.menuId}/items/${candidate.id}`,
+    )
 
     if (detailResponse.status() === 200) {
-      const detail = await detailResponse.json() as { id?: string; name?: string }
+      const detail = (await detailResponse.json()) as { id?: string; name?: string }
 
       return {
         id: detail.id ?? candidate.id,
@@ -116,10 +139,14 @@ const resolveCustomerVisibleMenuItem = async (session: CustomerApiSession, table
     }
   }
 
-  throw new Error('No available customer-visible menu item resolved through the item-detail endpoint.')
+  throw new Error(
+    'No available customer-visible menu item resolved through the item-detail endpoint.',
+  )
 }
 
-test('shared cart enforces participant ownership and browse-only restrictions', async ({ browser }) => {
+test('shared cart enforces participant ownership and browse-only restrictions', async ({
+  browser,
+}) => {
   const fixture = await createSprint29TableFixture(browser, 'Sprint29-Shared-Cart')
   const organizer = await createSprint29ApiOnlyCustomerSession(browser, 'primary')
   const sharedParticipant = await createSprint29ApiOnlyCustomerSession(browser, 'secondary')
@@ -132,7 +159,7 @@ test('shared cart enforces participant ownership and browse-only restrictions', 
         tableId: fixture.table.id,
       },
     })
-    const createdSession = await createResponse.json() as JoinTableSessionSuccessResponse
+    const createdSession = (await createResponse.json()) as JoinTableSessionSuccessResponse
 
     expect(createResponse.status(), 'first diner creates shared session').toBe(201)
     expect(createdSession.participant.role).toBe('ORGANIZER')
@@ -174,7 +201,7 @@ test('shared cart enforces participant ownership and browse-only restrictions', 
       organizerLine?.id ?? '',
       3,
     )
-    const crossEditBody = await crossEdit.json() as { error?: { code?: string } }
+    const crossEditBody = (await crossEdit.json()) as { error?: { code?: string } }
 
     expect(crossEdit.status(), 'participant cannot edit organizer line').toBe(403)
     expect(crossEditBody.error?.code).toBe('CART_LINE_OWNERSHIP_FORBIDDEN')
@@ -185,7 +212,7 @@ test('shared cart enforces participant ownership and browse-only restrictions', 
       participantLine?.id ?? '',
       3,
     )
-    const editedCart = await editOwnLine.json() as CustomerSharedCartResponse
+    const editedCart = (await editOwnLine.json()) as CustomerSharedCartResponse
 
     expect(editOwnLine.status(), 'participant can edit own line').toBe(200)
     expect(findOwnedLine(editedCart, joinedShared.participant.id)?.quantity).toBe(3)
@@ -195,7 +222,7 @@ test('shared cart enforces participant ownership and browse-only restrictions', 
       tableSessionId,
       organizerLine?.id ?? '',
     )
-    const crossDeleteBody = await crossDelete.json() as { error?: { code?: string } }
+    const crossDeleteBody = (await crossDelete.json()) as { error?: { code?: string } }
 
     expect(crossDelete.status(), 'participant cannot delete organizer line').toBe(403)
     expect(crossDeleteBody.error?.code).toBe('CART_LINE_OWNERSHIP_FORBIDDEN')
@@ -205,7 +232,7 @@ test('shared cart enforces participant ownership and browse-only restrictions', 
       tableSessionId,
       participantLine?.id ?? '',
     )
-    const deletedCart = await deleteOwnLine.json() as CustomerSharedCartResponse
+    const deletedCart = (await deleteOwnLine.json()) as CustomerSharedCartResponse
     const participantSectionAfterDelete = deletedCart.participants.find(
       (participant) => participant.participantId === joinedShared.participant.id,
     )
@@ -213,17 +240,24 @@ test('shared cart enforces participant ownership and browse-only restrictions', 
     expect(deleteOwnLine.status(), 'participant can delete own line').toBe(200)
     expect(participantSectionAfterDelete?.lines).toHaveLength(0)
 
-    const browseOnlyAdd = await browseOnlyParticipant.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-      data: { menuItemId: menuItem.id, quantity: 1, selectedExtras: [] },
-    })
-    const browseOnlyBody = await browseOnlyAdd.json() as { error?: { code?: string } }
+    const browseOnlyAdd = await browseOnlyParticipant.apiContext.post(
+      `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+      {
+        data: { menuItemId: menuItem.id, quantity: 1, selectedExtras: [] },
+      },
+    )
+    const browseOnlyBody = (await browseOnlyAdd.json()) as { error?: { code?: string } }
 
     expect(browseOnlyAdd.status(), 'browse-only cannot add shared-cart line').toBe(409)
     expect(browseOnlyBody.error?.code).toBe('PARTICIPATION_MODE_BLOCKED')
 
     await browseOnlyParticipant.page.goto(`/table/${fixture.table.id}/menu`)
-    await expect(browseOnlyParticipant.page.getByText(/browse only/i).first()).toBeVisible({ timeout: 30_000 })
-    await expect(browseOnlyParticipant.page.getByRole('button', { name: /add to cart/i })).toHaveCount(0)
+    await expect(browseOnlyParticipant.page.getByText(/browse only/i).first()).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(
+      browseOnlyParticipant.page.getByRole('button', { name: /add to cart/i }),
+    ).toHaveCount(0)
 
     const finalCart = await readSharedCart(organizer, tableSessionId)
     const finalOrganizerLine = findOwnedLine(finalCart, organizerParticipantId)

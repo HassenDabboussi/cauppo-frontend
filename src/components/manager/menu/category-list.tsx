@@ -69,7 +69,12 @@ export function CategoryList({
         ))}
       </div>
 
-      <Button className='mt-4 w-full justify-center' onClick={onAddCategory} type='button' variant='outline'>
+      <Button
+        className='mt-4 w-full justify-center'
+        onClick={onAddCategory}
+        type='button'
+        variant='outline'
+      >
         Add category
       </Button>
     </div>

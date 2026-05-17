@@ -31,7 +31,10 @@ export function ExtraRow({ extra, onDelete, onEdit }: ExtraRowProps) {
           <div className='flex flex-wrap items-center gap-2'>
             <span className='font-medium text-neutral-dark'>{extra.name}</span>
             {!extra.isAvailable ? (
-              <Badge className='border-neutral-300 bg-neutral-100 text-neutral-600' variant='outline'>
+              <Badge
+                className='border-neutral-300 bg-neutral-100 text-neutral-600'
+                variant='outline'
+              >
                 Hidden
               </Badge>
             ) : null}
@@ -43,7 +46,9 @@ export function ExtraRow({ extra, onDelete, onEdit }: ExtraRowProps) {
           ) : null}
         </div>
       </TableCell>
-      <TableCell className='font-medium text-neutral-dark'>${'{'}extra.price.toFixed(2){'}'}</TableCell>
+      <TableCell className='font-medium text-neutral-dark'>
+        ${'{'}extra.price.toFixed(2){'}'}
+      </TableCell>
       <TableCell>
         <span className='rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-600'>
           {extra.linkedItemCount} linked item{extra.linkedItemCount === 1 ? '' : 's'}
@@ -56,7 +61,12 @@ export function ExtraRow({ extra, onDelete, onEdit }: ExtraRowProps) {
       </TableCell>
       <TableCell className='text-right'>
         <div className='flex justify-end gap-2'>
-          <Button aria-label={`Edit ${extra.name}`} onClick={() => onEdit(extra.id)} type='button' variant='outline'>
+          <Button
+            aria-label={`Edit ${extra.name}`}
+            onClick={() => onEdit(extra.id)}
+            type='button'
+            variant='outline'
+          >
             Edit
           </Button>
           <Button

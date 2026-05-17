@@ -313,9 +313,7 @@ describe('manager invitation landing route', () => {
     installAuthSessionMock(true)
     renderInvitationRoute('/invitation/token-123', 'someone.else@cauppo.test')
 
-    expect(
-      await screen.findByText(/switching to the invited account/i),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/switching to the invited account/i)).toBeInTheDocument()
     expect(screen.getByText(validInvitation.email)).toBeInTheDocument()
     expect(screen.getByText('Test Owner')).toBeInTheDocument()
   })

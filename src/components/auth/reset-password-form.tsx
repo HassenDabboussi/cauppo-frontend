@@ -419,7 +419,12 @@ export function ResetPasswordForm() {
               </Button>
 
               {entry.errorCode === 'AUTH_PROVIDER_UNAVAILABLE' ? (
-                <Button className='h-10 w-full' type='button' variant='outline' onClick={retryValidation}>
+                <Button
+                  className='h-10 w-full'
+                  type='button'
+                  variant='outline'
+                  onClick={retryValidation}
+                >
                   Retry link check
                 </Button>
               ) : null}

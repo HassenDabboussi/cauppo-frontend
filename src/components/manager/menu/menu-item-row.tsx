@@ -70,7 +70,12 @@ export function MenuItemRow({
                 {item.publishState === 'queued' ? 'Queued' : item.publishState}
               </Badge>
               <div className='flex items-center gap-2'>
-                <Button aria-label={`Edit ${item.name}`} onClick={() => onEdit(item.id)} type='button' variant='outline'>
+                <Button
+                  aria-label={`Edit ${item.name}`}
+                  onClick={() => onEdit(item.id)}
+                  type='button'
+                  variant='outline'
+                >
                   Edit
                 </Button>
                 <Button
@@ -85,9 +90,13 @@ export function MenuItemRow({
               </div>
             </div>
           </div>
-          <p className='text-sm font-medium text-neutral-dark'>${'{'}item.price.toFixed(2){'}'}</p>
+          <p className='text-sm font-medium text-neutral-dark'>
+            ${'{'}item.price.toFixed(2){'}'}
+          </p>
           <p className='text-sm leading-relaxed text-neutral-500'>{item.description}</p>
-          <p className='text-xs leading-relaxed text-neutral-500'>{getPublishMessage(item.publishState)}</p>
+          <p className='text-xs leading-relaxed text-neutral-500'>
+            {getPublishMessage(item.publishState)}
+          </p>
         </div>
 
         <div className='flex flex-wrap gap-2'>
@@ -102,7 +111,11 @@ export function MenuItemRow({
             </span>
           ) : (
             extraNames.map((extraName) => (
-              <Badge className='border-neutral-200 bg-background text-neutral-600' key={extraName} variant='outline'>
+              <Badge
+                className='border-neutral-200 bg-background text-neutral-600'
+                key={extraName}
+                variant='outline'
+              >
                 {extraName}
               </Badge>
             ))
@@ -112,9 +125,14 @@ export function MenuItemRow({
         <div className='flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-background px-3 py-3'>
           <div>
             <p className='text-sm font-medium text-neutral-dark'>Availability</p>
-            <p className='text-xs text-neutral-500'>Unavailable items remain visible in the manager shell with a held-from-ordering state.</p>
+            <p className='text-xs text-neutral-500'>
+              Unavailable items remain visible in the manager shell with a held-from-ordering state.
+            </p>
           </div>
-          <Switch checked={item.isAvailable} onCheckedChange={(value) => onToggleAvailability(item.id, value)} />
+          <Switch
+            checked={item.isAvailable}
+            onCheckedChange={(value) => onToggleAvailability(item.id, value)}
+          />
         </div>
       </CardContent>
     </Card>

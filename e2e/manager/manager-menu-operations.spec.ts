@@ -1,4 +1,10 @@
-import { type BrowserContext, type Page, type Response, expect, test as base } from '@playwright/test'
+import {
+  type BrowserContext,
+  type Page,
+  type Response,
+  expect,
+  test as base,
+} from '@playwright/test'
 
 import {
   MANAGER_MENU_ENDPOINTS,
@@ -80,8 +86,12 @@ async function restoreAcceptedManagerRolePickerState(
     try {
       await managerPage.goto('/role-picker')
       await expect(managerPage).toHaveURL(/\/role-picker$/)
-      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({ timeout: 20_000 })
-      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({ timeout: 20_000 })
+      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({
+        timeout: 20_000,
+      })
 
       const managerSession = await readStoredAuthSession(managerPage)
 
@@ -92,7 +102,9 @@ async function restoreAcceptedManagerRolePickerState(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -139,7 +151,10 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
 
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     const overviewResponsePromise = managerPage.waitForResponse(
@@ -150,14 +165,18 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
     )
     await managerPage.goto('/manager/overview')
     await expect.poll(() => new URL(managerPage.url()).pathname).toBe('/manager/overview')
-    await expect(managerPage.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible({ timeout: 20_000 })
+    await expect(managerPage.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
     const overviewResponse = await overviewResponsePromise
     expectManagerReadOk(overviewResponse, 'Manager overview bootstrap read')
 
     const managerSession = await readStoredAuthSession(managerPage)
 
     if (!managerSession.activeRole) {
-      throw new Error('Manager active-role session was not established before the menu workspace proof.')
+      throw new Error(
+        'Manager active-role session was not established before the menu workspace proof.',
+      )
     }
 
     await test.step('prove menu categories, item availability, and extras operations run on the live manager workspace', async () => {
@@ -197,7 +216,10 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
         { timeout: 20_000 },
       )
 
-      await managerPage.getByRole('button', { name: /Add category/i }).last().click()
+      await managerPage
+        .getByRole('button', { name: /Add category/i })
+        .last()
+        .click()
       await expect(managerPage.getByRole('dialog', { name: /Add category/i })).toBeVisible()
       await managerPage.getByLabel('Category name').fill(createdCategoryName)
       await managerPage.getByLabel('Display position').fill('1')
@@ -206,7 +228,9 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
       const createCategoryResponse = await createCategoryResponsePromise
       expect([200, 201]).toContain(createCategoryResponse.status())
       await expect(
-        managerPage.getByText(new RegExp(`${escapeRegex(createdCategoryName)} was created and marked as draft`, 'i')),
+        managerPage.getByText(
+          new RegExp(`${escapeRegex(createdCategoryName)} was created and marked as draft`, 'i'),
+        ),
       ).toBeVisible()
       console.log('[menu-proof] category create proved')
 
@@ -218,7 +242,10 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
         { timeout: 20_000 },
       )
 
-      await managerPage.getByRole('button', { name: /^Add item$/i }).first().click()
+      await managerPage
+        .getByRole('button', { name: /^Add item$/i })
+        .first()
+        .click()
       const addItemDialog = managerPage.getByRole('dialog', { name: /Add item/i })
       await expect(addItemDialog).toBeVisible()
       await addItemDialog.getByLabel('Item name').fill(createdItemName)
@@ -231,7 +258,12 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
       const createItemResponse = await createItemResponsePromise
       expect([200, 201]).toContain(createItemResponse.status())
       await expect(
-        managerPage.getByText(new RegExp(`${escapeRegex(createdItemName)} was created and marked as draft until you refresh the workspace`, 'i')),
+        managerPage.getByText(
+          new RegExp(
+            `${escapeRegex(createdItemName)} was created and marked as draft until you refresh the workspace`,
+            'i',
+          ),
+        ),
       ).toBeVisible()
       console.log('[menu-proof] item create proved')
 
@@ -242,18 +274,25 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
         { timeout: 20_000 },
       )
 
-      const createdItemCard = managerPage.locator('article').filter({ hasText: createdItemName }).first()
+      const createdItemCard = managerPage
+        .locator('article')
+        .filter({ hasText: createdItemName })
+        .first()
       const availabilityToggle = createdItemCard.locator('input[type="checkbox"]').first()
       await expect(availabilityToggle).toBeVisible()
       await availabilityToggle.click()
 
       const availabilityResponse = await availabilityResponsePromise
       expectManagerReadOk(availabilityResponse, 'Manager item availability update')
-      const availabilityBody = (await availabilityResponse.json()) as UpdateManagerMenuItemAvailabilityResponse
+      const availabilityBody =
+        (await availabilityResponse.json()) as UpdateManagerMenuItemAvailabilityResponse
 
       await expect(
         managerPage.getByText(
-          new RegExp(`${escapeRegex(availabilityBody.name)} is now (available|held from ordering) and marked as awaiting publish refresh`, 'i'),
+          new RegExp(
+            `${escapeRegex(availabilityBody.name)} is now (available|held from ordering) and marked as awaiting publish refresh`,
+            'i',
+          ),
         ),
       ).toBeVisible()
       console.log('[menu-proof] item availability proved')
@@ -280,7 +319,10 @@ test('Sprint 23 Task 15.7 red phase: accepted manager can perform menu workspace
       expect([200, 201]).toContain(createExtraResponse.status())
       console.log('[menu-proof] extras tab visible')
 
-      const createdExtraRow = managerPage.locator('tbody tr').filter({ hasText: createdExtraName }).first()
+      const createdExtraRow = managerPage
+        .locator('tbody tr')
+        .filter({ hasText: createdExtraName })
+        .first()
       await expect(createdExtraRow).toBeVisible()
       await expect(createdExtraRow).toContainText(createdExtraName)
       await expect(createdExtraRow).toContainText('draft')

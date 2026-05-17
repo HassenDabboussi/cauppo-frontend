@@ -71,7 +71,9 @@ function renderPanelState({
   }
 
   if (isPartial) {
-    return <AnalyticsErrorState description={errorDescription} title={errorTitle} tone='partial-data' />
+    return (
+      <AnalyticsErrorState description={errorDescription} title={errorTitle} tone='partial-data' />
+    )
   }
 
   if (isEmpty) {
@@ -114,7 +116,10 @@ function OrdersByStatusPanel({ stats }: { stats?: ManagerAnalyticsStatsSuccessRe
                 <span className='text-sm font-medium text-neutral-dark'>{presentation.label}</span>
               </div>
               <div className='flex items-center gap-2'>
-                <Badge className='border-neutral-200 bg-background text-neutral-dark' variant='outline'>
+                <Badge
+                  className='border-neutral-200 bg-background text-neutral-dark'
+                  variant='outline'
+                >
                   {count}
                 </Badge>
                 <span className='w-12 text-right text-xs text-neutral-500'>
@@ -141,8 +146,8 @@ function TopItemsTable({ stats }: { stats?: ManagerAnalyticsStatsSuccessResponse
       <Alert>
         <AlertTitle>No top-item history for this period</AlertTitle>
         <AlertDescription>
-          The table stays explicit when no best-selling items exist so the manager never mistakes
-          an empty surface for a loading defect.
+          The table stays explicit when no best-selling items exist so the manager never mistakes an
+          empty surface for a loading defect.
         </AlertDescription>
       </Alert>
     )
@@ -172,7 +177,9 @@ function TopItemsTable({ stats }: { stats?: ManagerAnalyticsStatsSuccessResponse
               {index + 1}
             </TableCell>
             <TableCell className='text-sm font-medium text-neutral-dark'>{item.name}</TableCell>
-            <TableCell className='text-right text-sm text-neutral-dark'>{item.orderedCount}</TableCell>
+            <TableCell className='text-right text-sm text-neutral-dark'>
+              {item.orderedCount}
+            </TableCell>
             <TableCell className='text-right text-sm font-medium text-primary'>
               {formatCurrency(item.revenue)}
             </TableCell>
@@ -218,7 +225,9 @@ export function AnalyticsChartGrid({
                   <TableHead className='w-12 text-xs uppercase tracking-wide text-neutral-500'>
                     #
                   </TableHead>
-                  <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>Item</TableHead>
+                  <TableHead className='text-xs uppercase tracking-wide text-neutral-500'>
+                    Item
+                  </TableHead>
                   <TableHead className='text-right text-xs uppercase tracking-wide text-neutral-500'>
                     Orders
                   </TableHead>
@@ -231,11 +240,12 @@ export function AnalyticsChartGrid({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {Array.from({ length: 6 }, (_, index) => `analytics-top-items-skeleton-${index + 1}`).map(
-                  (key) => (
-                    <TableSkeletonRow cols={5} key={key} />
-                  ),
-                )}
+                {Array.from(
+                  { length: 6 },
+                  (_, index) => `analytics-top-items-skeleton-${index + 1}`,
+                ).map((key) => (
+                  <TableSkeletonRow cols={5} key={key} />
+                ))}
               </TableBody>
             </Table>
           </CardContent>
@@ -343,7 +353,10 @@ export function AnalyticsChartGrid({
         <CardContent className='h-80 p-5 pt-0'>
           {revenueState ?? (
             <RevenueTrendChart
-              data={stats.revenueByDay.map((point) => ({ label: point.date, value: point.revenue }))}
+              data={stats.revenueByDay.map((point) => ({
+                label: point.date,
+                value: point.revenue,
+              }))}
               height={320}
             />
           )}
@@ -354,7 +367,9 @@ export function AnalyticsChartGrid({
         <Card className='border-neutral-200 bg-surface shadow-sm'>
           <CardHeader className='pb-3'>
             <div className='flex flex-wrap items-center justify-between gap-3'>
-              <CardTitle className='text-base font-semibold text-neutral-dark'>Orders by status</CardTitle>
+              <CardTitle className='text-base font-semibold text-neutral-dark'>
+                Orders by status
+              </CardTitle>
               <AnalyticsFreshnessNote compact freshness={stats.freshness} />
             </div>
           </CardHeader>
@@ -374,7 +389,9 @@ export function AnalyticsChartGrid({
             </div>
           </CardHeader>
           <CardContent className='h-80 p-5 pt-0'>
-            {categoryState ?? <RevenueByCategoryChart data={stats.revenueByCategory} height={272} />}
+            {categoryState ?? (
+              <RevenueByCategoryChart data={stats.revenueByCategory} height={272} />
+            )}
           </CardContent>
         </Card>
       </div>
@@ -383,7 +400,9 @@ export function AnalyticsChartGrid({
         <Card className='border-neutral-200 bg-surface shadow-sm'>
           <CardHeader className='pb-3'>
             <div className='flex flex-wrap items-center justify-between gap-3'>
-              <CardTitle className='text-base font-semibold text-neutral-dark'>Orders by hour</CardTitle>
+              <CardTitle className='text-base font-semibold text-neutral-dark'>
+                Orders by hour
+              </CardTitle>
               <AnalyticsFreshnessNote compact freshness={stats.freshness} />
             </div>
           </CardHeader>
@@ -406,7 +425,9 @@ export function AnalyticsChartGrid({
             {peakState ?? (
               <>
                 <div className='rounded-3xl border border-primary/10 bg-primary/5 p-5'>
-                  <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Peak hour</p>
+                  <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                    Peak hour
+                  </p>
                   <p className='mt-3 text-4xl font-semibold tracking-tight text-neutral-dark'>
                     {stats.summary.peakHour || 'Unavailable'}
                   </p>
@@ -415,7 +436,9 @@ export function AnalyticsChartGrid({
                   </p>
                 </div>
                 <div className='rounded-3xl border border-neutral-200 bg-background p-5'>
-                  <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>Peak day</p>
+                  <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                    Peak day
+                  </p>
                   <p className='mt-3 text-2xl font-semibold text-neutral-dark'>
                     {stats.summary.peakDay || 'Unavailable'}
                   </p>
@@ -439,9 +462,7 @@ export function AnalyticsChartGrid({
             <AnalyticsFreshnessNote compact freshness={stats.freshness} />
           </div>
         </CardHeader>
-        <CardContent className='p-0'>
-          {topItemState ?? <TopItemsTable stats={stats} />}
-        </CardContent>
+        <CardContent className='p-0'>{topItemState ?? <TopItemsTable stats={stats} />}</CardContent>
       </Card>
     </div>
   )

@@ -40,7 +40,7 @@ const parseWaiterOrderEvent = (parsedMessage: unknown): WaiterOrderEvent | null 
   if (parsedMessage.type !== 'order_update') return null
 
   const routingKey = isNonEmptyString((parsedMessage as Record<string, unknown>).routingKey)
-    ? (parsedMessage as Record<string, unknown>).routingKey as string
+    ? ((parsedMessage as Record<string, unknown>).routingKey as string)
     : ''
 
   let eventType: WaiterOrderEvent['type'] | null = null
@@ -72,15 +72,15 @@ const parseWaiterOrderEvent = (parsedMessage: unknown): WaiterOrderEvent | null 
     type: eventType,
     routingKey,
     restaurantId: isNonEmptyString((parsedMessage as Record<string, unknown>).restaurantId)
-      ? (parsedMessage as Record<string, unknown>).restaurantId as string
+      ? ((parsedMessage as Record<string, unknown>).restaurantId as string)
       : '',
-    orderId: isNonEmptyString(data.orderId) ? data.orderId as string : '',
-    tableNumber: isNonEmptyString(data.tableNumber) ? data.tableNumber as string : '',
+    orderId: isNonEmptyString(data.orderId) ? (data.orderId as string) : '',
+    tableNumber: isNonEmptyString(data.tableNumber) ? (data.tableNumber as string) : '',
     eventId: isNonEmptyString((parsedMessage as Record<string, unknown>).eventId)
-      ? (parsedMessage as Record<string, unknown>).eventId as string
+      ? ((parsedMessage as Record<string, unknown>).eventId as string)
       : '',
     occurredAt: isNonEmptyString((parsedMessage as Record<string, unknown>).occurredAt)
-      ? (parsedMessage as Record<string, unknown>).occurredAt as string
+      ? ((parsedMessage as Record<string, unknown>).occurredAt as string)
       : '',
     data,
   }

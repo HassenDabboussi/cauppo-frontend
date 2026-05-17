@@ -19,13 +19,11 @@ import type {
   TableWorkspaceRecord,
 } from '@/components/manager/tables/table-workspace-types'
 
-export type ManagerTablesWorkspaceNotice =
-  | {
-      tone: 'destructive' | 'success' | 'warning'
-      title: string
-      description: string
-    }
-  | null
+export type ManagerTablesWorkspaceNotice = {
+  tone: 'destructive' | 'success' | 'warning'
+  title: string
+  description: string
+} | null
 
 export type SaveTableResult =
   | { status: 'success' }
@@ -78,7 +76,9 @@ const extractValidationMessage = (error: unknown) => {
         return null
       }
 
-      return typeof detail.field === 'string' ? `${detail.field}: ${detail.message}` : detail.message
+      return typeof detail.field === 'string'
+        ? `${detail.field}: ${detail.message}`
+        : detail.message
     })
     .filter((detail): detail is string => Boolean(detail))
 
@@ -159,7 +159,8 @@ export function useManagerTablesWorkspace() {
   const summary = useMemo(
     () => ({
       total: workspaceQuery.data?.summary.total ?? tables.length,
-      active: workspaceQuery.data?.summary.active ?? tables.filter((table) => table.isActive).length,
+      active:
+        workspaceQuery.data?.summary.active ?? tables.filter((table) => table.isActive).length,
       occupied:
         workspaceQuery.data?.summary.occupied ??
         tables.filter((table) => Boolean(table.currentOrderId)).length,
@@ -205,12 +206,19 @@ export function useManagerTablesWorkspace() {
     setNotice({
       tone: 'success',
       title: 'Tables refreshed',
-      description: 'The latest table list, status, and QR metadata were reloaded from menu-service.',
+      description:
+        'The latest table list, status, and QR metadata were reloaded from menu-service.',
     })
   }, [workspaceQuery])
 
   const saveTable = useCallback(
-    async ({ draft, table }: { draft: TableWorkspaceDraft; table: TableWorkspaceRecord | null }): Promise<SaveTableResult> => {
+    async ({
+      draft,
+      table,
+    }: {
+      draft: TableWorkspaceDraft
+      table: TableWorkspaceRecord | null
+    }): Promise<SaveTableResult> => {
       if (!table) {
         try {
           const createdTable = await createTable({
@@ -459,7 +467,9 @@ export function useManagerTablesWorkspace() {
 
         setNotice({
           tone: table.regenerateRequired ? 'warning' : 'success',
-          title: table.regenerateRequired ? 'Download completed, replacement still required' : 'QR download started',
+          title: table.regenerateRequired
+            ? 'Download completed, replacement still required'
+            : 'QR download started',
           description: table.regenerateRequired
             ? `${fileName} was prepared for ${table.number}. Replace the physical QR on the floor before treating the regenerated code as live.`
             : `${fileName} was prepared using the requested ${size} ${format.toUpperCase()} parameters.`,

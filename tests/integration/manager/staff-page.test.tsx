@@ -26,10 +26,13 @@ vi.mock('@/services/api/manager-api', async () => {
 
   return {
     ...actual,
-    useCancelManagerStaffInvitationMutation: managerApiMocks.useCancelManagerStaffInvitationMutation,
-    useCreateManagerStaffInvitationMutation: managerApiMocks.useCreateManagerStaffInvitationMutation,
+    useCancelManagerStaffInvitationMutation:
+      managerApiMocks.useCancelManagerStaffInvitationMutation,
+    useCreateManagerStaffInvitationMutation:
+      managerApiMocks.useCreateManagerStaffInvitationMutation,
     useManagerStaffListQuery: managerApiMocks.useManagerStaffListQuery,
-    useResendManagerStaffInvitationMutation: managerApiMocks.useResendManagerStaffInvitationMutation,
+    useResendManagerStaffInvitationMutation:
+      managerApiMocks.useResendManagerStaffInvitationMutation,
   }
 })
 
@@ -206,7 +209,9 @@ beforeEach(() => {
       }),
   }))
   resendInvitation = vi.fn(
-    (invitation: Pick<ManagerStaffInvitationLifecycle, 'email' | 'invitationId' | 'name' | 'role'>) => ({
+    (
+      invitation: Pick<ManagerStaffInvitationLifecycle, 'email' | 'invitationId' | 'name' | 'role'>,
+    ) => ({
       unwrap: () =>
         Promise.resolve({
           invitationId: invitation.invitationId,
@@ -275,8 +280,8 @@ describe('manager staff page', () => {
     renderManagerStaffPage()
 
     expect(
-      ['Total invitations', 'Pending', 'Expired', 'Cancelled / Declined'].map(
-        (label) => screen.getByText(label).parentElement?.textContent?.replace(/\s+/g, ' ').trim(),
+      ['Total invitations', 'Pending', 'Expired', 'Cancelled / Declined'].map((label) =>
+        screen.getByText(label).parentElement?.textContent?.replace(/\s+/g, ' ').trim(),
       ),
     ).toMatchInlineSnapshot(`
       [
@@ -314,7 +319,9 @@ describe('manager staff page', () => {
 
     expect(await screen.findByText(/invitation sent/i)).toBeInTheDocument()
     expect(
-      screen.getByText(/now appears in the invitation lifecycle list with the authoritative seven-day validity window/i),
+      screen.getByText(
+        /now appears in the invitation lifecycle list with the authoritative seven-day validity window/i,
+      ),
     ).toBeInTheDocument()
   })
 
@@ -326,7 +333,9 @@ describe('manager staff page', () => {
     const expiredRow = screen.getByText(/erin\.expired@cauppo\.test/i).closest('tr')
     expect(expiredRow).not.toBeNull()
 
-    await user.click(within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend/i }))
+    await user.click(
+      within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend/i }),
+    )
 
     await waitFor(() => {
       expect(resendInvitation).toHaveBeenCalledWith({
@@ -348,7 +357,9 @@ describe('manager staff page', () => {
     const pendingRow = screen.getByText(/penny\.pending@cauppo\.test/i).closest('tr')
     expect(pendingRow).not.toBeNull()
 
-    await user.click(within(pendingRow as HTMLTableRowElement).getByRole('button', { name: /cancel/i }))
+    await user.click(
+      within(pendingRow as HTMLTableRowElement).getByRole('button', { name: /cancel/i }),
+    )
 
     const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(/cancel invitation\?/i)).toBeInTheDocument()
@@ -379,7 +390,9 @@ describe('manager staff page', () => {
 
     renderManagerStaffPage()
 
-    expect(screen.getByRole('heading', { level: 5, name: /staff workspace unavailable/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 5, name: /staff workspace unavailable/i }),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^retry$/i }))
 
     expect(refetchWorkspace).toHaveBeenCalledTimes(1)

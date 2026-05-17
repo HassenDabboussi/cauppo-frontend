@@ -6,13 +6,8 @@ import { getApiErrorMessage, isApiError } from '@/components/auth/auth-helpers'
 import { OrdersByHourChart } from '@/components/manager/charts/orders-by-hour-chart'
 import { RevenueByCategoryChart } from '@/components/manager/charts/revenue-by-category-chart'
 import { RevenueTrendChart } from '@/components/manager/charts/revenue-trend-chart'
-import {
-  ContentActivationStoppedState,
-} from '@/components/state/read-state'
-import {
-  formatCurrency,
-  formatDashboardDate,
-} from '@/components/manager/manager-dashboard-helpers'
+import { ContentActivationStoppedState } from '@/components/state/read-state'
+import { formatCurrency, formatDashboardDate } from '@/components/manager/manager-dashboard-helpers'
 import { OverviewEmptyState } from '@/components/manager/overview/overview-empty-state'
 import { OverviewErrorState } from '@/components/manager/overview/overview-error-state'
 import { OverviewFreshnessBadge } from '@/components/manager/overview/overview-freshness-badge'
@@ -160,7 +155,8 @@ export function ManagerOverviewPage() {
   const statsErrorMessage = statsQuery.error
     ? getApiErrorMessage(statsQuery.error, 'Unable to load analytics right now.')
     : null
-  const isOverviewForbidden = isApiError(overviewQuery.error) && overviewQuery.error.code === 'FORBIDDEN'
+  const isOverviewForbidden =
+    isApiError(overviewQuery.error) && overviewQuery.error.code === 'FORBIDDEN'
   const isStatsForbidden = isApiError(statsQuery.error) && statsQuery.error.code === 'FORBIDDEN'
   const isLiveActivationStopped =
     !overview && !stats && Boolean(overviewLiveGateFailure || statsLiveGateFailure)
@@ -262,15 +258,21 @@ export function ManagerOverviewPage() {
                 <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
                   Manager landing surface
                 </Badge>
-                <Badge className='border-accent/20 bg-accent/10 text-accent-foreground' variant='outline'>
+                <Badge
+                  className='border-accent/20 bg-accent/10 text-accent-foreground'
+                  variant='outline'
+                >
                   {formatDashboardDate(overview?.date)}
                 </Badge>
               </div>
               <div className='space-y-2'>
-                <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>Overview</h1>
+                <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>
+                  Overview
+                </h1>
                 <p className='max-w-3xl text-sm leading-relaxed text-neutral-600'>
-                  Monitor today&apos;s restaurant pulse with an explicit source-of-truth cue for every
-                  snapshot, then drop into historical analytics only when you need deeper context.
+                  Monitor today&apos;s restaurant pulse with an explicit source-of-truth cue for
+                  every snapshot, then drop into historical analytics only when you need deeper
+                  context.
                 </p>
               </div>
             </div>
@@ -326,7 +328,9 @@ export function ManagerOverviewPage() {
           }}
           description={overviewErrorMessage}
           title={
-            isOverviewForbidden ? 'Overview is outside the current role scope' : 'Overview unavailable'
+            isOverviewForbidden
+              ? 'Overview is outside the current role scope'
+              : 'Overview unavailable'
           }
           tone={isOverviewForbidden ? 'forbidden' : 'partial-failure'}
         />
@@ -346,7 +350,8 @@ export function ManagerOverviewPage() {
               <Clock3 className='h-4 w-4' aria-hidden='true' />
               <AlertTitle>Stale fallback active</AlertTitle>
               <AlertDescription>
-                Live counters are delayed, so the overview is rendering the latest fallback snapshot instead of presenting frozen figures as live.
+                Live counters are delayed, so the overview is rendering the latest fallback snapshot
+                instead of presenting frozen figures as live.
               </AlertDescription>
             </Alert>
           ) : null}

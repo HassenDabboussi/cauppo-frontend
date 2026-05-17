@@ -86,17 +86,27 @@ export function FeedbackBatchActions({
               <div className='space-y-1'>
                 <h2 className='text-lg font-semibold text-neutral-dark'>Batch moderation</h2>
                 <p className='text-sm leading-relaxed text-neutral-500'>
-                  Batch read applies only to SUBMITTED feedback. Batch archive applies only to READ feedback. Archived items stay excluded because ARCHIVED to READ must remain an explicit unarchive action.
+                  Batch read applies only to SUBMITTED feedback. Batch archive applies only to READ
+                  feedback. Archived items stay excluded because ARCHIVED to READ must remain an
+                  explicit unarchive action.
                 </p>
               </div>
             </div>
 
             <div className='flex flex-wrap items-center justify-end gap-2'>
-              <Button onClick={onMarkReadSelected} type='button' variant={canMarkRead ? 'default' : 'outline'}>
+              <Button
+                onClick={onMarkReadSelected}
+                type='button'
+                variant={canMarkRead ? 'default' : 'outline'}
+              >
                 <ArrowUpRight className='h-4 w-4' />
                 Mark read
               </Button>
-              <Button onClick={onArchiveSelected} type='button' variant={canArchive ? 'default' : 'outline'}>
+              <Button
+                onClick={onArchiveSelected}
+                type='button'
+                variant={canArchive ? 'default' : 'outline'}
+              >
                 <Archive className='h-4 w-4' />
                 Archive selected
               </Button>
@@ -110,8 +120,19 @@ export function FeedbackBatchActions({
       ) : null}
 
       {result ? (
-        <Alert className={result.skippedCount > 0 ? 'border-amber-200 bg-amber-50/80 text-amber-950' : 'border-emerald-200 bg-emerald-50/80 text-emerald-950'}>
-          <CheckCheck className={result.skippedCount > 0 ? 'h-4 w-4 text-amber-800' : 'h-4 w-4 text-emerald-700'} aria-hidden='true' />
+        <Alert
+          className={
+            result.skippedCount > 0
+              ? 'border-amber-200 bg-amber-50/80 text-amber-950'
+              : 'border-emerald-200 bg-emerald-50/80 text-emerald-950'
+          }
+        >
+          <CheckCheck
+            className={
+              result.skippedCount > 0 ? 'h-4 w-4 text-amber-800' : 'h-4 w-4 text-emerald-700'
+            }
+            aria-hidden='true'
+          />
           <AlertTitle>{getResultTitle(result)}</AlertTitle>
           <AlertDescription>{getResultDescription(result)}</AlertDescription>
         </Alert>

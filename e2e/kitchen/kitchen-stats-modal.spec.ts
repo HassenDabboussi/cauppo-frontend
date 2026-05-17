@@ -42,12 +42,17 @@ test('kitchen header stats and order detail modal reflect a live queued order', 
     const statsBody = (await statsResponse.json()) as { queueCount: number }
 
     await expect
-      .poll(async () => (await harness.chefPage.getByRole('banner').textContent()) ?? '', { timeout: 20_000 })
+      .poll(async () => (await harness.chefPage.getByRole('banner').textContent()) ?? '', {
+        timeout: 20_000,
+      })
       .toMatch(new RegExp(`${statsBody.queueCount}\\s*Queue`))
 
-    const queuedCard = harness.chefPage.locator('div[role="button"]').filter({
-      hasText: table.number,
-    }).first()
+    const queuedCard = harness.chefPage
+      .locator('div[role="button"]')
+      .filter({
+        hasText: table.number,
+      })
+      .first()
 
     await expect(queuedCard).toContainText(menuItem.itemName, { timeout: 20_000 })
     await queuedCard.click()

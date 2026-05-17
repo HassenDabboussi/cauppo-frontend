@@ -16,7 +16,11 @@ import {
   createAuthEntryApiErrorState,
   createAuthEntrySubmittingState,
 } from '@/services/auth/auth-entry-state'
-import { authReducer, createInitialAuthEntryState, createInitialAuthRoutingState } from '@/store/auth-slice'
+import {
+  authReducer,
+  createInitialAuthEntryState,
+  createInitialAuthRoutingState,
+} from '@/store/auth-slice'
 import type { AuthEntryState, AuthRecoveryState } from '@/types/auth'
 
 const authApiMocks = vi.hoisted(() => ({
@@ -54,10 +58,12 @@ vi.stubGlobal(
   }),
 )
 
-function createAuthState(options: {
-  entry?: AuthEntryState
-  recovery?: AuthRecoveryState | null
-} = {}) {
+function createAuthState(
+  options: {
+    entry?: AuthEntryState
+    recovery?: AuthRecoveryState | null
+  } = {},
+) {
   return {
     tokenSet: null,
     binding: null,
@@ -125,9 +131,7 @@ describe('auth entry shell verification', () => {
         /sign-in succeeded, but cauppo could not confirm an active role for this account/i,
       ),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: /continue to secure sign in/i }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /continue to secure sign in/i })).toBeInTheDocument()
   })
 
   it('renders login validation feedback from the shared auth-entry contract', () => {
@@ -245,10 +249,7 @@ describe('auth entry shell verification', () => {
     await user.type(screen.getByRole('textbox', { name: /last name/i }), 'Khmissi')
     await user.type(screen.getByRole('textbox', { name: /^email/i }), 'amina@example.com')
     await user.type(screen.getByLabelText(/^password(?:\s*\*)?$/i), 'SecureP@ss123')
-    await user.type(
-      screen.getByLabelText(/^confirm password(?:\s*\*)?$/i),
-      'SecureP@ss123',
-    )
+    await user.type(screen.getByLabelText(/^confirm password(?:\s*\*)?$/i), 'SecureP@ss123')
     await user.click(screen.getByRole('checkbox', { name: /terms of service and privacy notice/i }))
     await user.click(screen.getByRole('button', { name: /^next$/i }))
 

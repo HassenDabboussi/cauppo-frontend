@@ -44,9 +44,7 @@ function ModalItemRow({ item }: { item: KitchenOrderItem }) {
             {item.selectedExtras.map((e) => e.name).join(', ')}
           </p>
         )}
-        {item.notes && (
-          <p className='mt-1 text-sm italic text-amber-700'>"{item.notes}"</p>
-        )}
+        {item.notes && <p className='mt-1 text-sm italic text-amber-700'>"{item.notes}"</p>}
       </div>
     </div>
   )
@@ -71,7 +69,9 @@ function ParticipantSections({
           <div className='rounded-lg bg-white px-3 py-2' key={section.participantId}>
             <div className='flex items-center justify-between gap-3'>
               <p className='font-semibold text-gray-900'>{section.displayName}</p>
-              <p className='text-xs uppercase tracking-wider text-gray-400'>{section.role.toLowerCase()}</p>
+              <p className='text-xs uppercase tracking-wider text-gray-400'>
+                {section.role.toLowerCase()}
+              </p>
             </div>
             {section.lines.length > 0 ? (
               <div className='mt-1 space-y-1 text-sm text-gray-500'>
@@ -111,7 +111,11 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
 
   if (!order) return null
 
-  const status = STATUS_CONFIG[order.status] ?? { label: order.status, color: 'text-gray-400', bg: 'bg-gray-500/20' }
+  const status = STATUS_CONFIG[order.status] ?? {
+    label: order.status,
+    color: 'text-gray-400',
+    bg: 'bg-gray-500/20',
+  }
   const hasItems = 'items' in order && order.items.length > 0
   const participantSections = order.participantSections ?? []
 
@@ -125,9 +129,17 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
 
   const actionConfig =
     order.status === 'ACCEPTED'
-      ? { label: 'Start Cooking', icon: <Flame className='h-4 w-4' />, color: 'bg-orange-600 hover:bg-orange-500' }
+      ? {
+          label: 'Start Cooking',
+          icon: <Flame className='h-4 w-4' />,
+          color: 'bg-orange-600 hover:bg-orange-500',
+        }
       : order.status === 'PREPARING'
-        ? { label: 'Mark Ready', icon: <Check className='h-4 w-4' />, color: 'bg-primary hover:bg-primary/90' }
+        ? {
+            label: 'Mark Ready',
+            icon: <Check className='h-4 w-4' />,
+            color: 'bg-primary hover:bg-primary/90',
+          }
         : null
 
   return (
@@ -151,11 +163,20 @@ export function KitchenOrderDetailModal({ order, onClose }: KitchenOrderDetailMo
         {/* Modal header */}
         <div className='flex items-center justify-between border-b border-gray-100 px-6 py-4'>
           <div className='flex items-center gap-4'>
-            <span className='text-[40px] font-bold leading-none text-gray-900' id='kitchen-order-detail-title'>
+            <span
+              className='text-[40px] font-bold leading-none text-gray-900'
+              id='kitchen-order-detail-title'
+            >
               {order.tableNumber}
             </span>
             <div className='flex flex-col gap-1'>
-              <span className={cn('w-fit rounded-full px-2.5 py-0.5 text-xs font-bold', status.bg, status.color)}>
+              <span
+                className={cn(
+                  'w-fit rounded-full px-2.5 py-0.5 text-xs font-bold',
+                  status.bg,
+                  status.color,
+                )}
+              >
                 {status.label}
               </span>
               <span className='text-xs text-gray-400'>Order #{order.id.slice(-6)}</span>

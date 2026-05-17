@@ -157,7 +157,10 @@ beforeEach(() => {
     { isLoading: false },
   ])
   menuApiMocks.useReorderManagerCategoriesMutation.mockReturnValue([
-    createMutationMock({ categories: workspaceFixture.categories, updatedAt: workspaceFixture.updatedAt }),
+    createMutationMock({
+      categories: workspaceFixture.categories,
+      updatedAt: workspaceFixture.updatedAt,
+    }),
     { isLoading: false },
   ])
   menuApiMocks.useCreateManagerMenuItemMutation.mockReturnValue([
@@ -245,7 +248,9 @@ describe('manager menu dialogs', () => {
       },
     })
 
-    expect(await screen.findByText(/menu item images must be jpeg, png, or webp/i)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/menu item images must be jpeg, png, or webp/i),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled()
   })
 
@@ -261,9 +266,13 @@ describe('manager menu dialogs', () => {
 
     expect(within(dialog).getByText(/extra still has linked items/i)).toBeInTheDocument()
     expect(
-      within(dialog).getByText(/the manager shell keeps this dependency explicit\. remove the links from affected menu items first/i),
+      within(dialog).getByText(
+        /the manager shell keeps this dependency explicit\. remove the links from affected menu items first/i,
+      ),
     ).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: /^close$/i })).toBeInTheDocument()
-    expect(within(dialog).queryByRole('button', { name: /^delete extra$/i })).not.toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole('button', { name: /^delete extra$/i }),
+    ).not.toBeInTheDocument()
   })
 })

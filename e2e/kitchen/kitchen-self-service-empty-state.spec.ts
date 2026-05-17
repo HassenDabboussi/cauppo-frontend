@@ -54,33 +54,42 @@ test('kitchen done panel shows self-service empty copy when completed orders are
     chefApiContext = await createActiveRoleApiContext(harness.chefPage)
 
     await expect
-      .poll(async () => {
-        const completedResponse = await chefApiContext.get('/api/v1/kitchen/orders/completed')
-        if (completedResponse.status() !== 200) {
-          return -1
-        }
+      .poll(
+        async () => {
+          const completedResponse = await chefApiContext.get('/api/v1/kitchen/orders/completed')
+          if (completedResponse.status() !== 200) {
+            return -1
+          }
 
-        const completedBody = (await completedResponse.json()) as {
-          count?: number
-        }
+          const completedBody = (await completedResponse.json()) as {
+            count?: number
+          }
 
-        return completedBody.count ?? -1
-      }, { timeout: 20_000 })
+          return completedBody.count ?? -1
+        },
+        { timeout: 20_000 },
+      )
       .toBe(0)
 
-    const queuedCard = harness.chefPage.locator('div[role="button"]').filter({
-      hasText: table.number,
-    }).first()
+    const queuedCard = harness.chefPage
+      .locator('div[role="button"]')
+      .filter({
+        hasText: table.number,
+      })
+      .first()
     await expect(queuedCard).toContainText(menuItem.itemName, { timeout: 20_000 })
 
     await expect
-      .poll(async () => {
-        const mainText = (await harness.chefPage.getByRole('main').textContent()) ?? ''
-        return (
-          mainText.includes('No orders completed yet')
-          && !mainText.includes('No orders served yet')
-        )
-      }, { timeout: 20_000 })
+      .poll(
+        async () => {
+          const mainText = (await harness.chefPage.getByRole('main').textContent()) ?? ''
+          return (
+            mainText.includes('No orders completed yet') &&
+            !mainText.includes('No orders served yet')
+          )
+        },
+        { timeout: 20_000 },
+      )
       .toBe(true)
   } finally {
     await chefApiContext?.dispose().catch(() => {})

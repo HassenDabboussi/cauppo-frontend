@@ -23,7 +23,10 @@ test('sprint 27 customer scanner resolves a real table context after direct land
       'Sprint27-Scanner',
     )
     const manualTargetInput = harness.customerPage.getByPlaceholder('Paste table link or table ID')
-    const continueButton = harness.customerPage.getByRole('button', { name: 'Continue', exact: true })
+    const continueButton = harness.customerPage.getByRole('button', {
+      name: 'Continue',
+      exact: true,
+    })
 
     await harness.customerPage.goto('/scanner')
     await expect(

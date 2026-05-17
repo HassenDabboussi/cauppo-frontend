@@ -34,19 +34,30 @@ test('chef can mark a live cooking order ready and move it into the ready column
 
     await openChefKitchenPage(harness.chefPage)
 
-    const orderCard = harness.chefPage.locator('div[role="button"]').filter({
-      hasText: table.number,
-    }).first()
+    const orderCard = harness.chefPage
+      .locator('div[role="button"]')
+      .filter({
+        hasText: table.number,
+      })
+      .first()
 
-    const startCookingButton = orderCard.locator('button').filter({ hasText: /Start Cooking/i }).first()
+    const startCookingButton = orderCard
+      .locator('button')
+      .filter({ hasText: /Start Cooking/i })
+      .first()
     await expect(startCookingButton).toBeVisible({ timeout: 20_000 })
     await startCookingButton.click()
 
-    const markReadyButton = orderCard.locator('button').filter({ hasText: /Mark Ready/i }).first()
+    const markReadyButton = orderCard
+      .locator('button')
+      .filter({ hasText: /Mark Ready/i })
+      .first()
     await expect(markReadyButton).toBeVisible({ timeout: 20_000 })
     await markReadyButton.click()
 
-    await expect(orderCard.locator('button').filter({ hasText: /Mark Ready/i })).toHaveCount(0, { timeout: 20_000 })
+    await expect(orderCard.locator('button').filter({ hasText: /Mark Ready/i })).toHaveCount(0, {
+      timeout: 20_000,
+    })
     await expect(orderCard).toContainText(menuItem.itemName, { timeout: 20_000 })
     await expect(orderCard).toContainText('Ready for pickup', { timeout: 20_000 })
     await expect(harness.chefPage.getByText('All caught up!')).toHaveCount(0)

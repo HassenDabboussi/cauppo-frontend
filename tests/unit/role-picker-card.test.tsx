@@ -80,6 +80,8 @@ describe('RolePickerCard', () => {
 
     expect(ownerRadio).toBeChecked()
     expect(customerRadio).not.toBeChecked()
-    expect(screen.getByText('Choose the role and scope you want to continue with.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Choose the role and scope you want to continue with.'),
+    ).toBeInTheDocument()
   })
 })

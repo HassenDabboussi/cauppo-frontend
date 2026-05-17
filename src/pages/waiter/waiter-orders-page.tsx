@@ -55,9 +55,7 @@ export function WaiterOrdersPage() {
     isLoading,
     isError,
   } = useGetWaiterOrdersQuery(
-    tab === 'completed'
-      ? { tab: 'completed', since: historySince }
-      : { tab: 'active' },
+    tab === 'completed' ? { tab: 'completed', since: historySince } : { tab: 'active' },
     { refetchOnMountOrArgChange: true, refetchOnFocus: true },
   )
 
@@ -93,7 +91,7 @@ export function WaiterOrdersPage() {
     } catch (err) {
       setAcceptError(
         (err as { data?: { error?: { message?: string } } })?.data?.error?.message ??
-        'Failed to accept order. It may have been claimed by another waiter.',
+          'Failed to accept order. It may have been claimed by another waiter.',
       )
       setTimeout(() => setAcceptError(null), 5000)
     } finally {
@@ -113,7 +111,7 @@ export function WaiterOrdersPage() {
     } catch (err) {
       setServeError(
         (err as { data?: { error?: { message?: string } } })?.data?.error?.message ??
-        'Failed to serve order.',
+          'Failed to serve order.',
       )
       setTimeout(() => setServeError(null), 5000)
     } finally {
@@ -125,20 +123,15 @@ export function WaiterOrdersPage() {
     return (
       <div className='flex min-h-[40vh] flex-col items-center justify-center text-center'>
         <ClipboardList className='mb-3 h-10 w-10 text-red-300' />
-        <h2 className='text-lg font-semibold text-neutral-dark'>
-          Could not load orders
-        </h2>
-        <p className='mt-1 text-sm text-neutral-500'>
-          Please check your connection and try again.
-        </p>
+        <h2 className='text-lg font-semibold text-neutral-dark'>Could not load orders</h2>
+        <p className='mt-1 text-sm text-neutral-500'>Please check your connection and try again.</p>
       </div>
     )
   }
 
   const data = ordersData ?? { orders: [], counts: { active: 0, completed: 0 } }
   const sortedOrders = [...data.orders].sort(
-    (a, b) =>
-      (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99),
+    (a, b) => (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99),
   )
 
   const groupedOrders = sortedOrders.reduce(
@@ -161,9 +154,7 @@ export function WaiterOrdersPage() {
     <div className='fade-up space-y-6'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight text-neutral-dark'>
-            Orders
-          </h1>
+          <h1 className='text-2xl font-bold tracking-tight text-neutral-dark'>Orders</h1>
           <p className='mt-1 text-sm text-neutral-500'>
             {tab === 'completed'
               ? 'Completed orders history'
@@ -211,7 +202,8 @@ export function WaiterOrdersPage() {
         <Alert>
           <AlertTitle>Self-service mode is active</AlertTitle>
           <AlertDescription>
-            Waiter acceptance and serving actions are hidden while the restaurant is operating in self-service mode.
+            Waiter acceptance and serving actions are hidden while the restaurant is operating in
+            self-service mode.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -220,7 +212,8 @@ export function WaiterOrdersPage() {
         <Alert>
           <AlertTitle>Service-mode status is temporarily unavailable</AlertTitle>
           <AlertDescription>
-            Orders remain visible, but waiter-only actions stay disabled until the authoritative mode check recovers.
+            Orders remain visible, but waiter-only actions stay disabled until the authoritative
+            mode check recovers.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -338,15 +331,13 @@ function OrderCard({
                 ) : null}
               </div>
               <div className='mt-0.5 flex items-center gap-2'>
-                <span className='truncate text-xs text-neutral-400'>
-                  #{order.id.slice(0, 8)}
-                </span>
+                <span className='truncate text-xs text-neutral-400'>#{order.id.slice(0, 8)}</span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                    config.color.replace('bg-', 'bg-').replace('500', '100')
-                  } ${
-                    config.color.replace('bg-', 'text-').replace('500', '700')
-                  }`}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${config.color
+                    .replace('bg-', 'bg-')
+                    .replace('500', '100')} ${config.color
+                    .replace('bg-', 'text-')
+                    .replace('500', '700')}`}
                 >
                   <config.icon className='h-3 w-3' />
                   {config.label}
@@ -433,9 +424,7 @@ function OrderCard({
           ) : order.status === 'SERVED' || order.status === 'CANCELLED' ? (
             <span
               className={`rounded-full px-3 py-2 text-xs font-medium ${
-                order.status === 'SERVED'
-                  ? 'bg-green-50 text-green-700'
-                  : 'bg-red-50 text-red-500'
+                order.status === 'SERVED' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-500'
               }`}
             >
               {order.status === 'SERVED' ? 'Served' : 'Cancelled'}
@@ -457,9 +446,7 @@ function OrderDetail({ order }: { order: WaiterOrderSummary }) {
       <div className='grid grid-cols-2 gap-2 text-sm'>
         <div>
           <span className='text-xs text-neutral-400'>Status</span>
-          <p className='font-medium text-neutral-dark'>
-            {STATUS_CONFIG[order.status].label}
-          </p>
+          <p className='font-medium text-neutral-dark'>{STATUS_CONFIG[order.status].label}</p>
         </div>
         <div>
           <span className='text-xs text-neutral-400'>Table</span>
@@ -480,9 +467,7 @@ function OrderDetail({ order }: { order: WaiterOrderSummary }) {
         <div>
           <span className='text-xs text-neutral-400'>Session</span>
           <p className='font-medium text-neutral-dark'>
-            {order.tableSessionId
-              ? order.tableSessionId.slice(0, 8)
-              : '—'}
+            {order.tableSessionId ? order.tableSessionId.slice(0, 8) : '—'}
           </p>
         </div>
       </div>
@@ -491,34 +476,26 @@ function OrderDetail({ order }: { order: WaiterOrderSummary }) {
 
       <div className='flex items-center gap-2 rounded-lg border border-neutral-100 bg-neutral-50 px-3 py-2'>
         <div className='flex items-center gap-1'>
-          {['PENDING', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED'].map(
-            (step, index) => {
-              const isCompleted =
-                STATUS_SORT_ORDER[order.status] !== undefined &&
-                index <= STATUS_SORT_ORDER[order.status]
-              const isCurrent = order.status === step
-              return (
-                <div className='flex items-center' key={step}>
-                  {index > 0 ? (
-                    <div
-                      className={`h-0.5 w-4 ${
-                        isCompleted ? 'bg-primary' : 'bg-neutral-200'
-                      }`}
-                    />
-                  ) : null}
-                  <div
-                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                      isCompleted
-                        ? 'bg-primary text-white'
-                        : 'bg-neutral-200 text-neutral-400'
-                    } ${isCurrent ? 'ring-2 ring-primary/30' : ''}`}
-                  >
-                    {isCompleted && !isCurrent ? '✓' : index + 1}
-                  </div>
+          {['PENDING', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED'].map((step, index) => {
+            const isCompleted =
+              STATUS_SORT_ORDER[order.status] !== undefined &&
+              index <= STATUS_SORT_ORDER[order.status]
+            const isCurrent = order.status === step
+            return (
+              <div className='flex items-center' key={step}>
+                {index > 0 ? (
+                  <div className={`h-0.5 w-4 ${isCompleted ? 'bg-primary' : 'bg-neutral-200'}`} />
+                ) : null}
+                <div
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                    isCompleted ? 'bg-primary text-white' : 'bg-neutral-200 text-neutral-400'
+                  } ${isCurrent ? 'ring-2 ring-primary/30' : ''}`}
+                >
+                  {isCompleted && !isCurrent ? '✓' : index + 1}
                 </div>
-              )
-            },
-          )}
+              </div>
+            )
+          })}
         </div>
       </div>
 
@@ -556,7 +533,9 @@ function ParticipantSections({
                   {section.role.toLowerCase()}
                 </p>
               </div>
-              <p className='text-sm font-semibold text-neutral-dark'>{formatCurrency(section.subtotal)}</p>
+              <p className='text-sm font-semibold text-neutral-dark'>
+                {formatCurrency(section.subtotal)}
+              </p>
             </div>
             {section.lines.length > 0 ? (
               <div className='mt-2 space-y-1 text-xs text-neutral-500'>
@@ -606,7 +585,11 @@ function ActiveOrdersList({
   return (
     <div className='space-y-6'>
       {statusOrder.map((status) => {
-        const config = STATUS_CONFIG[status] ?? { label: status, color: 'bg-neutral-500', icon: Clock }
+        const config = STATUS_CONFIG[status] ?? {
+          label: status,
+          color: 'bg-neutral-500',
+          icon: Clock,
+        }
         return (
           <div key={status}>
             <div className='mb-3 flex items-center gap-2'>
@@ -676,7 +659,11 @@ function CompletedOrdersList({
           </h3>
           <div className='space-y-2'>
             {hourOrders.map((order) => {
-              const config = STATUS_CONFIG[order.status] ?? { label: order.status, color: 'bg-neutral-500', icon: Clock }
+              const config = STATUS_CONFIG[order.status] ?? {
+                label: order.status,
+                color: 'bg-neutral-500',
+                icon: Clock,
+              }
               return (
                 <OrderCard
                   acceptingOrderId={null}
@@ -706,11 +693,15 @@ function CompletedOrdersList({
           </div>
           <div className='text-right'>
             <p className='text-xs font-medium text-neutral-500'>Avg Order Value</p>
-            <p className='text-lg font-bold text-neutral-dark'>{formatWaiterCurrency(summary.averageOrderValue)}</p>
+            <p className='text-lg font-bold text-neutral-dark'>
+              {formatWaiterCurrency(summary.averageOrderValue)}
+            </p>
           </div>
           <div className='text-right'>
             <p className='text-xs font-medium text-neutral-500'>Revenue</p>
-            <p className='text-lg font-bold text-neutral-dark'>{formatWaiterCurrency(summary.totalRevenue)}</p>
+            <p className='text-lg font-bold text-neutral-dark'>
+              {formatWaiterCurrency(summary.totalRevenue)}
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -789,10 +780,7 @@ function OrdersSkeleton() {
             <div className='h-4 w-20 animate-pulse rounded bg-neutral-200' />
           </div>
           {['skeleton-card-1', 'skeleton-card-2'].map((cardId) => (
-            <Card
-              className='mb-2 border-border/60 bg-surface'
-              key={`${groupId}-${cardId}`}
-            >
+            <Card className='mb-2 border-border/60 bg-surface' key={`${groupId}-${cardId}`}>
               <div className='flex items-center gap-4 px-4 py-3'>
                 <div className='w-1.5 shrink-0 self-stretch animate-pulse rounded-lg bg-neutral-200' />
                 <div className='flex-1 space-y-2'>

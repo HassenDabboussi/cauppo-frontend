@@ -106,7 +106,8 @@ function collectInvalidatedTagsForStatusChange(
       occurredAt,
       data,
     },
-    (tags) => invalidatedTags.push(...tags.map((tag) => ({ type: String(tag.type), id: String(tag.id) }))),
+    (tags) =>
+      invalidatedTags.push(...tags.map((tag) => ({ type: String(tag.type), id: String(tag.id) }))),
   )
 
   return invalidatedTags

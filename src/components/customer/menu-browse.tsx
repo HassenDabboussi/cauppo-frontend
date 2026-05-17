@@ -197,7 +197,10 @@ export function MenuBrowse({
   const showLoadingState = isMenuLoading || (isMenuFetching && !menu)
   const isMenuUnavailable =
     !hasConfiguredMenu ||
-    (typeof menuError === 'object' && menuError !== null && 'status' in menuError && menuError.status === 404)
+    (typeof menuError === 'object' &&
+      menuError !== null &&
+      'status' in menuError &&
+      menuError.status === 404)
 
   return (
     <div className='flex min-h-[calc(100vh-8rem)] flex-col bg-background'>
@@ -322,7 +325,9 @@ export function MenuBrowse({
           <div className='px-4 pb-6'>
             <Card className='border border-dashed border-neutral-200 bg-surface shadow-none'>
               <CardContent className='space-y-2 p-6 text-center'>
-                <p className='text-sm font-medium text-neutral-dark'>This table does not have a menu yet</p>
+                <p className='text-sm font-medium text-neutral-dark'>
+                  This table does not have a menu yet
+                </p>
                 <p className='text-xs text-neutral-500'>
                   Ask the restaurant team to assign a menu before ordering can begin.
                 </p>
@@ -358,7 +363,11 @@ export function MenuBrowse({
           </div>
         ) : null}
 
-        {!isMenuError && !isMenuUnavailable && !showLoadingState && searchIsActive && visibleItems.length === 0 ? (
+        {!isMenuError &&
+        !isMenuUnavailable &&
+        !showLoadingState &&
+        searchIsActive &&
+        visibleItems.length === 0 ? (
           <div className='px-4 pb-6'>
             <Card className='border border-dashed border-neutral-200 bg-surface shadow-none'>
               <CardContent className='space-y-3 p-6 text-center'>
@@ -426,12 +435,12 @@ export function MenuBrowse({
                     </span>
                     <div
                       aria-hidden='true'
-                        className={cn(
-                          'flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold',
-                          !canOrder
-                            ? 'cursor-not-allowed bg-neutral-200 text-neutral-300'
-                            : 'bg-primary text-white',
-                        )}
+                      className={cn(
+                        'flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                        !canOrder
+                          ? 'cursor-not-allowed bg-neutral-200 text-neutral-300'
+                          : 'bg-primary text-white',
+                      )}
                     >
                       +
                     </div>

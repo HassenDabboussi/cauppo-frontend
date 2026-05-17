@@ -102,8 +102,8 @@ export function SessionChoicePanel({
                   Organized by {context.activeSession.organizerName}
                 </p>
                 <p className='mt-1 text-xs text-neutral-500'>
-                  Choose once how you want to participate. After this prompt, you&apos;ll land directly
-                  in the menu.
+                  Choose once how you want to participate. After this prompt, you&apos;ll land
+                  directly in the menu.
                 </p>
               </div>
             ) : null}
@@ -165,7 +165,10 @@ export function SessionChoicePanel({
                       <p className='mt-1 text-xs text-neutral-500'>{modeDescriptions[mode]}</p>
                     </div>
                     {isJoining && isSelected ? (
-                      <Loader2 aria-hidden='true' className='mt-0.5 size-4 animate-spin text-primary' />
+                      <Loader2
+                        aria-hidden='true'
+                        className='mt-0.5 size-4 animate-spin text-primary'
+                      />
                     ) : null}
                   </div>
                 </Button>

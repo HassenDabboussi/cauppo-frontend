@@ -16,7 +16,11 @@ import {
   type CustomerOrderCancelSuccessResponse,
   type CustomerOrderDetail,
 } from '../../contracts/rest/customer-orders.contract'
-import { KITCHEN_ENDPOINTS, type KitchenPrepareOrderResponse, type KitchenReadyOrderResponse } from '../../contracts/rest/kitchen.contract'
+import {
+  KITCHEN_ENDPOINTS,
+  type KitchenPrepareOrderResponse,
+  type KitchenReadyOrderResponse,
+} from '../../contracts/rest/kitchen.contract'
 import {
   MANAGER_PROMOTION_ENDPOINTS,
   type ManagerPromotionActivationResponse,
@@ -50,8 +54,7 @@ export const test = base.extend<Record<string, never>, { workerStorageState: str
 export const sprint27CustomerTimeoutMs = 300_000
 export const sprint27CustomerPassword = 'Sprint27Customer123!'
 
-export const escapeRegex = (value: string) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+export const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const buildReusableCustomerCredentials = (label: string) => {
   const normalizedLabel = label.trim().toLowerCase()
@@ -93,11 +96,15 @@ const readErrorCode = (responseBody: Record<string, unknown> | null) => {
   return typeof errorCode === 'string' ? errorCode : null
 }
 
-const isRateLimitedResponse = (response: APIResponse, responseBody: Record<string, unknown> | null) =>
-  response.status() === 429 || readErrorCode(responseBody) === 'RATE_LIMITED'
+const isRateLimitedResponse = (
+  response: APIResponse,
+  responseBody: Record<string, unknown> | null,
+) => response.status() === 429 || readErrorCode(responseBody) === 'RATE_LIMITED'
 
-const isEmailExistsResponse = (response: APIResponse, responseBody: Record<string, unknown> | null) =>
-  response.status() === 409 || readErrorCode(responseBody) === 'EMAIL_EXISTS'
+const isEmailExistsResponse = (
+  response: APIResponse,
+  responseBody: Record<string, unknown> | null,
+) => response.status() === 409 || readErrorCode(responseBody) === 'EMAIL_EXISTS'
 
 const waitForRateLimitDelay = async (response: APIResponse, attempt: number) => {
   const delayMs = await resolveRateLimitDelayMs(response, attempt)
@@ -198,9 +205,7 @@ export const createSprint27CustomerSession = async (
   const page = await context.newPage()
 
   await completeAppOwnedLogin(page, credentials)
-  await expect
-    .poll(async () => new URL(page.url()).pathname, { timeout: 60_000 })
-    .toBe('/scanner')
+  await expect.poll(async () => new URL(page.url()).pathname, { timeout: 60_000 }).toBe('/scanner')
 
   const session = await readStoredAuthSession(page)
 
@@ -214,9 +219,8 @@ export const createSprint27CustomerSession = async (
   }
 }
 
-export const createSprint27CustomerApiContext = async (
-  page: Page,
-): Promise<APIRequestContext> => createActiveRoleApiContext(page)
+export const createSprint27CustomerApiContext = async (page: Page): Promise<APIRequestContext> =>
+  createActiveRoleApiContext(page)
 
 export const registerAdditionalSprint27Customer = async (label = 'sprint27.customer.extra') => {
   const credentials = buildReusableCustomerCredentials(label)
@@ -255,7 +259,9 @@ export const registerAdditionalSprint27Customer = async (label = 'sprint27.custo
 
       if (isRateLimitedResponse(response, responseBody)) {
         if (attempt === 2) {
-          throw new Error(`Additional customer registration stayed rate limited for ${credentials.email}.`)
+          throw new Error(
+            `Additional customer registration stayed rate limited for ${credentials.email}.`,
+          )
         }
 
         await waitForRateLimitDelay(response, attempt)
@@ -295,9 +301,7 @@ export const createAdditionalSprint27CustomerSession = async (
   const page = await context.newPage()
 
   await completeAppOwnedLogin(page, credentials)
-  await expect
-    .poll(async () => new URL(page.url()).pathname, { timeout: 60_000 })
-    .toBe('/scanner')
+  await expect.poll(async () => new URL(page.url()).pathname, { timeout: 60_000 }).toBe('/scanner')
 
   const session = await readStoredAuthSession(page)
 
@@ -393,10 +397,7 @@ export const startSharedSession = async (page: Page) => {
   await expect(page.getByRole('button', { name: 'Open Menu' })).toBeVisible({ timeout: 20_000 })
 }
 
-export const joinExistingSession = async (
-  page: Page,
-  mode: 'BROWSE_ONLY' | 'SHARED_ORDER',
-) => {
+export const joinExistingSession = async (page: Page, mode: 'BROWSE_ONLY' | 'SHARED_ORDER') => {
   await page.getByRole('button', { name: 'Join Existing Session' }).click()
   const joinSheet = page.locator('[role="dialog"]').filter({
     has: page.getByRole('heading', { name: 'Join Session', exact: true }),
@@ -449,7 +450,9 @@ export const applyPromoCodeInCart = async (page: Page, promoCode: string) => {
 
 export const submitCartOrder = async (page: Page) => {
   await page.getByRole('button', { name: /Place Order/i }).click()
-  await expect(page.getByRole('heading', { name: /you'?re all set/i })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: /you'?re all set/i })).toBeVisible({
+    timeout: 20_000,
+  })
 
   const trackOrderLink = page.getByRole('link', { name: 'Track Order', exact: true })
   await expect(trackOrderLink).toBeVisible({ timeout: 20_000 })
@@ -508,11 +511,12 @@ export const createSprint27WaiterTableAndMenu = async (
   }
 }
 
-export const createActiveCodePromotion = async (
-  managerApiContext: APIRequestContext,
-) => {
+export const createActiveCodePromotion = async (managerApiContext: APIRequestContext) => {
   const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-  const promoCode = `S27${uniqueSuffix.replace(/[^a-z0-9_]/gi, '').slice(-10).toUpperCase()}`
+  const promoCode = `S27${uniqueSuffix
+    .replace(/[^a-z0-9_]/gi, '')
+    .slice(-10)
+    .toUpperCase()}`
   const startDate = new Date(Date.now() - 60_000).toISOString()
   const endDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
 
@@ -610,17 +614,17 @@ export const cancelCustomerOrderViaApi = async (
   customerApiContext: APIRequestContext,
   orderId: string,
 ) => {
-  const response = await customerApiContext.post(`/api${CUSTOMER_ORDER_ENDPOINTS.cancel(orderId)}`, {
-    data: {},
-  })
+  const response = await customerApiContext.post(
+    `/api${CUSTOMER_ORDER_ENDPOINTS.cancel(orderId)}`,
+    {
+      data: {},
+    },
+  )
   expect(response.status()).toBe(200)
   return (await response.json()) as CustomerOrderCancelSuccessResponse
 }
 
-export const acceptCustomerOrder = async (
-  waiterApiContext: APIRequestContext,
-  orderId: string,
-) => {
+export const acceptCustomerOrder = async (waiterApiContext: APIRequestContext, orderId: string) => {
   const response = await waiterApiContext.post(`/api${WAITER_ORDERS_ENDPOINTS.accept(orderId)}`, {
     data: {},
   })
@@ -628,10 +632,7 @@ export const acceptCustomerOrder = async (
   return (await response.json()) as WaiterAcceptOrderResponse
 }
 
-export const prepareCustomerOrder = async (
-  chefApiContext: APIRequestContext,
-  orderId: string,
-) => {
+export const prepareCustomerOrder = async (chefApiContext: APIRequestContext, orderId: string) => {
   const response = await chefApiContext.post(`/api${KITCHEN_ENDPOINTS.prepare(orderId)}`, {
     data: {},
   })
@@ -650,10 +651,7 @@ export const markCustomerOrderReady = async (
   return (await response.json()) as KitchenReadyOrderResponse
 }
 
-export const serveCustomerOrder = async (
-  waiterApiContext: APIRequestContext,
-  orderId: string,
-) => {
+export const serveCustomerOrder = async (waiterApiContext: APIRequestContext, orderId: string) => {
   const response = await waiterApiContext.post(`/api${WAITER_ORDERS_ENDPOINTS.serve(orderId)}`, {
     data: {},
   })

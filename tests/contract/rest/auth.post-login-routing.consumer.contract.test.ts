@@ -142,7 +142,9 @@ describe('frontend post-login routing consumer contract', () => {
   })
 
   it('documents the routing fence in contract notes', () => {
-    expect(CONTRACT_NOTES).toContain('post-auth hydration as a user-service-authored route decision')
+    expect(CONTRACT_NOTES).toContain(
+      'post-auth hydration as a user-service-authored route decision',
+    )
     expect(CONTRACT_NOTES).toContain('/role-picker')
     expect(CONTRACT_NOTES).toContain('/scanner')
     expect(CONTRACT_NOTES).toContain('Refresh is explicit at the consumer boundary')

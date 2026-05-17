@@ -35,14 +35,13 @@ export function StaffProfileCompletionPage() {
     return 40 + completed * 15
   }, [avatarUrl, availability, employmentType, skills])
 
-  const continuationPath =
-    routeState?.continuationPath?.startsWith('/')
-      ? routeState.continuationPath
-      : postAuthResolution.state === 'role-picker'
-        ? '/role-picker'
-        : postAuthResolution.state === 'direct-land' && postAuthResolution.destination
-          ? postAuthResolution.destination
-          : '/login'
+  const continuationPath = routeState?.continuationPath?.startsWith('/')
+    ? routeState.continuationPath
+    : postAuthResolution.state === 'role-picker'
+      ? '/role-picker'
+      : postAuthResolution.state === 'direct-land' && postAuthResolution.destination
+        ? postAuthResolution.destination
+        : '/login'
   const isContinuationLoading =
     !routeState?.continuationPath && postAuthResolution.state === 'loading'
   const continuationLabel =
@@ -74,7 +73,9 @@ export function StaffProfileCompletionPage() {
               type='button'
               variant='ghost'
             >
-              {isContinuationLoading ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+              {isContinuationLoading ? (
+                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              ) : null}
               Skip for now
             </Button>
           </div>
@@ -87,12 +88,13 @@ export function StaffProfileCompletionPage() {
           </div>
         </CardHeader>
         <CardContent className='space-y-5 px-6 pb-6'>
-          {(routeState?.grantedRole || routeState?.restaurantName) ? (
+          {routeState?.grantedRole || routeState?.restaurantName ? (
             <Alert className='border-primary/20 bg-primary/10 text-card-foreground'>
               <AlertTitle>Recent invitation</AlertTitle>
               <AlertDescription>
                 {routeState.grantedRole ?? 'Staff access'}
-                {routeState.restaurantName ? ` for ${routeState.restaurantName}` : ''} is already available. These details are optional.
+                {routeState.restaurantName ? ` for ${routeState.restaurantName}` : ''} is already
+                available. These details are optional.
               </AlertDescription>
             </Alert>
           ) : null}
@@ -162,7 +164,11 @@ export function StaffProfileCompletionPage() {
           </div>
 
           <div className='grid gap-3 sm:grid-cols-2'>
-            <Button className='h-11 bg-primary text-primary-foreground hover:bg-primary/90' onClick={() => setIsSaved(true)} type='button'>
+            <Button
+              className='h-11 bg-primary text-primary-foreground hover:bg-primary/90'
+              onClick={() => setIsSaved(true)}
+              type='button'
+            >
               Save preview
             </Button>
             <Button
@@ -172,7 +178,9 @@ export function StaffProfileCompletionPage() {
               type='button'
               variant='outline'
             >
-              {isContinuationLoading ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+              {isContinuationLoading ? (
+                <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+              ) : null}
               {continuationLabel}
             </Button>
           </div>

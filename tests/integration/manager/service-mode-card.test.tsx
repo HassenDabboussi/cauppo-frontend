@@ -206,7 +206,9 @@ describe('service mode card', () => {
     expect(
       screen.getByText(/self-service now governs new orders while in-flight work stays unchanged/i),
     ).toBeInTheDocument()
-    expect(screen.getByText(/ava manager recorded the latest service-mode change/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(/ava manager recorded the latest service-mode change/i),
+    ).toBeInTheDocument()
   })
 
   it('blocks repeated mode requests before creating false audit history', async () => {
@@ -219,9 +221,7 @@ describe('service mode card', () => {
     expect(updateServiceMode).not.toHaveBeenCalled()
     expect(screen.getByText(/repeated mode change blocked/i)).toBeInTheDocument()
     expect(screen.getByText(/repeated service-mode request/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/the restaurant is already using waiter service/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/the restaurant is already using waiter service/i)).toBeInTheDocument()
   })
 
   it('shows a degraded service-mode subsection while the identity form remains available', async () => {

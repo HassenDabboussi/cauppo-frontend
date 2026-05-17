@@ -43,7 +43,9 @@ test('sprint 27 customer can submit feedback for a served order and see it in fe
     await waitForCustomerOrderStatus(harness.customerApiContext, orderId, 'SERVED')
 
     await harness.customerPage.goto(`/order/${orderId}/feedback`)
-    await expect(harness.customerPage.getByRole('heading', { name: /rate your order/i })).toBeVisible()
+    await expect(
+      harness.customerPage.getByRole('heading', { name: /rate your order/i }),
+    ).toBeVisible()
 
     await harness.customerPage.getByRole('button', { name: /rate 5 stars/i }).click()
     await harness.customerPage.getByRole('button', { name: 'Great food', exact: true }).click()
@@ -58,7 +60,9 @@ test('sprint 27 customer can submit feedback for a served order and see it in fe
     await harness.customerPage.getByRole('link', { name: /view my feedbacks/i }).click()
 
     await expect(harness.customerPage).toHaveURL(/\/profile\/feedbacks$/, { timeout: 20_000 })
-    await expect(harness.customerPage.getByText('Sprint 27 customer feedback proof comment.').first()).toBeVisible({
+    await expect(
+      harness.customerPage.getByText('Sprint 27 customer feedback proof comment.').first(),
+    ).toBeVisible({
       timeout: 20_000,
     })
 

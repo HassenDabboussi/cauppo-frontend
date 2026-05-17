@@ -153,7 +153,9 @@ describe('CDC Consumer Contract - Customer cart and promo boundary', () => {
     expect(guardrails.extras.mustBelongToMenuItem).toBe(true)
     expect(guardrails.participation.browseOnlyMaySubmitOrder).toBe(false)
     expect(cartLineItemFixture.notes?.trim()).toBe('Extra crispy')
-    expect(CUSTOMER_CART_CONTRACT_NOTES).toMatch(/promo validation only validates positive quantities/i)
+    expect(CUSTOMER_CART_CONTRACT_NOTES).toMatch(
+      /promo validation only validates positive quantities/i,
+    )
     expect(CUSTOMER_CART_CONTRACT_NOTES).toMatch(/quantity must stay between 1 and 10/i)
   })
 

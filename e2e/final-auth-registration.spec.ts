@@ -10,7 +10,9 @@ import {
 
 test.setTimeout(180_000)
 
-test('final auth registration: two-step self-registration ends at login with CUSTOMER ready for next session', async ({ page }) => {
+test('final auth registration: two-step self-registration ends at login with CUSTOMER ready for next session', async ({
+  page,
+}) => {
   const credentials = {
     email: uniqueFinalAuthEmail('registration'),
     password: finalAuthPassword,

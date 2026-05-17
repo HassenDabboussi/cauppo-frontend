@@ -115,8 +115,8 @@ function createStore() {
 type RootState = ReturnType<ReturnType<typeof createStore>['getState']>
 
 function OverviewCacheProbe() {
-  const overview = useSelector((state: RootState) =>
-    analyticsApi.endpoints.getManagerOverview.select(undefined)(state).data,
+  const overview = useSelector(
+    (state: RootState) => analyticsApi.endpoints.getManagerOverview.select(undefined)(state).data,
   )
 
   return (

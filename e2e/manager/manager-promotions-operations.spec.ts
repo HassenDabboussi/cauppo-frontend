@@ -1,4 +1,10 @@
-import { type BrowserContext, type Page, type Response, expect, test as base } from '@playwright/test'
+import {
+  type BrowserContext,
+  type Page,
+  type Response,
+  expect,
+  test as base,
+} from '@playwright/test'
 
 import {
   MANAGER_PROMOTION_ENDPOINTS,
@@ -88,8 +94,12 @@ async function restoreAcceptedManagerRolePickerState(
     try {
       await managerPage.goto('/role-picker')
       await expect(managerPage).toHaveURL(/\/role-picker$/)
-      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({ timeout: 20_000 })
-      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({ timeout: 20_000 })
+      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({
+        timeout: 20_000,
+      })
 
       const managerSession = await readStoredAuthSession(managerPage)
 
@@ -100,7 +110,9 @@ async function restoreAcceptedManagerRolePickerState(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -139,7 +151,10 @@ test('Sprint 23 Task 15.13 red phase: accepted manager can perform promotion ope
 
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     const workspaceResponsePromise = managerPage.waitForResponse(
@@ -152,9 +167,11 @@ test('Sprint 23 Task 15.13 red phase: accepted manager can perform promotion ope
     await managerPage.goto('/manager/promotions')
 
     await expect.poll(() => new URL(managerPage.url()).pathname).toBe('/manager/promotions')
-    await expect(managerPage.getByRole('heading', { name: 'Promotions', exact: true })).toBeVisible({
-      timeout: 20_000,
-    })
+    await expect(managerPage.getByRole('heading', { name: 'Promotions', exact: true })).toBeVisible(
+      {
+        timeout: 20_000,
+      },
+    )
 
     const workspaceResponse = await workspaceResponsePromise
     expectReadOk(workspaceResponse, 'Manager promotions workspace read')
@@ -169,12 +186,17 @@ test('Sprint 23 Task 15.13 red phase: accepted manager can perform promotion ope
       { timeout: 20_000 },
     )
 
-    await managerPage.getByRole('button', { name: /^Add promotion$/i }).last().click()
+    await managerPage
+      .getByRole('button', { name: /^Add promotion$/i })
+      .last()
+      .click()
     const promotionDialog = managerPage.getByRole('dialog', { name: /Create promotion/i })
     await expect(promotionDialog).toBeVisible()
 
     await promotionDialog.locator('#manager-promotion-name').fill(promotionName)
-    await promotionDialog.locator('#manager-promotion-description').fill('End-to-end promotion certification from Sprint 23 Task 15.13.')
+    await promotionDialog
+      .locator('#manager-promotion-description')
+      .fill('End-to-end promotion certification from Sprint 23 Task 15.13.')
 
     await promotionDialog.locator('#manager-promotion-code-required').click()
 
@@ -234,7 +256,9 @@ test('Sprint 23 Task 15.13 red phase: accepted manager can perform promotion ope
     )
 
     await createdRow.getByRole('button', { name: /Activate/i }).click()
-    const activateDialog = managerPage.getByRole('dialog', { name: new RegExp(`Activate ${escapeRegex(promotionName)}`, 'i') })
+    const activateDialog = managerPage.getByRole('dialog', {
+      name: new RegExp(`Activate ${escapeRegex(promotionName)}`, 'i'),
+    })
     await expect(activateDialog).toBeVisible()
     await activateDialog.getByRole('button', { name: /Activate promotion/i }).click()
 
@@ -261,7 +285,9 @@ test('Sprint 23 Task 15.13 red phase: accepted manager can perform promotion ope
     )
 
     await createdRow.getByRole('button', { name: /Deactivate/i }).click()
-    const deactivateDialog = managerPage.getByRole('dialog', { name: new RegExp(`Deactivate ${escapeRegex(promotionName)}`, 'i') })
+    const deactivateDialog = managerPage.getByRole('dialog', {
+      name: new RegExp(`Deactivate ${escapeRegex(promotionName)}`, 'i'),
+    })
     await expect(deactivateDialog).toBeVisible()
     await deactivateDialog.getByRole('button', { name: /Deactivate promotion/i }).click()
 
@@ -272,7 +298,12 @@ test('Sprint 23 Task 15.13 red phase: accepted manager can perform promotion ope
     expect(deactivateBody.isActive).toBe(false)
 
     await expect(
-      managerPage.getByText(new RegExp(`${escapeRegex(promotionName)} will no longer affect future order pricing calculations`, 'i')),
+      managerPage.getByText(
+        new RegExp(
+          `${escapeRegex(promotionName)} will no longer affect future order pricing calculations`,
+          'i',
+        ),
+      ),
     ).toBeVisible({ timeout: 20_000 })
 
     await expect(createdRow).toContainText(/inactive/i)

@@ -488,7 +488,9 @@ describe('customer table page ordering', () => {
     )
     expect(screen.getByRole('button', { name: /scan again to order more/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /back to menu/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: /customer navigation/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: /customer navigation/i }),
+    ).not.toBeInTheDocument()
     expect(readCustomerActiveWorkspace()).toBeNull()
   })
 
@@ -613,9 +615,7 @@ describe('customer table page ordering', () => {
       refetch: vi.fn(),
     })
     tableApiMocks.useGetTableSessionQuery.mockImplementation(({ tableSessionId }) => ({
-      data: tableSessionId
-        ? createSessionDetail(tableSessionId, 1)
-        : undefined,
+      data: tableSessionId ? createSessionDetail(tableSessionId, 1) : undefined,
       error: undefined,
       isError: false,
       isFetching: false,
@@ -636,7 +636,9 @@ describe('customer table page ordering', () => {
       })
     })
 
-    expect(await screen.findByRole('button', { name: /view margherita pizza/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: /view margherita pizza/i }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /start shared session/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/choose once how you want to participate/i)).not.toBeInTheDocument()
   })

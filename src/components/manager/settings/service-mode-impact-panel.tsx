@@ -1,11 +1,4 @@
-import {
-  BellRing,
-  ChefHat,
-  CreditCard,
-  History,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+import { BellRing, ChefHat, CreditCard, History, Users, type LucideIcon } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -110,8 +103,8 @@ export function ServiceModeImpactPanel({
         <div className='space-y-1'>
           <CardTitle>Operational impact and audit context</CardTitle>
           <CardDescription>
-            Service mode changes affect how new orders move through waiter, kitchen, customer,
-            and cashier workflows. Orders already in progress keep their current path.
+            Service mode changes affect how new orders move through waiter, kitchen, customer, and
+            cashier workflows. Orders already in progress keep their current path.
           </CardDescription>
         </div>
       </CardHeader>
@@ -141,7 +134,10 @@ export function ServiceModeImpactPanel({
                 Draft: {modeLabels[draftMode]}
               </Badge>
               {isInactive ? (
-                <Badge className='border-neutral-300 bg-neutral-100 text-neutral-700' variant='outline'>
+                <Badge
+                  className='border-neutral-300 bg-neutral-100 text-neutral-700'
+                  variant='outline'
+                >
                   Restaurant inactive
                 </Badge>
               ) : null}
@@ -154,7 +150,10 @@ export function ServiceModeImpactPanel({
             const Icon = impact.icon
 
             return (
-              <div className='rounded-2xl border border-neutral-200 bg-background p-4' key={impact.title}>
+              <div
+                className='rounded-2xl border border-neutral-200 bg-background p-4'
+                key={impact.title}
+              >
                 <div className='flex items-start gap-3'>
                   <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
                     <Icon className='h-5 w-5' />
@@ -180,7 +179,9 @@ export function ServiceModeImpactPanel({
               <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                 Most recent mode change
               </p>
-              <h3 className='text-base font-semibold text-neutral-dark'>Audit context stays visible</h3>
+              <h3 className='text-base font-semibold text-neutral-dark'>
+                Audit context stays visible
+              </h3>
             </div>
           </div>
 
@@ -192,7 +193,10 @@ export function ServiceModeImpactPanel({
                     ? `${modeLabels[auditContext.previousMode]} to ${modeLabels[currentMode]}`
                     : `Current mode: ${modeLabels[currentMode]}`}
                 </Badge>
-                <Badge className='border-neutral-200 bg-surface text-neutral-dark' variant='outline'>
+                <Badge
+                  className='border-neutral-200 bg-surface text-neutral-dark'
+                  variant='outline'
+                >
                   {auditContext.actorRoleLabel}
                 </Badge>
               </div>
@@ -222,7 +226,9 @@ export function ServiceModeImpactPanel({
                 </div>
               </div>
 
-              <p className='mt-4 text-sm leading-relaxed text-neutral-600'>{auditContext.summary}</p>
+              <p className='mt-4 text-sm leading-relaxed text-neutral-600'>
+                {auditContext.summary}
+              </p>
             </div>
           ) : (
             <div className='rounded-2xl border border-dashed border-neutral-300 bg-background p-4 text-sm leading-relaxed text-neutral-600'>

@@ -391,7 +391,11 @@ export function TablePage({ view }: TablePageProps) {
   }, [sessionDetail])
 
   useEffect(() => {
-    if (!context?.activeSession?.id || pendingSessionId === context.activeSession.id || !sessionDetail) {
+    if (
+      !context?.activeSession?.id ||
+      pendingSessionId === context.activeSession.id ||
+      !sessionDetail
+    ) {
       return
     }
 
@@ -504,11 +508,18 @@ export function TablePage({ view }: TablePageProps) {
       await leaveTableSession({ tableId, tableSessionId: resolvedSessionId }).unwrap()
       clearCustomerActiveWorkspace(tableId, resolvedSessionId)
       setIsScanAgainDialogOpen(false)
-      try { sessionStorage.setItem('cauppo_ended_table_session', tableId ?? '') } catch { /* ignore */ }
+      try {
+        sessionStorage.setItem('cauppo_ended_table_session', tableId ?? '')
+      } catch {
+        /* ignore */
+      }
       window.location.replace('/scanner')
     } catch (error) {
       setScanAgainMessage(
-        getErrorMessage(error, 'The table session could not be left right now. Try again before scanning another table.'),
+        getErrorMessage(
+          error,
+          'The table session could not be left right now. Try again before scanning another table.',
+        ),
       )
     }
   }
@@ -644,7 +655,9 @@ export function TablePage({ view }: TablePageProps) {
     }
 
     await Promise.all(
-      mySharedCartSection.lines.filter((line) => line.canRemove).map((line) => handleRemoveItem(line)),
+      mySharedCartSection.lines
+        .filter((line) => line.canRemove)
+        .map((line) => handleRemoveItem(line)),
     )
     setPromoCode('')
     setPromoState(null)
@@ -719,7 +732,9 @@ export function TablePage({ view }: TablePageProps) {
       }).unwrap()
 
       if (!response.placedOrder) {
-        setPlaceOrderMessage('You are ready. The table order will be placed after everyone is ready.')
+        setPlaceOrderMessage(
+          'You are ready. The table order will be placed after everyone is ready.',
+        )
         return
       }
 
@@ -762,15 +777,13 @@ export function TablePage({ view }: TablePageProps) {
     (entryMode === 'BROWSE_ONLY'
       ? 'PARTICIPANT'
       : hasJoinedSession && currentUserName && currentUserName === activeSession?.organizerName
-      ? 'ORGANIZER'
-      : hasJoinedSession
-        ? 'PARTICIPANT'
-        : null)
+        ? 'ORGANIZER'
+        : hasJoinedSession
+          ? 'PARTICIPANT'
+          : null)
   const participantSummary = getParticipationSummary(menuSessionMode, effectiveParticipantRole)
   const activeOrder =
-    activeOrderHelper?.order?.tableSessionId === resolvedSessionId
-      ? activeOrderHelper.order
-      : null
+    activeOrderHelper?.order?.tableSessionId === resolvedSessionId ? activeOrderHelper.order : null
   const sharedCartSections = sessionDetail?.sharedCart?.participants ?? []
   const mySharedCartSection = findCurrentParticipantSection(
     sharedCartSections,
@@ -780,7 +793,8 @@ export function TablePage({ view }: TablePageProps) {
   )
   const sharedCartItemCount = getSharedCartItemCount(sharedCartSections)
   const tableCartTotal = sessionDetail?.sharedCart?.tableTotal ?? 0
-  const confirmationOrder = lastCreatedOrder ??
+  const confirmationOrder =
+    lastCreatedOrder ??
     (sessionDetail?.placedOrder
       ? {
           id: sessionDetail.placedOrder.id,
@@ -791,7 +805,11 @@ export function TablePage({ view }: TablePageProps) {
   const scanAgainToOrderMore = () => {
     if (confirmationOrder) {
       clearCustomerActiveWorkspace(tableId, resolvedSessionId)
-      try { sessionStorage.setItem('cauppo_ended_table_session', tableId ?? '') } catch { /* ignore */ }
+      try {
+        sessionStorage.setItem('cauppo_ended_table_session', tableId ?? '')
+      } catch {
+        /* ignore */
+      }
       window.location.replace('/scanner')
       return
     }
@@ -834,12 +852,7 @@ export function TablePage({ view }: TablePageProps) {
     ) {
       clearCustomerActiveWorkspace(tableId)
     }
-  }, [
-    context,
-    createTableSessionState.isLoading,
-    joinTableSessionState.isLoading,
-    tableId,
-  ])
+  }, [context, createTableSessionState.isLoading, joinTableSessionState.isLoading, tableId])
 
   useEffect(() => {
     if (!tableId || !context || !resolvedSessionId || !hasJoinedSession || confirmationOrderId) {
@@ -876,12 +889,26 @@ export function TablePage({ view }: TablePageProps) {
   }, [promoState, sharedCartItemCount, tableCartTotal])
 
   useEffect(() => {
-    if (sessionDetail?.tableSession.status === 'COMPLETED' && !lastCreatedOrder && !sessionDetail?.placedOrder) {
+    if (
+      sessionDetail?.tableSession.status === 'COMPLETED' &&
+      !lastCreatedOrder &&
+      !sessionDetail?.placedOrder
+    ) {
       clearCustomerActiveWorkspace(tableId, resolvedSessionId)
-      try { sessionStorage.setItem('cauppo_ended_table_session', tableId ?? '') } catch { /* ignore */ }
+      try {
+        sessionStorage.setItem('cauppo_ended_table_session', tableId ?? '')
+      } catch {
+        /* ignore */
+      }
       window.location.replace('/scanner')
     }
-  }, [sessionDetail?.tableSession.status, lastCreatedOrder, tableId, resolvedSessionId, sessionDetail?.placedOrder])
+  }, [
+    sessionDetail?.tableSession.status,
+    lastCreatedOrder,
+    tableId,
+    resolvedSessionId,
+    sessionDetail?.placedOrder,
+  ])
 
   const promoAlert = promoState
     ? {
@@ -979,92 +1006,93 @@ export function TablePage({ view }: TablePageProps) {
     )
   }
 
-  const content = view === 'menu' ? (
-    !activeSession && createTableSessionState.isLoading ? (
-      <TableExperienceSkeleton />
-    ) : !activeSession && tableEntryMessage ? (
-      <div className='px-4 py-6'>
-        <Alert variant='destructive'>
-          <AlertDescription>{tableEntryMessage}</AlertDescription>
-        </Alert>
-        <Button className='mt-3 w-full' onClick={retryTableEntry} type='button'>
-          Retry table entry
-        </Button>
-      </div>
-    ) : resolvedSessionId && shouldReadSession && isSessionLoading ? (
-      <TableExperienceSkeleton />
-    ) : sessionDetail || entryMode === 'BROWSE_ONLY' ? (
-      <MenuBrowse
-        canOrder={canEditCart}
-        cartItemCount={pricing.itemCount}
-        cartTotal={pricing.total}
-        menuId={context.menuId}
-        onAddToCart={handleAddToCart}
-        onOpenCart={openCart}
-        participantRole={effectiveParticipantRole}
-        restaurantName={context.restaurant.name}
-        serviceMode={context.restaurant.serviceMode}
-        sessionMode={menuSessionMode}
-      />
-    ) : (
-      <>
-        <SessionChoicePanel
-          actionError={mutationError ?? sessionPanelError}
-          context={context}
-          isJoining={joinTableSessionState.isLoading}
-          onBrowseOnly={handleBrowseOnly}
-          onJoinSession={handleJoinSession}
+  const content =
+    view === 'menu' ? (
+      !activeSession && createTableSessionState.isLoading ? (
+        <TableExperienceSkeleton />
+      ) : !activeSession && tableEntryMessage ? (
+        <div className='px-4 py-6'>
+          <Alert variant='destructive'>
+            <AlertDescription>{tableEntryMessage}</AlertDescription>
+          </Alert>
+          <Button className='mt-3 w-full' onClick={retryTableEntry} type='button'>
+            Retry table entry
+          </Button>
+        </div>
+      ) : resolvedSessionId && shouldReadSession && isSessionLoading ? (
+        <TableExperienceSkeleton />
+      ) : sessionDetail || entryMode === 'BROWSE_ONLY' ? (
+        <MenuBrowse
+          canOrder={canEditCart}
+          cartItemCount={pricing.itemCount}
+          cartTotal={pricing.total}
+          menuId={context.menuId}
+          onAddToCart={handleAddToCart}
+          onOpenCart={openCart}
+          participantRole={effectiveParticipantRole}
+          restaurantName={context.restaurant.name}
+          serviceMode={context.restaurant.serviceMode}
+          sessionMode={menuSessionMode}
         />
-        {activeSession && !sessionDetailUnavailableForGuest && isSessionError ? (
-          <div className='px-4 pb-6'>
-            <Button
-              className='w-full'
-              onClick={() => void refetchSession()}
-              type='button'
-              variant='outline'
-            >
-              Retry session details
-            </Button>
-          </div>
-        ) : null}
-      </>
-    )
-  ) : (
-    <CustomerCartPanel
-      activeOrder={activeOrder}
-      canEditCart={canEditCart}
-      canPlaceOrder={canEditCart && Boolean(mySharedCartSection?.lines.length) && !activeOrder}
-      isApplyingPromo={validatePromoState.isLoading}
-      isMutatingCart={
-        addSharedCartLineState.isLoading ||
-        updateSharedCartLineState.isLoading ||
-        deleteSharedCartLineState.isLoading
-      }
-      isPlacingOrder={updateTableSessionReadinessState.isLoading}
-      onApplyPromo={handleApplyPromo}
-      onBrowseMenu={openMenu}
-      onChangeQuantity={handleChangeQuantity}
-      onClearCart={handleClearCart}
-      onPlaceOrder={handlePlaceOrder}
-      onPromoCodeChange={setPromoCode}
-      onRemoveItem={handleRemoveItem}
-      onRemovePromo={handleRemovePromo}
-      onTrackOrder={() => {
-        if (activeOrder) {
-          void navigate(`/order/${activeOrder.id}`)
+      ) : (
+        <>
+          <SessionChoicePanel
+            actionError={mutationError ?? sessionPanelError}
+            context={context}
+            isJoining={joinTableSessionState.isLoading}
+            onBrowseOnly={handleBrowseOnly}
+            onJoinSession={handleJoinSession}
+          />
+          {activeSession && !sessionDetailUnavailableForGuest && isSessionError ? (
+            <div className='px-4 pb-6'>
+              <Button
+                className='w-full'
+                onClick={() => void refetchSession()}
+                type='button'
+                variant='outline'
+              >
+                Retry session details
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )
+    ) : (
+      <CustomerCartPanel
+        activeOrder={activeOrder}
+        canEditCart={canEditCart}
+        canPlaceOrder={canEditCart && Boolean(mySharedCartSection?.lines.length) && !activeOrder}
+        isApplyingPromo={validatePromoState.isLoading}
+        isMutatingCart={
+          addSharedCartLineState.isLoading ||
+          updateSharedCartLineState.isLoading ||
+          deleteSharedCartLineState.isLoading
         }
-      }}
-      orderingMessage={orderingMessage}
-      placeOrderMessage={placeOrderMessage}
-      pricing={pricing}
-      promoAlert={promoAlert}
-      promoCode={promoCode}
-      restaurantName={context.restaurant.name}
-      sessionLabel={participantSummary}
-      sharedCartSections={sharedCartSections}
-      tableNumber={context.table.number}
-    />
-  )
+        isPlacingOrder={updateTableSessionReadinessState.isLoading}
+        onApplyPromo={handleApplyPromo}
+        onBrowseMenu={openMenu}
+        onChangeQuantity={handleChangeQuantity}
+        onClearCart={handleClearCart}
+        onPlaceOrder={handlePlaceOrder}
+        onPromoCodeChange={setPromoCode}
+        onRemoveItem={handleRemoveItem}
+        onRemovePromo={handleRemovePromo}
+        onTrackOrder={() => {
+          if (activeOrder) {
+            void navigate(`/order/${activeOrder.id}`)
+          }
+        }}
+        orderingMessage={orderingMessage}
+        placeOrderMessage={placeOrderMessage}
+        pricing={pricing}
+        promoAlert={promoAlert}
+        promoCode={promoCode}
+        restaurantName={context.restaurant.name}
+        sessionLabel={participantSummary}
+        sharedCartSections={sharedCartSections}
+        tableNumber={context.table.number}
+      />
+    )
 
   return (
     <CustomerShell

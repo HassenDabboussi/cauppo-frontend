@@ -352,17 +352,19 @@ describe('baseApi public auth carriers', () => {
       binding: null,
     })
 
-    await expect(store.dispatch(ownerApi.endpoints.getOwnerOrganization.initiate()).unwrap()).rejects
-      .toMatchObject({
-        status: 403,
-        code: 'ACTIVE_ROLE_REQUIRED',
-      })
+    await expect(
+      store.dispatch(ownerApi.endpoints.getOwnerOrganization.initiate()).unwrap(),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: 'ACTIVE_ROLE_REQUIRED',
+    })
 
-    await expect(store.dispatch(feedbackApi.endpoints.getOwnerFeedback.initiate()).unwrap()).rejects
-      .toMatchObject({
-        status: 403,
-        code: 'ACTIVE_ROLE_REQUIRED',
-      })
+    await expect(
+      store.dispatch(feedbackApi.endpoints.getOwnerFeedback.initiate()).unwrap(),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: 'ACTIVE_ROLE_REQUIRED',
+    })
 
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -427,9 +429,7 @@ describe('baseApi public auth carriers', () => {
     })
 
     await expect(
-      blockedStore
-        .dispatch(analyticsApi.endpoints.getOwnerFeedbackGlobal.initiate())
-        .unwrap(),
+      blockedStore.dispatch(analyticsApi.endpoints.getOwnerFeedbackGlobal.initiate()).unwrap(),
     ).rejects.toMatchObject({
       status: 403,
       code: 'ACTIVE_ROLE_REQUIRED',
@@ -547,12 +547,13 @@ describe('baseApi public auth carriers', () => {
       message: 'Active-role public ingress is proof-only and disabled for this runtime',
     })
 
-    await expect(store.dispatch(feedbackApi.endpoints.getOwnerFeedback.initiate()).unwrap()).rejects
-      .toMatchObject({
-        status: 403,
-        code: 'FORBIDDEN',
-        message: 'Active-role public ingress is proof-only and disabled for this runtime',
-      })
+    await expect(
+      store.dispatch(feedbackApi.endpoints.getOwnerFeedback.initiate()).unwrap(),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Active-role public ingress is proof-only and disabled for this runtime',
+    })
 
     expect(store.getState().auth.activeRole?.activeRoleSessionRef).toBe('ars_owner_123')
     expect(store.getState().auth.recovery).toBeNull()
@@ -587,7 +588,9 @@ describe('baseApi public auth carriers', () => {
 
     const store = createStore()
 
-    await store.dispatch(tableApi.endpoints.getTableContext.initiate({ tableId: 'table-123' })).unwrap()
+    await store
+      .dispatch(tableApi.endpoints.getTableContext.initiate({ tableId: 'table-123' }))
+      .unwrap()
     await store.dispatch(tableApi.endpoints.getMenu.initiate({ menuId: 'menu-123' })).unwrap()
     await store
       .dispatch(tableApi.endpoints.searchMenu.initiate({ menuId: 'menu-123', q: 'pizza' }))
@@ -664,9 +667,7 @@ describe('baseApi public auth carriers', () => {
 
     await expect(
       blockedStore
-        .dispatch(
-          task2LaneAOrderProbeApi.endpoints.getTask2LaneAProtectedOrderListProbe.initiate(),
-        )
+        .dispatch(task2LaneAOrderProbeApi.endpoints.getTask2LaneAProtectedOrderListProbe.initiate())
         .unwrap(),
     ).rejects.toMatchObject({
       status: 403,

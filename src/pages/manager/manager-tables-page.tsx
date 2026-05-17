@@ -80,10 +80,10 @@ export function ManagerTablesPage() {
   )
 
   const editingTable = editingTableId
-    ? tables.find((table) => table.id === editingTableId) ?? null
+    ? (tables.find((table) => table.id === editingTableId) ?? null)
     : null
   const regeneratingTable = regenerateTableId
-    ? tables.find((table) => table.id === regenerateTableId) ?? null
+    ? (tables.find((table) => table.id === regenerateTableId) ?? null)
     : null
 
   const openCreateTableDialog = () => {
@@ -202,7 +202,10 @@ export function ManagerTablesPage() {
       />
 
       {notice ? (
-        <Alert className={alertClassName} variant={notice.tone === 'destructive' ? 'destructive' : 'default'}>
+        <Alert
+          className={alertClassName}
+          variant={notice.tone === 'destructive' ? 'destructive' : 'default'}
+        >
           <AlertCircle className='h-4 w-4' aria-hidden='true' />
           <AlertTitle>{notice.title}</AlertTitle>
           <AlertDescription>{notice.description}</AlertDescription>
@@ -214,7 +217,8 @@ export function ManagerTablesPage() {
           <AlertCircle className='h-4 w-4 animate-pulse' aria-hidden='true' />
           <AlertTitle>Loading tables workspace</AlertTitle>
           <AlertDescription>
-            Cauppo is fetching the live table list, status, and current QR metadata for this manager context.
+            Cauppo is fetching the live table list, status, and current QR metadata for this manager
+            context.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -235,7 +239,9 @@ export function ManagerTablesPage() {
         <Alert className='border-amber-200 bg-amber-50 text-amber-900'>
           <AlertTitle>Occupancy context is recoverable, not authoritative</AlertTitle>
           <AlertDescription>
-            The current menu-service architecture may still serialize `currentOrderId` as null until the cross-service order-state contract is completed. Treat backend conflict responses as the authority for delete or deactivate blockers.
+            The current menu-service architecture may still serialize `currentOrderId` as null until
+            the cross-service order-state contract is completed. Treat backend conflict responses as
+            the authority for delete or deactivate blockers.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -244,7 +250,10 @@ export function ManagerTablesPage() {
         <Alert>
           <AlertTitle>QR version metadata is partially degraded</AlertTitle>
           <AlertDescription>
-            Menu-service returns the current `qrCodeUrl`, but it does not guarantee a separate version field. This workspace shows replacement-required warnings after live regenerations and falls back to “Version unavailable” when the URL cannot be parsed safely.
+            Menu-service returns the current `qrCodeUrl`, but it does not guarantee a separate
+            version field. This workspace shows replacement-required warnings after live
+            regenerations and falls back to “Version unavailable” when the URL cannot be parsed
+            safely.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -277,7 +286,9 @@ export function ManagerTablesPage() {
         <Card className='border-border bg-surface/95 shadow-sm'>
           <CardContent className='flex items-center gap-4 p-5'>
             <div className='flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700'>
-              <Badge className='border-0 bg-transparent p-0 text-current hover:bg-transparent'>Live</Badge>
+              <Badge className='border-0 bg-transparent p-0 text-current hover:bg-transparent'>
+                Live
+              </Badge>
             </div>
             <div>
               <p className='text-sm text-neutral-500'>Occupied</p>
@@ -362,7 +373,8 @@ export function ManagerTablesPage() {
         <Alert>
           <AlertTitle>Syncing manager tables</AlertTitle>
           <AlertDescription>
-            Cauppo is reconciling the latest table mutations and QR lifecycle state with menu-service.
+            Cauppo is reconciling the latest table mutations and QR lifecycle state with
+            menu-service.
           </AlertDescription>
         </Alert>
       ) : null}

@@ -1,4 +1,11 @@
-import { BarChart3, CalendarRange, Package, ShoppingCart, Sparkles, TicketPercent } from 'lucide-react'
+import {
+  BarChart3,
+  CalendarRange,
+  Package,
+  ShoppingCart,
+  Sparkles,
+  TicketPercent,
+} from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -56,12 +63,14 @@ export function PromotionSummaryCard({
         {
           label: 'Total discount given',
           value: analytics.totalDiscountGivenLabel,
-          supportingText: 'Live promotion-detail metric from GET /v1/manager/promotions/{promotionId}.',
+          supportingText:
+            'Live promotion-detail metric from GET /v1/manager/promotions/{promotionId}.',
         },
         {
           label: 'Uses this week',
           value: analytics.usesThisWeek.toString(),
-          supportingText: 'Short-horizon redemption velocity from the promotion-detail stats contract.',
+          supportingText:
+            'Short-horizon redemption velocity from the promotion-detail stats contract.',
         },
         {
           label: 'Uses this month',
@@ -109,7 +118,10 @@ export function PromotionSummaryCard({
             {scope}
           </Badge>
           {applicationKind === 'code' && promoCode ? (
-            <Badge className='border-neutral-200 bg-white font-mono text-neutral-dark' variant='outline'>
+            <Badge
+              className='border-neutral-200 bg-white font-mono text-neutral-dark'
+              variant='outline'
+            >
               {promoCode}
             </Badge>
           ) : null}
@@ -118,8 +130,8 @@ export function PromotionSummaryCard({
         <div className='space-y-1'>
           <CardTitle className='text-lg'>Campaign behavior summary</CardTitle>
           <CardDescription className='text-sm leading-relaxed text-neutral-600'>
-            The modal keeps promotion logic and detail metrics visible while the workspace stays aligned
-            to the live promotions and menu adapters.
+            The modal keeps promotion logic and detail metrics visible while the workspace stays
+            aligned to the live promotions and menu adapters.
           </CardDescription>
         </div>
       </CardHeader>
@@ -155,12 +167,17 @@ export function PromotionSummaryCard({
 
           <div className='grid gap-3 sm:grid-cols-2'>
             {analyticsItems.map((item) => (
-              <div className='rounded-2xl border border-white/70 bg-white/85 p-4 shadow-sm' key={item.label}>
+              <div
+                className='rounded-2xl border border-white/70 bg-white/85 p-4 shadow-sm'
+                key={item.label}
+              >
                 <p className='text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                   {item.label}
                 </p>
                 <p className='mt-2 text-xl font-semibold text-neutral-dark'>{item.value}</p>
-                <p className='mt-1 text-sm leading-relaxed text-neutral-600'>{item.supportingText}</p>
+                <p className='mt-1 text-sm leading-relaxed text-neutral-600'>
+                  {item.supportingText}
+                </p>
               </div>
             ))}
           </div>
@@ -173,8 +190,8 @@ export function PromotionSummaryCard({
               Timing and gating
             </div>
             <p className='mt-2 text-sm leading-relaxed text-neutral-600'>
-              Date windows control when a promotion can run. Usage constraints remain visible so managers
-              can cap campaign exposure before activation.
+              Date windows control when a promotion can run. Usage constraints remain visible so
+              managers can cap campaign exposure before activation.
             </p>
           </div>
 
@@ -186,19 +203,28 @@ export function PromotionSummaryCard({
             <div className='mt-3 flex flex-wrap gap-2'>
               {usageConstraints.length > 0 ? (
                 usageConstraints.map((constraint) => (
-                  <Badge className='border-neutral-200 bg-surface text-neutral-dark' key={constraint} variant='outline'>
+                  <Badge
+                    className='border-neutral-200 bg-surface text-neutral-dark'
+                    key={constraint}
+                    variant='outline'
+                  >
                     {constraint}
                   </Badge>
                 ))
               ) : (
-                <Badge className='border-dashed border-neutral-300 bg-transparent text-neutral-500' variant='outline'>
+                <Badge
+                  className='border-dashed border-neutral-300 bg-transparent text-neutral-500'
+                  variant='outline'
+                >
                   No optional usage caps set yet
                 </Badge>
               )}
 
               {scope === 'ITEM' ? (
                 <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
-                  {targetItems.length > 0 ? `${targetItems.length} selected menu item${targetItems.length === 1 ? '' : 's'}` : 'No item targets selected yet'}
+                  {targetItems.length > 0
+                    ? `${targetItems.length} selected menu item${targetItems.length === 1 ? '' : 's'}`
+                    : 'No item targets selected yet'}
                 </Badge>
               ) : null}
             </div>
@@ -206,7 +232,11 @@ export function PromotionSummaryCard({
               <div className='mt-3 flex flex-wrap gap-2'>
                 {targetItems.length > 0 ? (
                   targetItems.map((targetItem) => (
-                    <Badge className='border-neutral-200 bg-white text-neutral-dark' key={targetItem} variant='outline'>
+                    <Badge
+                      className='border-neutral-200 bg-white text-neutral-dark'
+                      key={targetItem}
+                      variant='outline'
+                    >
                       {targetItem}
                     </Badge>
                   ))
@@ -220,8 +250,8 @@ export function PromotionSummaryCard({
             <div className='mt-3 flex items-start gap-2 rounded-2xl border border-neutral-200/80 bg-white/70 px-3 py-2 text-sm text-neutral-600'>
               <TicketPercent className='mt-0.5 h-4 w-4 shrink-0 text-primary' />
               <p>
-                This summary reads the current detail contract and stays aligned to the same item-target
-                labels used by the live menu workspace.
+                This summary reads the current detail contract and stays aligned to the same
+                item-target labels used by the live menu workspace.
               </p>
             </div>
           </div>

@@ -68,15 +68,18 @@ export const completeAppOwnedLogin = async (
 
 export const expectCustomerSessionReady = async (page: Page) => {
   await expect
-    .poll(async () => {
-      try {
-        const session = await readStoredAuthSession(page)
+    .poll(
+      async () => {
+        try {
+          const session = await readStoredAuthSession(page)
 
-        return session.activeRole?.selectedRole.role ?? null
-      } catch {
-        return null
-      }
-    }, { timeout: 60_000 })
+          return session.activeRole?.selectedRole.role ?? null
+        } catch {
+          return null
+        }
+      },
+      { timeout: 60_000 },
+    )
     .toBe('CUSTOMER')
 
   await expect(page).toHaveURL(/\/scanner$/)
@@ -122,55 +125,57 @@ export const waitForMailpitResetUrl = async (email: string) => {
   let matchedResetUrl: string | null = null
 
   await expect
-    .poll(async () => {
-      const listingResponse = await fetch('http://127.0.0.1:8025/api/v1/messages', {
-        headers: mailpitHeaders,
-      })
+    .poll(
+      async () => {
+        const listingResponse = await fetch('http://127.0.0.1:8025/api/v1/messages', {
+          headers: mailpitHeaders,
+        })
 
-      if (!listingResponse.ok) {
-        return null
-      }
+        if (!listingResponse.ok) {
+          return null
+        }
 
-      const listing = (await listingResponse.json()) as {
-        messages?: Array<Record<string, unknown>>
-      }
-      const message = listing.messages?.find(
-        (candidate) =>
-          Array.isArray(candidate.To) &&
-          candidate.To.some(
-            (recipient) =>
-              typeof recipient === 'object' &&
-              recipient !== null &&
-              'Address' in recipient &&
-              recipient.Address === email,
-          ),
-      )
+        const listing = (await listingResponse.json()) as {
+          messages?: Array<Record<string, unknown>>
+        }
+        const message = listing.messages?.find(
+          (candidate) =>
+            Array.isArray(candidate.To) &&
+            candidate.To.some(
+              (recipient) =>
+                typeof recipient === 'object' &&
+                recipient !== null &&
+                'Address' in recipient &&
+                recipient.Address === email,
+            ),
+        )
 
-      if (!message || typeof message.ID !== 'string') {
-        return null
-      }
+        if (!message || typeof message.ID !== 'string') {
+          return null
+        }
 
-      const detailResponse = await fetch(
-        `http://127.0.0.1:8025/api/v1/message/${message.ID}`,
-        { headers: mailpitHeaders },
-      )
+        const detailResponse = await fetch(`http://127.0.0.1:8025/api/v1/message/${message.ID}`, {
+          headers: mailpitHeaders,
+        })
 
-      if (!detailResponse.ok) {
-        return null
-      }
+        if (!detailResponse.ok) {
+          return null
+        }
 
-      const detail = (await detailResponse.json()) as Record<string, unknown>
-      const resetUrl = findResetUrl(detail)
+        const detail = (await detailResponse.json()) as Record<string, unknown>
+        const resetUrl = findResetUrl(detail)
 
-      if (!resetUrl) {
-        return null
-      }
+        if (!resetUrl) {
+          return null
+        }
 
-      matchedMessageId = message.ID
-      matchedResetUrl = resetUrl
+        matchedMessageId = message.ID
+        matchedResetUrl = resetUrl
 
-      return resetUrl
-    }, { timeout: 60_000 })
+        return resetUrl
+      },
+      { timeout: 60_000 },
+    )
     .not.toBeNull()
 
   if (!matchedMessageId || !matchedResetUrl) {
@@ -190,7 +195,9 @@ export const completePasswordResetThroughBrowser = async (page: Page, resetUrl: 
   expect(token, `Reset URL did not include a token/code: ${resetUrl}`).toBeTruthy()
 
   await page.goto(`/reset-password?token=${encodeURIComponent(token ?? '')}`)
-  await expect(page.getByRole('button', { name: 'Update password' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('button', { name: 'Update password' })).toBeVisible({
+    timeout: 60_000,
+  })
   await page.locator('#reset-password').fill(finalAuthNewPassword)
   await page.locator('#reset-confirm-password').fill(finalAuthNewPassword)
   await page.getByRole('button', { name: 'Update password' }).click()

@@ -174,15 +174,20 @@ const managerMenuWorkspaceTag = { type: 'Menu' as const, id: 'MANAGER_WORKSPACE'
 const managerPromotionsWorkspaceTag = { type: 'Menu' as const, id: 'MANAGER_PROMOTIONS_WORKSPACE' }
 const managerTablesWorkspaceTag = { type: 'Table' as const, id: 'MANAGER_TABLES_WORKSPACE' }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
 const readString = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback)
 const readNullableString = (value: unknown) => (typeof value === 'string' ? value : null)
-const readNumber = (value: unknown, fallback = 0) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback)
+const readNumber = (value: unknown, fallback = 0) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : fallback
 const readNullableNumber = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
-const readBoolean = (value: unknown, fallback = false) => (typeof value === 'boolean' ? value : fallback)
+const readBoolean = (value: unknown, fallback = false) =>
+  typeof value === 'boolean' ? value : fallback
 
-const normalizeManagerMenuCategory = (category: ManagerMenuCategoryWire): ManagerMenuCategorySummary => ({
+const normalizeManagerMenuCategory = (
+  category: ManagerMenuCategoryWire,
+): ManagerMenuCategorySummary => ({
   id: readString(category.id),
   name: readString(category.name, 'Untitled category'),
   sortOrder: readNumber(category.sortOrder, 0),
@@ -203,12 +208,16 @@ const normalizeManagerMenuResponse = (response: ManagerMenuResponseWire): Manage
   id: readString(response.id),
   name: readString(response.name, 'Menu'),
   restaurantId: readString(response.restaurantId),
-  categories: Array.isArray(response.categories) ? response.categories.map(normalizeManagerMenuCategory) : [],
+  categories: Array.isArray(response.categories)
+    ? response.categories.map(normalizeManagerMenuCategory)
+    : [],
   summary: normalizeManagerMenuSummary(response.summary),
   updatedAt: readString(response.updatedAt),
 })
 
-const normalizeManagerCategoryItemListItem = (item: ManagerCategoryItemsListItemWire): ManagerCategoryItemsListItem => ({
+const normalizeManagerCategoryItemListItem = (
+  item: ManagerCategoryItemsListItemWire,
+): ManagerCategoryItemsListItem => ({
   id: readString(item.id),
   name: readString(item.name, 'Untitled item'),
   description: readString(item.description),
@@ -220,10 +229,14 @@ const normalizeManagerCategoryItemListItem = (item: ManagerCategoryItemsListItem
   updatedAt: readNullableString(item.updatedAt),
 })
 
-const normalizeManagerCategoryItems = (response: ManagerCategoryItemsWire): ManagerCategoryItemsResponse => ({
+const normalizeManagerCategoryItems = (
+  response: ManagerCategoryItemsWire,
+): ManagerCategoryItemsResponse => ({
   categoryId: readString(response.categoryId),
   categoryName: readString(response.categoryName, 'Unknown category'),
-  items: Array.isArray(response.items) ? response.items.map(normalizeManagerCategoryItemListItem) : [],
+  items: Array.isArray(response.items)
+    ? response.items.map(normalizeManagerCategoryItemListItem)
+    : [],
   total: readNumber(response.total, Array.isArray(response.items) ? response.items.length : 0),
 })
 
@@ -233,7 +246,9 @@ const normalizeManagerMenuItemExtra = (extra: ManagerMenuItemExtraWire): Manager
   price: readNumber(extra.price, 0),
 })
 
-const normalizeManagerMenuItemDetail = (response: ManagerMenuItemDetailWire): ManagerMenuItemDetail => ({
+const normalizeManagerMenuItemDetail = (
+  response: ManagerMenuItemDetailWire,
+): ManagerMenuItemDetail => ({
   id: readString(response.id),
   categoryId: readString(response.categoryId),
   categoryName: readString(response.categoryName, 'Unknown category'),
@@ -256,7 +271,9 @@ const normalizeManagerExtraSummary = (response: ManagerExtraSummaryWire): Manage
   updatedAt: readNullableString(response.updatedAt),
 })
 
-const normalizeManagerExtrasList = (response: ManagerExtrasListWire): ManagerExtrasListResponse => ({
+const normalizeManagerExtrasList = (
+  response: ManagerExtrasListWire,
+): ManagerExtrasListResponse => ({
   extras: Array.isArray(response.extras) ? response.extras.map(normalizeManagerExtraSummary) : [],
   total: readNumber(response.total, Array.isArray(response.extras) ? response.extras.length : 0),
 })
@@ -273,7 +290,9 @@ const normalizeManagerTableSummary = (response: ManagerTableSummaryWire): Manage
 })
 
 const normalizeManagerTablesList = (response: ManagerTablesListWire): ManagerTablesListResponse => {
-  const tables = Array.isArray(response.tables) ? response.tables.map(normalizeManagerTableSummary) : []
+  const tables = Array.isArray(response.tables)
+    ? response.tables.map(normalizeManagerTableSummary)
+    : []
   const activeCount = tables.filter((table) => table.isActive).length
   const inactiveCount = tables.length - activeCount
   const occupiedCount = tables.filter((table) => Boolean(table.currentOrderId)).length
@@ -305,7 +324,9 @@ const normalizeManagerTableCurrentOrder = (
   }
 }
 
-const normalizeManagerTableStats = (response: ManagerTableStatsWire | null | undefined): ManagerTableStats | null => {
+const normalizeManagerTableStats = (
+  response: ManagerTableStatsWire | null | undefined,
+): ManagerTableStats | null => {
   if (!response) {
     return null
   }
@@ -354,28 +375,40 @@ const normalizeManagerTableQrDownloadPayload = (
   response: ManagerTableQrDownloadPayloadWire,
 ): ManagerTableQrDownloadPayload => ({
   blob: response.blob instanceof Blob ? response.blob : new Blob(),
-  contentDisposition: typeof response.contentDisposition === 'string' ? response.contentDisposition : null,
+  contentDisposition:
+    typeof response.contentDisposition === 'string' ? response.contentDisposition : null,
   contentType: typeof response.contentType === 'string' ? response.contentType : null,
 })
 
-const normalizeManagerPromotionListItem = (response: ManagerPromotionListItemWire): ManagerPromotionListItem => ({
+const normalizeManagerPromotionListItem = (
+  response: ManagerPromotionListItemWire,
+): ManagerPromotionListItem => ({
   id: readString(response.id),
   name: readString(response.name, 'Untitled promotion'),
   description: readString(response.description),
-  discountType: readString(response.discountType, 'PERCENTAGE') as ManagerPromotionListItem['discountType'],
+  discountType: readString(
+    response.discountType,
+    'PERCENTAGE',
+  ) as ManagerPromotionListItem['discountType'],
   discountValue: readNumber(response.discountValue, 0),
   startDate: readString(response.startDate),
   endDate: readString(response.endDate),
   isActive: readBoolean(response.isActive, false),
   promoCode: readNullableString(response.promoCode),
-  applicationType: readString(response.applicationType, 'AUTOMATIC') as ManagerPromotionListItem['applicationType'],
+  applicationType: readString(
+    response.applicationType,
+    'AUTOMATIC',
+  ) as ManagerPromotionListItem['applicationType'],
   scope: readString(response.scope, 'ORDER') as ManagerPromotionListItem['scope'],
   maxUses: readNullableNumber(response.maxUses),
   maxUsesPerCustomer: readNullableNumber(response.maxUsesPerCustomer),
   minOrderAmount: readNullableNumber(response.minOrderAmount),
   currentUses: readNumber(response.currentUses, 0),
   itemCount: readNumber(response.itemCount, 0),
-  status: readString(response.status, response.isActive ? 'active' : 'inactive') as ManagerPromotionListItem['status'],
+  status: readString(
+    response.status,
+    response.isActive ? 'active' : 'inactive',
+  ) as ManagerPromotionListItem['status'],
   createdAt: readString(response.createdAt),
 })
 
@@ -397,9 +430,18 @@ const normalizeManagerPromotionsList = (
       hasPrevious: readBoolean(response.pagination?.hasPrevious, false),
     },
     summary: {
-      activeCount: readNumber(response.summary?.activeCount, promotions.filter((promotion) => promotion.isActive).length),
-      scheduledCount: readNumber(response.summary?.scheduledCount, promotions.filter((promotion) => promotion.status === 'scheduled').length),
-      expiredCount: readNumber(response.summary?.expiredCount, promotions.filter((promotion) => promotion.status === 'expired').length),
+      activeCount: readNumber(
+        response.summary?.activeCount,
+        promotions.filter((promotion) => promotion.isActive).length,
+      ),
+      scheduledCount: readNumber(
+        response.summary?.scheduledCount,
+        promotions.filter((promotion) => promotion.status === 'scheduled').length,
+      ),
+      expiredCount: readNumber(
+        response.summary?.expiredCount,
+        promotions.filter((promotion) => promotion.status === 'expired').length,
+      ),
       totalRedeemedThisMonth: readNumber(
         response.summary?.totalRedeemedThisMonth,
         promotions.reduce((total, promotion) => total + promotion.currentUses, 0),
@@ -417,30 +459,42 @@ const normalizeManagerPromotionTargetItem = (
   promotionalPrice: readNullableNumber(response.promotionalPrice),
 })
 
-const normalizeManagerPromotionStats = (response?: ManagerPromotionStatsWire): ManagerPromotionStats => ({
+const normalizeManagerPromotionStats = (
+  response?: ManagerPromotionStatsWire,
+): ManagerPromotionStats => ({
   totalUses: readNumber(response?.totalUses, 0),
   totalDiscountGiven: readNumber(response?.totalDiscountGiven, 0),
   usesThisWeek: readNumber(response?.usesThisWeek, 0),
   usesThisMonth: readNumber(response?.usesThisMonth, 0),
 })
 
-const normalizeManagerPromotionDetail = (response: ManagerPromotionDetailWire): ManagerPromotionDetail => ({
+const normalizeManagerPromotionDetail = (
+  response: ManagerPromotionDetailWire,
+): ManagerPromotionDetail => ({
   id: readString(response.id),
   name: readString(response.name, 'Untitled promotion'),
   description: readString(response.description),
-  discountType: readString(response.discountType, 'PERCENTAGE') as ManagerPromotionDetail['discountType'],
+  discountType: readString(
+    response.discountType,
+    'PERCENTAGE',
+  ) as ManagerPromotionDetail['discountType'],
   discountValue: readNumber(response.discountValue, 0),
   startDate: readString(response.startDate),
   endDate: readString(response.endDate),
   isActive: readBoolean(response.isActive, false),
   promoCode: readNullableString(response.promoCode),
-  applicationType: readString(response.applicationType, 'AUTOMATIC') as ManagerPromotionDetail['applicationType'],
+  applicationType: readString(
+    response.applicationType,
+    'AUTOMATIC',
+  ) as ManagerPromotionDetail['applicationType'],
   scope: readString(response.scope, 'ORDER') as ManagerPromotionDetail['scope'],
   maxUses: readNullableNumber(response.maxUses),
   maxUsesPerCustomer: readNullableNumber(response.maxUsesPerCustomer),
   minOrderAmount: readNullableNumber(response.minOrderAmount),
   currentUses: readNumber(response.currentUses, 0),
-  items: Array.isArray(response.items) ? response.items.map(normalizeManagerPromotionTargetItem) : [],
+  items: Array.isArray(response.items)
+    ? response.items.map(normalizeManagerPromotionTargetItem)
+    : [],
   stats: normalizeManagerPromotionStats(response.stats),
   createdAt: readString(response.createdAt),
   updatedAt: readNullableString(response.updatedAt),
@@ -495,7 +549,9 @@ const normalizeDeleteReceipt = (response: unknown): DeleteManagerEntityReceipt =
   }
 }
 
-const normalizeAvailabilityResponse = (response: unknown): UpdateManagerMenuItemAvailabilityResponse => {
+const normalizeAvailabilityResponse = (
+  response: unknown,
+): UpdateManagerMenuItemAvailabilityResponse => {
   const record = isRecord(response) ? response : {}
   return {
     id: readString(record.id),
@@ -516,8 +572,10 @@ const normalizeImageResponse = (response: unknown): UpdateManagerMenuItemImageRe
 }
 
 type QueryResult<TData> = { data: TData } | { error: ApiError }
-const hasQueryError = <TData>(result: QueryResult<TData>): result is { error: ApiError } => 'error' in result
-const hasQueryData = <TData>(result: QueryResult<TData>): result is { data: TData } => 'data' in result
+const hasQueryError = <TData>(result: QueryResult<TData>): result is { error: ApiError } =>
+  'error' in result
+const hasQueryData = <TData>(result: QueryResult<TData>): result is { data: TData } =>
+  'data' in result
 
 const runQuery = async <TWire, TData>(
   request: string | FetchArgs,
@@ -598,41 +656,74 @@ export const menuApi = baseApi.injectEndpoints({
       },
       providesTags: (result) => [
         managerMenuWorkspaceTag,
-        ...(result?.categories.map((category) => ({ type: 'Menu' as const, id: `CATEGORY:${category.id}` })) ?? []),
+        ...(result?.categories.map((category) => ({
+          type: 'Menu' as const,
+          id: `CATEGORY:${category.id}`,
+        })) ?? []),
         ...(result?.items.map((item) => ({ type: 'Menu' as const, id: `ITEM:${item.id}` })) ?? []),
-        ...(result?.extras.map((extra) => ({ type: 'Menu' as const, id: `EXTRA:${extra.id}` })) ?? []),
+        ...(result?.extras.map((extra) => ({ type: 'Menu' as const, id: `EXTRA:${extra.id}` })) ??
+          []),
       ],
     }),
     createManagerCategory: builder.mutation<ManagerMenuCategorySummary, CreateManagerCategoryBody>({
       query: (body) => ({ body, method: 'POST', url: MANAGER_MENU_ENDPOINTS.categories }),
-      transformResponse: (response: ManagerMenuCategoryWire) => normalizeManagerMenuCategory(response),
+      transformResponse: (response: ManagerMenuCategoryWire) =>
+        normalizeManagerMenuCategory(response),
       invalidatesTags: ['Menu'],
     }),
-    updateManagerCategory: builder.mutation<ManagerMenuCategorySummary, { categoryId: string; body: UpdateManagerCategoryBody }>({
-      query: ({ body, categoryId }) => ({ body, method: 'PUT', url: MANAGER_MENU_ENDPOINTS.categoryById(categoryId) }),
-      transformResponse: (response: ManagerMenuCategoryWire) => normalizeManagerMenuCategory(response),
+    updateManagerCategory: builder.mutation<
+      ManagerMenuCategorySummary,
+      { categoryId: string; body: UpdateManagerCategoryBody }
+    >({
+      query: ({ body, categoryId }) => ({
+        body,
+        method: 'PUT',
+        url: MANAGER_MENU_ENDPOINTS.categoryById(categoryId),
+      }),
+      transformResponse: (response: ManagerMenuCategoryWire) =>
+        normalizeManagerMenuCategory(response),
       invalidatesTags: ['Menu'],
     }),
     deleteManagerCategory: builder.mutation<void, { categoryId: string }>({
-      query: ({ categoryId }) => ({ method: 'DELETE', url: MANAGER_MENU_ENDPOINTS.categoryById(categoryId) }),
+      query: ({ categoryId }) => ({
+        method: 'DELETE',
+        url: MANAGER_MENU_ENDPOINTS.categoryById(categoryId),
+      }),
       invalidatesTags: ['Menu'],
     }),
-    reorderManagerCategories: builder.mutation<{ categories: ReadonlyArray<ManagerMenuCategorySummary>; updatedAt: string }, ReorderManagerCategoriesBody>({
+    reorderManagerCategories: builder.mutation<
+      { categories: ReadonlyArray<ManagerMenuCategorySummary>; updatedAt: string },
+      ReorderManagerCategoriesBody
+    >({
       query: (body) => ({ body, method: 'PATCH', url: MANAGER_MENU_ENDPOINTS.reorderCategories }),
-      transformResponse: (response: { categories?: ReadonlyArray<ManagerMenuCategoryWire>; updatedAt?: string }) => ({
-        categories: Array.isArray(response.categories) ? response.categories.map(normalizeManagerMenuCategory) : [],
+      transformResponse: (response: {
+        categories?: ReadonlyArray<ManagerMenuCategoryWire>
+        updatedAt?: string
+      }) => ({
+        categories: Array.isArray(response.categories)
+          ? response.categories.map(normalizeManagerMenuCategory)
+          : [],
         updatedAt: readString(response.updatedAt),
       }),
       invalidatesTags: ['Menu'],
     }),
     createManagerMenuItem: builder.mutation<ManagerMenuItemDetail, CreateManagerMenuItemBody>({
       query: (body) => ({ body, method: 'POST', url: MANAGER_MENU_ENDPOINTS.items }),
-      transformResponse: (response: ManagerMenuItemDetailWire) => normalizeManagerMenuItemDetail(response),
+      transformResponse: (response: ManagerMenuItemDetailWire) =>
+        normalizeManagerMenuItemDetail(response),
       invalidatesTags: ['Menu'],
     }),
-    updateManagerMenuItem: builder.mutation<ManagerMenuItemDetail, { itemId: string; body: UpdateManagerMenuItemBody }>({
-      query: ({ body, itemId }) => ({ body, method: 'PUT', url: MANAGER_MENU_ENDPOINTS.itemById(itemId) }),
-      transformResponse: (response: ManagerMenuItemDetailWire) => normalizeManagerMenuItemDetail(response),
+    updateManagerMenuItem: builder.mutation<
+      ManagerMenuItemDetail,
+      { itemId: string; body: UpdateManagerMenuItemBody }
+    >({
+      query: ({ body, itemId }) => ({
+        body,
+        method: 'PUT',
+        url: MANAGER_MENU_ENDPOINTS.itemById(itemId),
+      }),
+      transformResponse: (response: ManagerMenuItemDetailWire) =>
+        normalizeManagerMenuItemDetail(response),
       invalidatesTags: ['Menu'],
     }),
     deleteManagerMenuItem: builder.mutation<DeleteManagerEntityReceipt, { itemId: string }>({
@@ -640,39 +731,71 @@ export const menuApi = baseApi.injectEndpoints({
       transformResponse: normalizeDeleteReceipt,
       invalidatesTags: ['Menu'],
     }),
-    updateManagerMenuItemAvailability: builder.mutation<UpdateManagerMenuItemAvailabilityResponse, { itemId: string; body: UpdateManagerMenuItemAvailabilityBody }>({
-      query: ({ body, itemId }) => ({ body, method: 'PATCH', url: MANAGER_MENU_ENDPOINTS.itemAvailability(itemId) }),
+    updateManagerMenuItemAvailability: builder.mutation<
+      UpdateManagerMenuItemAvailabilityResponse,
+      { itemId: string; body: UpdateManagerMenuItemAvailabilityBody }
+    >({
+      query: ({ body, itemId }) => ({
+        body,
+        method: 'PATCH',
+        url: MANAGER_MENU_ENDPOINTS.itemAvailability(itemId),
+      }),
       transformResponse: normalizeAvailabilityResponse,
       invalidatesTags: ['Menu'],
     }),
-    uploadManagerMenuItemImage: builder.mutation<UpdateManagerMenuItemImageResponse, { itemId: string; file: File }>({
-      query: ({ file, itemId }) => ({ body: buildMenuItemImageFormData(file), method: 'POST', url: MANAGER_MENU_ENDPOINTS.itemImage(itemId) }),
+    uploadManagerMenuItemImage: builder.mutation<
+      UpdateManagerMenuItemImageResponse,
+      { itemId: string; file: File }
+    >({
+      query: ({ file, itemId }) => ({
+        body: buildMenuItemImageFormData(file),
+        method: 'POST',
+        url: MANAGER_MENU_ENDPOINTS.itemImage(itemId),
+      }),
       transformResponse: normalizeImageResponse,
       invalidatesTags: ['Menu'],
     }),
-    deleteManagerMenuItemImage: builder.mutation<UpdateManagerMenuItemImageResponse, { itemId: string }>({
+    deleteManagerMenuItemImage: builder.mutation<
+      UpdateManagerMenuItemImageResponse,
+      { itemId: string }
+    >({
       query: ({ itemId }) => ({ method: 'DELETE', url: MANAGER_MENU_ENDPOINTS.itemImage(itemId) }),
       transformResponse: normalizeImageResponse,
       invalidatesTags: ['Menu'],
     }),
     createManagerExtra: builder.mutation<ManagerExtraSummary, CreateManagerExtraBody>({
       query: (body) => ({ body, method: 'POST', url: MANAGER_MENU_ENDPOINTS.extras }),
-      transformResponse: (response: ManagerExtraSummaryWire) => normalizeManagerExtraSummary(response),
+      transformResponse: (response: ManagerExtraSummaryWire) =>
+        normalizeManagerExtraSummary(response),
       invalidatesTags: ['Menu'],
     }),
-    updateManagerExtra: builder.mutation<ManagerExtraSummary, { extraId: string; body: UpdateManagerExtraBody }>({
-      query: ({ body, extraId }) => ({ body, method: 'PUT', url: MANAGER_MENU_ENDPOINTS.extraById(extraId) }),
-      transformResponse: (response: ManagerExtraSummaryWire) => normalizeManagerExtraSummary(response),
+    updateManagerExtra: builder.mutation<
+      ManagerExtraSummary,
+      { extraId: string; body: UpdateManagerExtraBody }
+    >({
+      query: ({ body, extraId }) => ({
+        body,
+        method: 'PUT',
+        url: MANAGER_MENU_ENDPOINTS.extraById(extraId),
+      }),
+      transformResponse: (response: ManagerExtraSummaryWire) =>
+        normalizeManagerExtraSummary(response),
       invalidatesTags: ['Menu'],
     }),
     deleteManagerExtra: builder.mutation<DeleteManagerEntityReceipt, { extraId: string }>({
-      query: ({ extraId }) => ({ method: 'DELETE', url: MANAGER_MENU_ENDPOINTS.extraById(extraId) }),
+      query: ({ extraId }) => ({
+        method: 'DELETE',
+        url: MANAGER_MENU_ENDPOINTS.extraById(extraId),
+      }),
       transformResponse: normalizeDeleteReceipt,
       invalidatesTags: ['Menu'],
     }),
     managerPromotionsWorkspace: builder.query<ManagerPromotionsWorkspaceResponse, void>({
       async queryFn(_arg, _api, _extraOptions, baseQuery) {
-        const listResult = await runQuery<ManagerPromotionsListResponseWire, ManagerPromotionsListResponse>(
+        const listResult = await runQuery<
+          ManagerPromotionsListResponseWire,
+          ManagerPromotionsListResponse
+        >(
           {
             params: { limit: 50, page: 1, sortBy: 'createdAt', sortOrder: 'desc' },
             url: MANAGER_PROMOTION_ENDPOINTS.promotions,
@@ -707,43 +830,105 @@ export const menuApi = baseApi.injectEndpoints({
       },
       providesTags: (result) => [
         managerPromotionsWorkspaceTag,
-        ...(result?.promotions.map((promotion) => ({ type: 'Menu' as const, id: `PROMOTION:${promotion.id}` })) ?? []),
+        ...(result?.promotions.map((promotion) => ({
+          type: 'Menu' as const,
+          id: `PROMOTION:${promotion.id}`,
+        })) ?? []),
       ],
     }),
     createManagerPromotion: builder.mutation<ManagerPromotionDetail, CreateManagerPromotionBody>({
       query: (body) => ({ body, method: 'POST', url: MANAGER_PROMOTION_ENDPOINTS.promotions }),
-      transformResponse: (response: ManagerPromotionDetailWire) => normalizeManagerPromotionDetail(response),
+      transformResponse: (response: ManagerPromotionDetailWire) =>
+        normalizeManagerPromotionDetail(response),
       invalidatesTags: [managerPromotionsWorkspaceTag],
     }),
-    updateManagerPromotion: builder.mutation<UpdateManagerPromotionResponse, { promotionId: string; body: UpdateManagerPromotionBody }>({
-      query: ({ body, promotionId }) => ({ body, method: 'PUT', url: MANAGER_PROMOTION_ENDPOINTS.promotionById(promotionId) }),
-      transformResponse: (response: UpdateManagerPromotionResponseWire) => normalizeUpdateManagerPromotionResponse(response),
-      invalidatesTags: (_result, _error, { promotionId }) => [managerPromotionsWorkspaceTag, { type: 'Menu' as const, id: `PROMOTION:${promotionId}` }],
+    updateManagerPromotion: builder.mutation<
+      UpdateManagerPromotionResponse,
+      { promotionId: string; body: UpdateManagerPromotionBody }
+    >({
+      query: ({ body, promotionId }) => ({
+        body,
+        method: 'PUT',
+        url: MANAGER_PROMOTION_ENDPOINTS.promotionById(promotionId),
+      }),
+      transformResponse: (response: UpdateManagerPromotionResponseWire) =>
+        normalizeUpdateManagerPromotionResponse(response),
+      invalidatesTags: (_result, _error, { promotionId }) => [
+        managerPromotionsWorkspaceTag,
+        { type: 'Menu' as const, id: `PROMOTION:${promotionId}` },
+      ],
     }),
     deleteManagerPromotion: builder.mutation<DeleteManagerEntityReceipt, { promotionId: string }>({
-      query: ({ promotionId }) => ({ method: 'DELETE', url: MANAGER_PROMOTION_ENDPOINTS.promotionById(promotionId) }),
+      query: ({ promotionId }) => ({
+        method: 'DELETE',
+        url: MANAGER_PROMOTION_ENDPOINTS.promotionById(promotionId),
+      }),
       transformResponse: normalizeDeleteReceipt,
-      invalidatesTags: (_result, _error, { promotionId }) => [managerPromotionsWorkspaceTag, { type: 'Menu' as const, id: `PROMOTION:${promotionId}` }],
+      invalidatesTags: (_result, _error, { promotionId }) => [
+        managerPromotionsWorkspaceTag,
+        { type: 'Menu' as const, id: `PROMOTION:${promotionId}` },
+      ],
     }),
-    activateManagerPromotion: builder.mutation<ManagerPromotionActivationResponse, { promotionId: string }>({
-      query: ({ promotionId }) => ({ method: 'POST', url: MANAGER_PROMOTION_ENDPOINTS.activatePromotion(promotionId) }),
-      transformResponse: (response: ManagerPromotionActivationResponseWire) => normalizeManagerPromotionActivationResponse(response),
-      invalidatesTags: (_result, _error, { promotionId }) => [managerPromotionsWorkspaceTag, { type: 'Menu' as const, id: `PROMOTION:${promotionId}` }],
+    activateManagerPromotion: builder.mutation<
+      ManagerPromotionActivationResponse,
+      { promotionId: string }
+    >({
+      query: ({ promotionId }) => ({
+        method: 'POST',
+        url: MANAGER_PROMOTION_ENDPOINTS.activatePromotion(promotionId),
+      }),
+      transformResponse: (response: ManagerPromotionActivationResponseWire) =>
+        normalizeManagerPromotionActivationResponse(response),
+      invalidatesTags: (_result, _error, { promotionId }) => [
+        managerPromotionsWorkspaceTag,
+        { type: 'Menu' as const, id: `PROMOTION:${promotionId}` },
+      ],
     }),
-    deactivateManagerPromotion: builder.mutation<ManagerPromotionActivationResponse, { promotionId: string }>({
-      query: ({ promotionId }) => ({ method: 'POST', url: MANAGER_PROMOTION_ENDPOINTS.deactivatePromotion(promotionId) }),
-      transformResponse: (response: ManagerPromotionActivationResponseWire) => normalizeManagerPromotionActivationResponse(response),
-      invalidatesTags: (_result, _error, { promotionId }) => [managerPromotionsWorkspaceTag, { type: 'Menu' as const, id: `PROMOTION:${promotionId}` }],
+    deactivateManagerPromotion: builder.mutation<
+      ManagerPromotionActivationResponse,
+      { promotionId: string }
+    >({
+      query: ({ promotionId }) => ({
+        method: 'POST',
+        url: MANAGER_PROMOTION_ENDPOINTS.deactivatePromotion(promotionId),
+      }),
+      transformResponse: (response: ManagerPromotionActivationResponseWire) =>
+        normalizeManagerPromotionActivationResponse(response),
+      invalidatesTags: (_result, _error, { promotionId }) => [
+        managerPromotionsWorkspaceTag,
+        { type: 'Menu' as const, id: `PROMOTION:${promotionId}` },
+      ],
     }),
-    addManagerPromotionItems: builder.mutation<AddManagerPromotionItemsResponse, { promotionId: string; body: AddManagerPromotionItemsBody }>({
-      query: ({ body, promotionId }) => ({ body, method: 'POST', url: MANAGER_PROMOTION_ENDPOINTS.promotionItems(promotionId) }),
-      transformResponse: (response: AddManagerPromotionItemsResponseWire) => normalizeAddManagerPromotionItemsResponse(response),
-      invalidatesTags: (_result, _error, { promotionId }) => [managerPromotionsWorkspaceTag, { type: 'Menu' as const, id: `PROMOTION:${promotionId}` }],
+    addManagerPromotionItems: builder.mutation<
+      AddManagerPromotionItemsResponse,
+      { promotionId: string; body: AddManagerPromotionItemsBody }
+    >({
+      query: ({ body, promotionId }) => ({
+        body,
+        method: 'POST',
+        url: MANAGER_PROMOTION_ENDPOINTS.promotionItems(promotionId),
+      }),
+      transformResponse: (response: AddManagerPromotionItemsResponseWire) =>
+        normalizeAddManagerPromotionItemsResponse(response),
+      invalidatesTags: (_result, _error, { promotionId }) => [
+        managerPromotionsWorkspaceTag,
+        { type: 'Menu' as const, id: `PROMOTION:${promotionId}` },
+      ],
     }),
-    removeManagerPromotionItem: builder.mutation<RemoveManagerPromotionItemResponse, { promotionId: string; itemId: string }>({
-      query: ({ itemId, promotionId }) => ({ method: 'DELETE', url: MANAGER_PROMOTION_ENDPOINTS.promotionItemById(promotionId, itemId) }),
-      transformResponse: (response: RemoveManagerPromotionItemResponseWire) => normalizeRemoveManagerPromotionItemResponse(response),
-      invalidatesTags: (_result, _error, { promotionId }) => [managerPromotionsWorkspaceTag, { type: 'Menu' as const, id: `PROMOTION:${promotionId}` }],
+    removeManagerPromotionItem: builder.mutation<
+      RemoveManagerPromotionItemResponse,
+      { promotionId: string; itemId: string }
+    >({
+      query: ({ itemId, promotionId }) => ({
+        method: 'DELETE',
+        url: MANAGER_PROMOTION_ENDPOINTS.promotionItemById(promotionId, itemId),
+      }),
+      transformResponse: (response: RemoveManagerPromotionItemResponseWire) =>
+        normalizeRemoveManagerPromotionItemResponse(response),
+      invalidatesTags: (_result, _error, { promotionId }) => [
+        managerPromotionsWorkspaceTag,
+        { type: 'Menu' as const, id: `PROMOTION:${promotionId}` },
+      ],
     }),
     managerTablesWorkspace: builder.query<ManagerTablesListResponse, void>({
       query: () => MANAGER_TABLE_ENDPOINTS.tables,
@@ -755,30 +940,73 @@ export const menuApi = baseApi.injectEndpoints({
     }),
     createManagerTable: builder.mutation<ManagerTableSummary, CreateManagerTableBody>({
       query: (body) => ({ body, method: 'POST', url: MANAGER_TABLE_ENDPOINTS.tables }),
-      transformResponse: (response: ManagerTableSummaryWire) => normalizeManagerTableSummary(response),
+      transformResponse: (response: ManagerTableSummaryWire) =>
+        normalizeManagerTableSummary(response),
       invalidatesTags: [managerTablesWorkspaceTag],
     }),
-    updateManagerTable: builder.mutation<ManagerTableSummary, { tableId: string; body: UpdateManagerTableBody }>({
-      query: ({ body, tableId }) => ({ body, method: 'PUT', url: MANAGER_TABLE_ENDPOINTS.tableById(tableId) }),
-      transformResponse: (response: ManagerTableSummaryWire) => normalizeManagerTableSummary(response),
-      invalidatesTags: (_result, _error, { tableId }) => [managerTablesWorkspaceTag, { type: 'Table' as const, id: tableId }],
+    updateManagerTable: builder.mutation<
+      ManagerTableSummary,
+      { tableId: string; body: UpdateManagerTableBody }
+    >({
+      query: ({ body, tableId }) => ({
+        body,
+        method: 'PUT',
+        url: MANAGER_TABLE_ENDPOINTS.tableById(tableId),
+      }),
+      transformResponse: (response: ManagerTableSummaryWire) =>
+        normalizeManagerTableSummary(response),
+      invalidatesTags: (_result, _error, { tableId }) => [
+        managerTablesWorkspaceTag,
+        { type: 'Table' as const, id: tableId },
+      ],
     }),
     deleteManagerTable: builder.mutation<DeleteManagerTableReceipt, { tableId: string }>({
-      query: ({ tableId }) => ({ method: 'DELETE', url: MANAGER_TABLE_ENDPOINTS.tableById(tableId) }),
-      transformResponse: (response: DeleteManagerTableReceiptWire) => normalizeDeleteManagerTableReceipt(response),
-      invalidatesTags: (_result, _error, { tableId }) => [managerTablesWorkspaceTag, { type: 'Table' as const, id: tableId }],
+      query: ({ tableId }) => ({
+        method: 'DELETE',
+        url: MANAGER_TABLE_ENDPOINTS.tableById(tableId),
+      }),
+      transformResponse: (response: DeleteManagerTableReceiptWire) =>
+        normalizeDeleteManagerTableReceipt(response),
+      invalidatesTags: (_result, _error, { tableId }) => [
+        managerTablesWorkspaceTag,
+        { type: 'Table' as const, id: tableId },
+      ],
     }),
-    updateManagerTableStatus: builder.mutation<UpdateManagerTableStatusResponse, { tableId: string; body: UpdateManagerTableStatusBody }>({
-      query: ({ body, tableId }) => ({ body, method: 'PATCH', url: MANAGER_TABLE_ENDPOINTS.tableStatus(tableId) }),
-      transformResponse: (response: UpdateManagerTableStatusResponseWire) => normalizeManagerTableStatusResponse(response),
-      invalidatesTags: (_result, _error, { tableId }) => [managerTablesWorkspaceTag, { type: 'Table' as const, id: tableId }],
+    updateManagerTableStatus: builder.mutation<
+      UpdateManagerTableStatusResponse,
+      { tableId: string; body: UpdateManagerTableStatusBody }
+    >({
+      query: ({ body, tableId }) => ({
+        body,
+        method: 'PATCH',
+        url: MANAGER_TABLE_ENDPOINTS.tableStatus(tableId),
+      }),
+      transformResponse: (response: UpdateManagerTableStatusResponseWire) =>
+        normalizeManagerTableStatusResponse(response),
+      invalidatesTags: (_result, _error, { tableId }) => [
+        managerTablesWorkspaceTag,
+        { type: 'Table' as const, id: tableId },
+      ],
     }),
-    regenerateManagerTableQr: builder.mutation<RegenerateManagerTableQrResponse, { tableId: string }>({
-      query: ({ tableId }) => ({ method: 'POST', url: MANAGER_TABLE_ENDPOINTS.regenerateQr(tableId) }),
-      transformResponse: (response: RegenerateManagerTableQrResponseWire) => normalizeRegenerateManagerTableQrResponse(response),
-      invalidatesTags: (_result, _error, { tableId }) => [managerTablesWorkspaceTag, { type: 'Table' as const, id: tableId }],
+    regenerateManagerTableQr: builder.mutation<
+      RegenerateManagerTableQrResponse,
+      { tableId: string }
+    >({
+      query: ({ tableId }) => ({
+        method: 'POST',
+        url: MANAGER_TABLE_ENDPOINTS.regenerateQr(tableId),
+      }),
+      transformResponse: (response: RegenerateManagerTableQrResponseWire) =>
+        normalizeRegenerateManagerTableQrResponse(response),
+      invalidatesTags: (_result, _error, { tableId }) => [
+        managerTablesWorkspaceTag,
+        { type: 'Table' as const, id: tableId },
+      ],
     }),
-    downloadManagerTableQr: builder.mutation<ManagerTableQrDownloadPayload, { tableId: string; format: string; size: string }>({
+    downloadManagerTableQr: builder.mutation<
+      ManagerTableQrDownloadPayload,
+      { tableId: string; format: string; size: string }
+    >({
       query: ({ format, size, tableId }) => ({
         url: MANAGER_TABLE_ENDPOINTS.qrCode(tableId),
         params: { format, size },
@@ -788,7 +1016,8 @@ export const menuApi = baseApi.injectEndpoints({
           contentType: response.headers.get('content-type'),
         }),
       }),
-      transformResponse: (response: ManagerTableQrDownloadPayloadWire) => normalizeManagerTableQrDownloadPayload(response),
+      transformResponse: (response: ManagerTableQrDownloadPayloadWire) =>
+        normalizeManagerTableQrDownloadPayload(response),
     }),
   }),
   overrideExisting: false,

@@ -37,9 +37,7 @@ test('sprint 27 customer can apply promo, place a real order, and cancel while i
     const orderId = await openPlacedOrderFromConfirmation(harness.customerPage)
 
     await expectCurrentTimelineStep(harness.customerPage, 'PENDING')
-    await expect(
-      harness.customerPage.getByRole('button', { name: /cancel order/i }),
-    ).toBeVisible()
+    await expect(harness.customerPage.getByRole('button', { name: /cancel order/i })).toBeVisible()
 
     await harness.customerPage.getByRole('button', { name: /cancel order/i }).click()
     await harness.customerPage.getByRole('button', { name: /^cancel order$/i }).click()
@@ -83,9 +81,7 @@ test('sprint 27 customer cancellation stays locked once the waiter accepts the o
     await waitForCustomerOrderStatus(harness.customerApiContext, orderId, 'ACCEPTED')
 
     await expectCurrentTimelineStep(harness.customerPage, 'ACCEPTED')
-    await expect(
-      harness.customerPage.getByRole('button', { name: /cancel order/i }),
-    ).toHaveCount(0)
+    await expect(harness.customerPage.getByRole('button', { name: /cancel order/i })).toHaveCount(0)
     await expect(
       harness.customerPage.getByRole('button', { name: /contact restaurant/i }),
     ).toBeVisible({ timeout: 20_000 })

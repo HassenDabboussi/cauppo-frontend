@@ -1,5 +1,9 @@
 import type { CanonicalErrorResponse } from './error.contract'
-import type { RestaurantServiceMode, SessionParticipationMode, SessionOrderStatus } from './menu.contract'
+import type {
+  RestaurantServiceMode,
+  SessionParticipationMode,
+  SessionOrderStatus,
+} from './menu.contract'
 
 export type CustomerTableOrderMode = Extract<SessionParticipationMode, 'SHARED_ORDER'>
 
@@ -108,25 +112,23 @@ export interface CustomerOrdersListResponse {
 }
 
 export interface CustomerActiveOrderHelper {
-  order:
-    | {
-        id: string
-        status: Extract<SessionOrderStatus, 'PENDING' | 'ACCEPTED' | 'PREPARING' | 'READY'>
-        serviceMode: RestaurantServiceMode
-        tableId: string
-        tableSessionId: string
-        participationMode: CustomerTableOrderMode
-        organizerDisplayName?: string | null
-        participantCount?: number | null
-        tableNumber: string
-        restaurantId: string
-        restaurantName: string
-        restaurantLogoUrl: string | null
-        totalPrice: number
-        itemCount: number
-        createdAt: string
-      }
-    | null
+  order: {
+    id: string
+    status: Extract<SessionOrderStatus, 'PENDING' | 'ACCEPTED' | 'PREPARING' | 'READY'>
+    serviceMode: RestaurantServiceMode
+    tableId: string
+    tableSessionId: string
+    participationMode: CustomerTableOrderMode
+    organizerDisplayName?: string | null
+    participantCount?: number | null
+    tableNumber: string
+    restaurantId: string
+    restaurantName: string
+    restaurantLogoUrl: string | null
+    totalPrice: number
+    itemCount: number
+    createdAt: string
+  } | null
 }
 
 export interface CustomerOrderCancelSuccessResponse {

@@ -35,7 +35,10 @@ test('debug second customer table state after organizer starts shared session', 
   workerStorageState,
 }) => {
   const harness = await createSprint27CustomerJourneyHarness(browser, page, workerStorageState)
-  const secondCustomer = await createAdditionalSprint27CustomerSession(browser, 'sprint27.customer.debug')
+  const secondCustomer = await createAdditionalSprint27CustomerSession(
+    browser,
+    'sprint27.customer.debug',
+  )
   const secondCustomerPage = secondCustomer.page
 
   try {

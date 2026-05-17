@@ -107,7 +107,8 @@ export function FeedbackTable({
           <div className='space-y-1'>
             <h2 className='text-lg font-semibold text-neutral-dark'>Feedback queue</h2>
             <p className='text-sm text-neutral-500'>
-              Review the restaurant queue, move feedback through the canonical lifecycle, and keep order context visible.
+              Review the restaurant queue, move feedback through the canonical lifecycle, and keep
+              order context visible.
             </p>
           </div>
 
@@ -170,7 +171,11 @@ export function FeedbackTable({
                         <div className='flex flex-wrap items-center gap-2'>
                           <p className='font-medium text-neutral-dark'>{record.customerName}</p>
                           {record.tags.map((tag) => (
-                            <Badge className='border-neutral-200 bg-background text-neutral-600' key={tag} variant='outline'>
+                            <Badge
+                              className='border-neutral-200 bg-background text-neutral-600'
+                              key={tag}
+                              variant='outline'
+                            >
                               {tag}
                             </Badge>
                           ))}
@@ -185,7 +190,9 @@ export function FeedbackTable({
                     <TableCell>
                       <div className='flex items-center gap-2'>
                         <Star className='h-4 w-4 fill-primary/80 text-primary' />
-                        <span className='font-medium text-neutral-dark'>{record.rating.toFixed(1)}</span>
+                        <span className='font-medium text-neutral-dark'>
+                          {record.rating.toFixed(1)}
+                        </span>
                         <span className='text-sm text-neutral-500'>/ 5</span>
                       </div>
                     </TableCell>
@@ -193,12 +200,17 @@ export function FeedbackTable({
                     <TableCell className='hidden lg:table-cell'>
                       <div className='space-y-1 text-sm text-neutral-500'>
                         <p>{record.submittedAtLabel}</p>
-                        <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>Latest guest signal</p>
+                        <p className='text-xs uppercase tracking-[0.14em] text-neutral-400'>
+                          Latest guest signal
+                        </p>
                       </div>
                     </TableCell>
 
                     <TableCell>
-                      <Badge className={cn('w-fit', getStatusBadgeClassName(record.status))} variant='outline'>
+                      <Badge
+                        className={cn('w-fit', getStatusBadgeClassName(record.status))}
+                        variant='outline'
+                      >
                         {record.status === 'SUBMITTED'
                           ? 'New'
                           : record.status === 'READ'

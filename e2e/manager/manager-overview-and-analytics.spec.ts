@@ -1,4 +1,11 @@
-import { type BrowserContext, type Page, type Response, expect, request, test as base } from '@playwright/test'
+import {
+  type BrowserContext,
+  type Page,
+  type Response,
+  expect,
+  request,
+  test as base,
+} from '@playwright/test'
 
 import {
   assertNoOwnerRuntimeFailures,
@@ -61,8 +68,12 @@ async function restoreAcceptedManagerRolePickerState(
     try {
       await managerPage.goto('/role-picker')
       await expect(managerPage).toHaveURL(/\/role-picker$/)
-      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({ timeout: 20_000 })
-      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({ timeout: 20_000 })
+      await expect(managerPage.getByRole('radio', { name: /CUSTOMER/i })).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(managerPage.getByRole('radio', { name: /MANAGER/i })).toBeVisible({
+        timeout: 20_000,
+      })
 
       const managerSession = await readStoredAuthSession(managerPage)
 
@@ -73,7 +84,9 @@ async function restoreAcceptedManagerRolePickerState(
       }
 
       if (managerSession.activeRole !== null) {
-        throw new Error('Accepted manager handoff should still be at role-picker without an active role.')
+        throw new Error(
+          'Accepted manager handoff should still be at role-picker without an active role.',
+        )
       }
 
       return {
@@ -133,13 +146,18 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
 
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     const managerSession = await readStoredAuthSession(managerPage)
 
     if (!managerSession.activeRole) {
-      throw new Error('Manager active-role session was not established before the overview and analytics proof.')
+      throw new Error(
+        'Manager active-role session was not established before the overview and analytics proof.',
+      )
     }
 
     const managerApiContext = await request.newContext({
@@ -169,7 +187,9 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
 
         await managerPage.goto('/manager/overview')
         await expect.poll(() => new URL(managerPage.url()).pathname).toBe('/manager/overview')
-        await expect(managerPage.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+        await expect(
+          managerPage.getByRole('heading', { name: 'Overview', exact: true }),
+        ).toBeVisible()
 
         const [overviewResponse, statsResponse] = await Promise.all([
           overviewResponsePromise,
@@ -247,7 +267,9 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
 
         await managerPage.goto('/manager/analytics')
         await expect.poll(() => new URL(managerPage.url()).pathname).toBe('/manager/analytics')
-        await expect(managerPage.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
+        await expect(
+          managerPage.getByRole('heading', { name: 'Analytics', exact: true }),
+        ).toBeVisible()
 
         const analyticsStatsResponse = await analyticsStatsResponsePromise
         expectManagerReadOk(analyticsStatsResponse, 'Manager analytics route stats read')

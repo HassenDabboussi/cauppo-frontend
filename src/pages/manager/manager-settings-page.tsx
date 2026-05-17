@@ -1,8 +1,6 @@
 import { BellRing, Clock3, PauseCircle, Settings2, Store } from 'lucide-react'
 
-import {
-  RestaurantSettingsForm,
-} from '@/components/manager/settings/restaurant-settings-form'
+import { RestaurantSettingsForm } from '@/components/manager/settings/restaurant-settings-form'
 import { ServiceModeImpactPanel } from '@/components/manager/settings/service-mode-impact-panel'
 import { ServiceModeCard } from '@/components/manager/settings/service-mode-card'
 import { SettingsEmptyState } from '@/components/manager/settings/settings-empty-state'
@@ -58,7 +56,9 @@ export function ManagerSettingsPage() {
                 Profile fields
               </p>
               <p className='mt-2 text-2xl font-semibold text-neutral-dark'>5</p>
-              <p className='mt-1 text-sm text-neutral-500'>Name, contact, address, copy, and weekly hours.</p>
+              <p className='mt-1 text-sm text-neutral-500'>
+                Name, contact, address, copy, and weekly hours.
+              </p>
             </div>
             <div className='rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur'>
               <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
@@ -67,7 +67,9 @@ export function ManagerSettingsPage() {
               <p className='mt-2 text-2xl font-semibold text-neutral-dark'>
                 {workspace.savedServiceMode === 'WAITER' ? 'Waiter' : 'Self-service'}
               </p>
-              <p className='mt-1 text-sm text-neutral-500'>Separate from restaurant identity edits.</p>
+              <p className='mt-1 text-sm text-neutral-500'>
+                Separate from restaurant identity edits.
+              </p>
             </div>
             <div className='rounded-2xl border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur'>
               <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
@@ -91,7 +93,7 @@ export function ManagerSettingsPage() {
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : workspace.pageNotice.tone === 'error'
                 ? 'border-red-200 bg-red-50 text-red-900'
-              : 'border-neutral-200 bg-surface text-neutral-dark'
+                : 'border-neutral-200 bg-surface text-neutral-dark'
           }
         >
           <BellRing className='h-4 w-4' aria-hidden='true' />
@@ -110,11 +112,17 @@ export function ManagerSettingsPage() {
 
       <Tabs className='space-y-6' defaultValue='identity'>
         <TabsList className='w-full justify-start gap-2 rounded-2xl border border-neutral-200 bg-surface p-2'>
-          <TabsTrigger className='gap-2 data-[state=active]:bg-primary data-[state=active]:text-white' value='identity'>
+          <TabsTrigger
+            className='gap-2 data-[state=active]:bg-primary data-[state=active]:text-white'
+            value='identity'
+          >
             <Store className='h-4 w-4' />
             Restaurant details
           </TabsTrigger>
-          <TabsTrigger className='gap-2 data-[state=active]:bg-primary data-[state=active]:text-white' value='service-mode'>
+          <TabsTrigger
+            className='gap-2 data-[state=active]:bg-primary data-[state=active]:text-white'
+            value='service-mode'
+          >
             <Settings2 className='h-4 w-4' />
             Service mode
           </TabsTrigger>
@@ -153,7 +161,9 @@ export function ManagerSettingsPage() {
                   <p className='text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
                     Identity guidance
                   </p>
-                  <h2 className='text-xl font-semibold text-neutral-dark'>Keep the public profile current</h2>
+                  <h2 className='text-xl font-semibold text-neutral-dark'>
+                    Keep the public profile current
+                  </h2>
                 </div>
 
                 <div className='space-y-4 text-sm leading-relaxed text-neutral-600'>
@@ -164,7 +174,8 @@ export function ManagerSettingsPage() {
                         <p className='font-medium text-neutral-dark'>Guest-facing identity</p>
                         <p>
                           The form keeps restaurant name, address, contact details, and descriptive
-                          copy together so menu, QR, and management surfaces can share one live source.
+                          copy together so menu, QR, and management surfaces can share one live
+                          source.
                         </p>
                       </div>
                     </div>

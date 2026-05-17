@@ -4,7 +4,10 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const waiterLayoutPath = resolve(import.meta.dirname, '../../src/pages/waiter/waiter-layout.tsx')
-const waiterOrdersPagePath = resolve(import.meta.dirname, '../../src/pages/waiter/waiter-orders-page.tsx')
+const waiterOrdersPagePath = resolve(
+  import.meta.dirname,
+  '../../src/pages/waiter/waiter-orders-page.tsx',
+)
 
 const waiterLayoutSource = readFileSync(waiterLayoutPath, 'utf8')
 const waiterOrdersPageSource = readFileSync(waiterOrdersPagePath, 'utf8')

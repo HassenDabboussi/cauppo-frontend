@@ -34,9 +34,21 @@ const managerSettingsRootTag = {
   id: 'CURRENT',
 }
 
-const managerStaffRoles = ['WAITER', 'CHEF', 'CASHIER'] as const satisfies ReadonlyArray<ManagerStaffRole>
-const managerStaffInvitationStatuses = ['PENDING', 'EXPIRED', 'CANCELLED', 'DECLINED'] as const satisfies ReadonlyArray<ManagerStaffInvitationStatus>
-const managerServiceModes = ['WAITER', 'SELF_SERVICE'] as const satisfies ReadonlyArray<ManagerServiceMode>
+const managerStaffRoles = [
+  'WAITER',
+  'CHEF',
+  'CASHIER',
+] as const satisfies ReadonlyArray<ManagerStaffRole>
+const managerStaffInvitationStatuses = [
+  'PENDING',
+  'EXPIRED',
+  'CANCELLED',
+  'DECLINED',
+] as const satisfies ReadonlyArray<ManagerStaffInvitationStatus>
+const managerServiceModes = [
+  'WAITER',
+  'SELF_SERVICE',
+] as const satisfies ReadonlyArray<ManagerServiceMode>
 
 type ManagerRestaurantWireResponse = Partial<ManagerRestaurantRecord> & {
   opening_hours?: unknown
@@ -126,9 +138,7 @@ const normalizeRestaurantOpeningHoursDay = (
   }
 }
 
-const normalizeRestaurantOpeningHours = (
-  value: unknown,
-): ManagerRestaurantOpeningHours | null => {
+const normalizeRestaurantOpeningHours = (value: unknown): ManagerRestaurantOpeningHours | null => {
   if (!isRecord(value)) {
     return null
   }
@@ -187,9 +197,7 @@ const normalizeManagerRestaurantRecord = (
       : typeof response.logo_image_url === 'string'
         ? response.logo_image_url
         : null,
-  openingHours: normalizeRestaurantOpeningHours(
-    response.openingHours ?? response.opening_hours,
-  ),
+  openingHours: normalizeRestaurantOpeningHours(response.openingHours ?? response.opening_hours),
   tablesCount: typeof response.tablesCount === 'number' ? response.tablesCount : undefined,
   createdAt: typeof response.createdAt === 'string' ? response.createdAt : undefined,
   updatedAt: typeof response.updatedAt === 'string' ? response.updatedAt : undefined,
@@ -316,7 +324,8 @@ const buildFallbackSummary = (
   cashiersCount: invitations.filter((invitation) => invitation.role === 'CASHIER').length,
   pendingInvitations: invitations.filter((invitation) => invitation.status === 'PENDING').length,
   expiredInvitations: invitations.filter((invitation) => invitation.status === 'EXPIRED').length,
-  cancelledInvitations: invitations.filter((invitation) => invitation.status === 'CANCELLED').length,
+  cancelledInvitations: invitations.filter((invitation) => invitation.status === 'CANCELLED')
+    .length,
   declinedInvitations: invitations.filter((invitation) => invitation.status === 'DECLINED').length,
 })
 
@@ -452,22 +461,24 @@ export const managerApi = baseApi.injectEndpoints({
         },
       ],
     }),
-    updateManagerRestaurant: builder.mutation<ManagerRestaurantRecord, UpdateManagerRestaurantBody>({
-      query: (body) => ({
-        url: MANAGER_RESTAURANT_ENDPOINTS.restaurant,
-        method: 'PUT',
-        body,
-      }),
-      transformResponse: (response: ManagerRestaurantWireResponse) =>
-        normalizeManagerRestaurantRecord(response),
-      invalidatesTags: [
-        managerSettingsRootTag,
-        {
-          type: 'ManagerSettings' as const,
-          id: 'RESTAURANT',
-        },
-      ],
-    }),
+    updateManagerRestaurant: builder.mutation<ManagerRestaurantRecord, UpdateManagerRestaurantBody>(
+      {
+        query: (body) => ({
+          url: MANAGER_RESTAURANT_ENDPOINTS.restaurant,
+          method: 'PUT',
+          body,
+        }),
+        transformResponse: (response: ManagerRestaurantWireResponse) =>
+          normalizeManagerRestaurantRecord(response),
+        invalidatesTags: [
+          managerSettingsRootTag,
+          {
+            type: 'ManagerSettings' as const,
+            id: 'RESTAURANT',
+          },
+        ],
+      },
+    ),
     managerRestaurantServiceMode: builder.query<ManagerRestaurantServiceModeState, void>({
       query: () => ({
         url: MANAGER_RESTAURANT_ENDPOINTS.serviceMode,

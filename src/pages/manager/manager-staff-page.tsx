@@ -199,14 +199,18 @@ export function ManagerStaffPage() {
             <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
               Invitation-first staffing
             </Badge>
-            <Badge className='border-accent/20 bg-accent/10 text-accent-foreground' variant='outline'>
+            <Badge
+              className='border-accent/20 bg-accent/10 text-accent-foreground'
+              variant='outline'
+            >
               7-day validity
             </Badge>
           </div>
           <div>
             <h1 className='text-2xl font-semibold text-neutral-dark'>Staff</h1>
             <p className='mt-1 max-w-2xl text-sm leading-relaxed text-neutral-500'>
-              Send, review, resend, and cancel invitation lifecycle rows while Sprint 23 stays scoped to delivery and readiness visibility only.
+              Send, review, resend, and cancel invitation lifecycle rows while Sprint 23 stays
+              scoped to delivery and readiness visibility only.
             </p>
           </div>
         </div>
@@ -221,7 +225,10 @@ export function ManagerStaffPage() {
               value={searchValue}
             />
           </div>
-          <Select onValueChange={(value) => setRoleFilter(value as 'ALL' | ManagerStaffRole)} value={roleFilter}>
+          <Select
+            onValueChange={(value) => setRoleFilter(value as 'ALL' | ManagerStaffRole)}
+            value={roleFilter}
+          >
             <SelectTrigger className='h-11 sm:w-44'>
               <SelectValue placeholder='Filter roles' />
             </SelectTrigger>
@@ -232,7 +239,11 @@ export function ManagerStaffPage() {
               <SelectItem value='CASHIER'>Cashiers</SelectItem>
             </SelectContent>
           </Select>
-          <Button className='h-11 bg-primary text-primary-foreground hover:bg-primary/90' onClick={() => setIsInviteDialogOpen(true)} type='button'>
+          <Button
+            className='h-11 bg-primary text-primary-foreground hover:bg-primary/90'
+            onClick={() => setIsInviteDialogOpen(true)}
+            type='button'
+          >
             <MailPlus className='h-4 w-4' aria-hidden='true' />
             Invite staff
           </Button>
@@ -240,7 +251,10 @@ export function ManagerStaffPage() {
       </div>
 
       {notice ? (
-        <Alert className={alertClassName} variant={notice.tone === 'destructive' ? 'destructive' : 'default'}>
+        <Alert
+          className={alertClassName}
+          variant={notice.tone === 'destructive' ? 'destructive' : 'default'}
+        >
           <AlertTitle>{notice.title}</AlertTitle>
           <AlertDescription>{notice.description}</AlertDescription>
         </Alert>
@@ -251,7 +265,8 @@ export function ManagerStaffPage() {
           <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
           <AlertTitle>Syncing staff workspace</AlertTitle>
           <AlertDescription>
-            Cauppo is loading the authoritative staff roster and invitation lifecycle for this restaurant.
+            Cauppo is loading the authoritative staff roster and invitation lifecycle for this
+            restaurant.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -260,8 +275,17 @@ export function ManagerStaffPage() {
         <Alert variant='destructive'>
           <AlertTitle>Staff workspace unavailable</AlertTitle>
           <AlertDescription className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-            <span>{getApiErrorMessage(managerStaffQuery.error, 'The manager staff workspace could not be loaded.')}</span>
-            <Button onClick={() => void managerStaffQuery.refetch()} type='button' variant='outline'>
+            <span>
+              {getApiErrorMessage(
+                managerStaffQuery.error,
+                'The manager staff workspace could not be loaded.',
+              )}
+            </span>
+            <Button
+              onClick={() => void managerStaffQuery.refetch()}
+              type='button'
+              variant='outline'
+            >
               Retry
             </Button>
           </AlertDescription>
@@ -271,7 +295,8 @@ export function ManagerStaffPage() {
       <Alert>
         <AlertTitle>Invitation lifecycle only</AlertTitle>
         <AlertDescription>
-          Invitation reads, create, resend, and cancel actions are live here. Staff acceptance, activation, and roster CRUD remain outside the approved Sprint 23 manager lane.
+          Invitation reads, create, resend, and cancel actions are live here. Staff acceptance,
+          activation, and roster CRUD remain outside the approved Sprint 23 manager lane.
         </AlertDescription>
       </Alert>
 
@@ -294,7 +319,9 @@ export function ManagerStaffPage() {
             </div>
             <div>
               <p className='text-sm text-neutral-500'>Pending</p>
-              <p className='text-2xl font-semibold text-neutral-dark'>{summary.pendingInvitations}</p>
+              <p className='text-2xl font-semibold text-neutral-dark'>
+                {summary.pendingInvitations}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -305,7 +332,9 @@ export function ManagerStaffPage() {
             </div>
             <div>
               <p className='text-sm text-neutral-500'>Expired</p>
-              <p className='text-2xl font-semibold text-neutral-dark'>{summary.expiredInvitations}</p>
+              <p className='text-2xl font-semibold text-neutral-dark'>
+                {summary.expiredInvitations}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -328,16 +357,21 @@ export function ManagerStaffPage() {
         <CardHeader>
           <CardTitle>Invitation threads</CardTitle>
           <CardDescription>
-            Pending and historical invitation rows stay visible here so managers can prove delivery readiness without implying roster activation.
+            Pending and historical invitation rows stay visible here so managers can prove delivery
+            readiness without implying roster activation.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <StaffInvitationsTable
-            cancelingInvitationId={previewAction?.kind === 'cancel' ? previewAction.invitationId : null}
+            cancelingInvitationId={
+              previewAction?.kind === 'cancel' ? previewAction.invitationId : null
+            }
             invitations={filteredInvitations}
             onCancel={(invitation) => setPendingCancelInvitationId(invitation.invitationId)}
             onResend={(invitation) => void handleResendInvitation(invitation)}
-            resendingInvitationId={previewAction?.kind === 'resend' ? previewAction.invitationId : null}
+            resendingInvitationId={
+              previewAction?.kind === 'resend' ? previewAction.invitationId : null
+            }
             title='Invitation send, resend, and cancel remain in scope; roster appearance is intentionally deferred.'
           />
         </CardContent>
@@ -363,7 +397,8 @@ export function ManagerStaffPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel invitation?</AlertDialogTitle>
             <AlertDialogDescription>
-              This marks the invitation thread as cancelled through the shared invitation lifecycle endpoint and keeps the row out of the active roster.
+              This marks the invitation thread as cancelled through the shared invitation lifecycle
+              endpoint and keeps the row out of the active roster.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

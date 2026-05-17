@@ -246,10 +246,7 @@ async function createOrderableMenuItem(
   )
   expect([200, 201]).toContain(createdCategoryResponse.status())
   const createdCategoryBody = (await createdCategoryResponse.json()) as Record<string, unknown>
-  const categoryId = expectNonEmptyString(
-    createdCategoryBody.id,
-    'Created proof menu category id',
-  )
+  const categoryId = expectNonEmptyString(createdCategoryBody.id, 'Created proof menu category id')
 
   const createdItemResponse = await managerApiContext.post(`/api${MANAGER_MENU_ENDPOINTS.items}`, {
     data: {
@@ -421,22 +418,32 @@ test('waiter completed history stays since-bounded, uses real totals, and shows 
   try {
     await selectRole(managerPage, /MANAGER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(managerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('MANAGER')
 
     await selectRole(customerPage, /CUSTOMER/i)
     await expect
-      .poll(async () => (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () =>
+          (await readStoredAuthSession(customerPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CUSTOMER')
 
     await selectWaiterRole(waiterPage)
     await expect
-      .poll(async () => (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () => (await readStoredAuthSession(waiterPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('WAITER')
 
     await selectChefRole(chefPage)
     await expect
-      .poll(async () => (await readStoredAuthSession(chefPage)).activeRole?.selectedRole.role ?? null)
+      .poll(
+        async () => (await readStoredAuthSession(chefPage)).activeRole?.selectedRole.role ?? null,
+      )
       .toBe('CHEF')
 
     const managerApiContext = await createActiveRoleApiContext(managerPage)
@@ -538,10 +545,14 @@ test('waiter completed history stays since-bounded, uses real totals, and shows 
         const completedResponse = await completedResponsePromise
         expect(completedResponse.status()).toBe(200)
 
-        await expect(historyPage.getByText(`Table ${olderTable.number}`, { exact: true }).first()).toBeVisible({
+        await expect(
+          historyPage.getByText(`Table ${olderTable.number}`, { exact: true }).first(),
+        ).toBeVisible({
           timeout: 20_000,
         })
-        await expect(historyPage.getByText(`Table ${recentTable.number}`, { exact: true }).first()).toBeVisible({
+        await expect(
+          historyPage.getByText(`Table ${recentTable.number}`, { exact: true }).first(),
+        ).toBeVisible({
           timeout: 20_000,
         })
         await expect(historyPage.getByText('Today', { exact: true })).toBeVisible({

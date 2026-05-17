@@ -28,7 +28,8 @@ vi.mock('@/services/api/feedback-api', async () => {
     ...actual,
     useArchiveManagerFeedbackMutation: feedbackApiMocks.useArchiveManagerFeedbackMutation,
     useBatchArchiveManagerFeedbackMutation: feedbackApiMocks.useBatchArchiveManagerFeedbackMutation,
-    useBatchMarkManagerFeedbackReadMutation: feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation,
+    useBatchMarkManagerFeedbackReadMutation:
+      feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation,
     useGetManagerFeedbackDetailQuery: feedbackApiMocks.useGetManagerFeedbackDetailQuery,
     useGetManagerFeedbackListQuery: feedbackApiMocks.useGetManagerFeedbackListQuery,
     useGetManagerFeedbackSummaryQuery: feedbackApiMocks.useGetManagerFeedbackSummaryQuery,
@@ -61,7 +62,9 @@ type MockQueryResult<T> = {
   refetch: ReturnType<typeof vi.fn>
 }
 
-const createQueryResult = <T,>(overrides: Partial<MockQueryResult<T>> = {}): MockQueryResult<T> => ({
+const createQueryResult = <T,>(
+  overrides: Partial<MockQueryResult<T>> = {},
+): MockQueryResult<T> => ({
   data: undefined,
   error: undefined,
   isFetching: false,
@@ -70,10 +73,8 @@ const createQueryResult = <T,>(overrides: Partial<MockQueryResult<T>> = {}): Moc
   ...overrides,
 })
 
-const createMutationHookResult = () => [
-  vi.fn(() => ({ unwrap: vi.fn().mockResolvedValue(undefined) })),
-  { isLoading: false },
-] as const
+const createMutationHookResult = () =>
+  [vi.fn(() => ({ unwrap: vi.fn().mockResolvedValue(undefined) })), { isLoading: false }] as const
 
 const feedbackListResponse: ManagerFeedbackListResponse = {
   items: [
@@ -163,8 +164,12 @@ const feedbackDetailResponse: ManagerFeedbackDetail = {
 
 function configureFeedbackHooks(summary?: MockQueryResult<ManagerFeedbackSummaryResponse>) {
   feedbackApiMocks.useArchiveManagerFeedbackMutation.mockReturnValue(createMutationHookResult())
-  feedbackApiMocks.useBatchArchiveManagerFeedbackMutation.mockReturnValue(createMutationHookResult())
-  feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation.mockReturnValue(createMutationHookResult())
+  feedbackApiMocks.useBatchArchiveManagerFeedbackMutation.mockReturnValue(
+    createMutationHookResult(),
+  )
+  feedbackApiMocks.useBatchMarkManagerFeedbackReadMutation.mockReturnValue(
+    createMutationHookResult(),
+  )
   feedbackApiMocks.useGetManagerFeedbackListQuery.mockReturnValue(
     createQueryResult({ data: feedbackListResponse }),
   )
@@ -216,18 +221,28 @@ describe('manager feedback page', () => {
 
     expect(screen.getByText('Amina Ben Salem')).toBeInTheDocument()
     expect(screen.getAllByText('New')).not.toHaveLength(0)
-    expect(screen.getByRole('button', { name: /mark amina ben salem feedback as read/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /mark amina ben salem feedback as read/i }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /read/i }))
 
     expect(screen.getByText('Bassem Triki')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /archive bassem triki feedback/i })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /mark amina ben salem feedback as read/i })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /archive bassem triki feedback/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /mark amina ben salem feedback as read/i }),
+    ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /archived/i }))
 
     expect(screen.getByText('Karima Jaziri')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /restore karima jaziri feedback to read/i })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /archive bassem triki feedback/i })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /restore karima jaziri feedback to read/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /archive bassem triki feedback/i }),
+    ).not.toBeInTheDocument()
   })
 })

@@ -27,14 +27,18 @@ const startOrganizerSession = async (session: CustomerSession, tableId: string) 
   await session.page.goto(`/table/${tableId}/menu`)
   await expect(session.page.getByPlaceholder('Search menu…')).toBeVisible({ timeout: 30_000 })
   await expect
-    .poll(async () => (await readActiveWorkspace(session))?.tableSessionId ?? null, { timeout: 30_000 })
+    .poll(async () => (await readActiveWorkspace(session))?.tableSessionId ?? null, {
+      timeout: 30_000,
+    })
     .not.toBeNull()
   return (await readActiveWorkspace(session))?.tableSessionId ?? ''
 }
 
 const joinSharedSession = async (session: CustomerSession, tableId: string) => {
   await session.page.goto(`/table/${tableId}/menu`)
-  await expect(session.page.getByRole('button', { name: /join shared (?:order|session)/i })).toBeVisible({ timeout: 30_000 })
+  await expect(
+    session.page.getByRole('button', { name: /join shared (?:order|session)/i }),
+  ).toBeVisible({ timeout: 30_000 })
   await session.page.getByRole('button', { name: /join shared (?:order|session)/i }).click()
   await expect(session.page.getByPlaceholder('Search menu…')).toBeVisible({ timeout: 30_000 })
 }
@@ -42,39 +46,58 @@ const joinSharedSession = async (session: CustomerSession, tableId: string) => {
 const readMenuItemId = async (session: CustomerSession, tableId: string) => {
   const resp = await session.apiContext.get(`/api/v1/tables/${tableId}/context`)
   expect(resp.status()).toBe(200)
-  const ctx = await resp.json() as { menuId?: string }
+  const ctx = (await resp.json()) as { menuId?: string }
   const menuResp = await session.apiContext.get(`/api/v1/menus/${ctx.menuId}`)
   expect(menuResp.status()).toBe(200)
-  const menu = await menuResp.json() as { categories?: Array<{ items?: Array<{ id: string; isAvailable: boolean }> }> }
+  const menu = (await menuResp.json()) as {
+    categories?: Array<{ items?: Array<{ id: string; isAvailable: boolean }> }>
+  }
   const item = menu.categories?.flatMap((c) => c.items ?? []).find((c) => c.isAvailable)
   expect(item?.id).toBeTruthy()
   return item?.id ?? ''
 }
 
-const placeSharedOrder = async (organizer: CustomerSession, participant: CustomerSession, tableId: string, tableSessionId: string) => {
+const placeSharedOrder = async (
+  organizer: CustomerSession,
+  participant: CustomerSession,
+  tableId: string,
+  tableSessionId: string,
+) => {
   const menuItemId = await readMenuItemId(organizer, tableId)
 
-  let resp = await organizer.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-    data: { menuItemId, quantity: 1, selectedExtras: [] },
-  })
+  let resp = await organizer.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+    {
+      data: { menuItemId, quantity: 1, selectedExtras: [] },
+    },
+  )
   expect(resp.status()).toBe(201)
 
-  resp = await participant.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-    data: { menuItemId, quantity: 1, selectedExtras: [] },
-  })
+  resp = await participant.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+    {
+      data: { menuItemId, quantity: 1, selectedExtras: [] },
+    },
+  )
   expect(resp.status()).toBe(201)
 
-  resp = await organizer.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/readiness`, {
-    data: { ready: true },
-  })
+  resp = await organizer.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/readiness`,
+    {
+      data: { ready: true },
+    },
+  )
   expect(resp.status()).toBe(200)
 
-  resp = await participant.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/readiness`, {
-    data: { ready: true },
-  })
+  resp = await participant.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/readiness`,
+    {
+      data: { ready: true },
+    },
+  )
   expect(resp.status()).toBe(200)
 
-  const final = await resp.json() as { placedOrder?: { id?: string } | null }
+  const final = (await resp.json()) as { placedOrder?: { id?: string } | null }
   expect(final.placedOrder?.id).toBeTruthy()
   return final.placedOrder?.id ?? ''
 }
@@ -85,19 +108,28 @@ const createWaiterSession = async (browser: Browser) => {
 
   const context = await browser.newContext({ serviceWorkers: 'block' })
   const page = await context.newPage()
-  await completeAppOwnedLogin(page, { email: metadata?.waiterEmail ?? '', password: 'Task6Waiter123!' })
+  await completeAppOwnedLogin(page, {
+    email: metadata?.waiterEmail ?? '',
+    password: 'Task6Waiter123!',
+  })
 
   await expect
     .poll(async () => new URL(page.url()).pathname, { timeout: 60_000 })
     .toMatch(/\/role-picker|\/waiter/)
 
   if (new URL(page.url()).pathname === '/role-picker') {
-    await page.locator('label').filter({ has: page.getByRole('radio', { name: /waiter/i }) }).first().click()
+    await page
+      .locator('label')
+      .filter({ has: page.getByRole('radio', { name: /waiter/i }) })
+      .first()
+      .click()
     await page.getByRole('button', { name: /^continue$/i }).click()
   }
 
   await expect
-    .poll(async () => (await readStoredAuthSession(page)).activeRole?.selectedRole.role ?? null, { timeout: 60_000 })
+    .poll(async () => (await readStoredAuthSession(page)).activeRole?.selectedRole.role ?? null, {
+      timeout: 60_000,
+    })
     .toBe('WAITER')
 
   const session = await readStoredAuthSession(page)
@@ -127,9 +159,13 @@ test('waiter sees shared table order with grouping, participant sections, and ac
     const orderId = await placeSharedOrder(organizer, participant, fixture.table.id, tableSessionId)
 
     await waiter.page.goto('/waiter/orders')
-    await expect(waiter.page.getByRole('heading', { name: 'Orders' })).toBeVisible({ timeout: 30_000 })
+    await expect(waiter.page.getByRole('heading', { name: 'Orders' })).toBeVisible({
+      timeout: 30_000,
+    })
 
-    const orderButton = waiter.page.getByRole('button', { name: new RegExp(orderId.slice(0, 8)) }).first()
+    const orderButton = waiter.page
+      .getByRole('button', { name: new RegExp(orderId.slice(0, 8)) })
+      .first()
     await expect(orderButton).toBeVisible({ timeout: 30_000 })
 
     await expect(orderButton.getByText('Shared table order')).toBeVisible()
@@ -138,7 +174,7 @@ test('waiter sees shared table order with grouping, participant sections, and ac
 
     const waiterOrdersResp = await waiter.apiContext.get('/api/v1/waiter/orders?tab=active')
     expect(waiterOrdersResp.status()).toBe(200)
-    const waiterOrders = await waiterOrdersResp.json() as {
+    const waiterOrders = (await waiterOrdersResp.json()) as {
       orders?: Array<{
         id: string
         participantSections?: Array<{ role: string; displayName: string }>
@@ -149,7 +185,10 @@ test('waiter sees shared table order with grouping, participant sections, and ac
     expect(order.participantSections?.some((s) => s.role === 'ORGANIZER')).toBe(true)
     expect(order.participantSections?.some((s) => s.role === 'PARTICIPANT')).toBe(true)
 
-    const acceptResp = await waiter.apiContext.post(`/api${WAITER_ORDERS_ENDPOINTS.accept(orderId)}`, { data: {} })
+    const acceptResp = await waiter.apiContext.post(
+      `/api${WAITER_ORDERS_ENDPOINTS.accept(orderId)}`,
+      { data: {} },
+    )
     expect([200, 409], 'waiter accept').toContain(acceptResp.status())
   } finally {
     await waiter.apiContext.dispose().catch(() => {})

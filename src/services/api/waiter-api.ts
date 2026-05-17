@@ -1,8 +1,9 @@
 import {
-  type WaiterAssistedOrderRequest,
-  type WaiterAssistedOrderResponse,
   WAITER_ORDERS_ENDPOINTS,
+  type CreateWaiterOrderRequest,
+  type CreateWaiterOrderResponse,
   type WaiterAcceptOrderResponse,
+  type WaiterOrderDetailResponse,
   type WaiterOrdersQuery,
   type WaiterOrdersResponse,
   type WaiterServeOrderResponse,
@@ -57,10 +58,7 @@ export const waiterApi = baseApi.injectEndpoints({
         method: 'POST',
         body: {},
       }),
-      invalidatesTags: (_result, _error, _orderId) => [
-        waiterOrdersRootTag,
-        waiterStatsRootTag,
-      ],
+      invalidatesTags: (_result, _error, _orderId) => [waiterOrdersRootTag, waiterStatsRootTag],
     }),
 
     serveOrder: builder.mutation<WaiterServeOrderResponse, string>({
@@ -69,25 +67,23 @@ export const waiterApi = baseApi.injectEndpoints({
         method: 'POST',
         body: {},
       }),
-      invalidatesTags: (_result, _error, _orderId) => [
-        waiterOrdersRootTag,
-        waiterStatsRootTag,
-      ],
+      invalidatesTags: (_result, _error, _orderId) => [waiterOrdersRootTag, waiterStatsRootTag],
     }),
 
-    placeWaiterAssistedOrder: builder.mutation<
-      WaiterAssistedOrderResponse,
-      WaiterAssistedOrderRequest
-    >({
+    createWaiterOrder: builder.mutation<CreateWaiterOrderResponse, CreateWaiterOrderRequest>({
       query: (body) => ({
-        url: '/v1/orders',
+        url: WAITER_ORDERS_ENDPOINTS.collection,
         method: 'POST',
         body,
       }),
-      invalidatesTags: () => [
-        waiterOrdersRootTag,
-        waiterStatsRootTag,
-      ],
+      invalidatesTags: [waiterOrdersRootTag, waiterStatsRootTag],
+    }),
+
+    getWaiterOrderDetail: builder.query<WaiterOrderDetailResponse, string>({
+      query: (orderId) => ({
+        url: `${WAITER_ORDERS_ENDPOINTS.collection}/${encodeURIComponent(orderId)}`,
+      }),
+      providesTags: (_result, _error, orderId) => [{ type: 'WaiterOrders', id: orderId }],
     }),
   }),
 })
@@ -95,7 +91,8 @@ export const waiterApi = baseApi.injectEndpoints({
 export const {
   useGetWaiterOrdersQuery,
   useGetWaiterStatsQuery,
-  usePlaceWaiterAssistedOrderMutation,
   useAcceptOrderMutation,
   useServeOrderMutation,
+  useCreateWaiterOrderMutation,
+  useGetWaiterOrderDetailQuery,
 } = waiterApi

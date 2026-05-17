@@ -14,7 +14,9 @@ import {
 
 test.setTimeout(180_000)
 
-test('final auth recovery: Mailpit-captured reset email completes password reset and returns to login', async ({ page }) => {
+test('final auth recovery: Mailpit-captured reset email completes password reset and returns to login', async ({
+  page,
+}) => {
   const credentials = {
     email: uniqueFinalAuthEmail('recovery'),
     password: finalAuthPassword,

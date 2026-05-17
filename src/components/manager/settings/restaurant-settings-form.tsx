@@ -165,7 +165,12 @@ export function RestaurantSettingsForm({
           </p>
           <div className='flex flex-col gap-3 sm:flex-row'>
             {onReset ? (
-              <Button disabled={disabled || !isDirty} onClick={onReset} type='button' variant='outline'>
+              <Button
+                disabled={disabled || !isDirty}
+                onClick={onReset}
+                type='button'
+                variant='outline'
+              >
                 Reset draft
               </Button>
             ) : null}

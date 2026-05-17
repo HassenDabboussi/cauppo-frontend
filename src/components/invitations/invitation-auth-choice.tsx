@@ -67,14 +67,22 @@ export function InvitationAuthChoice({
             variant={primaryVariant === 'default' ? 'default' : 'outline'}
           >
             <Link state={primaryAction.state} to={primaryAction.to}>
-              {invitation.userExists ? <LogIn className='h-4 w-4' aria-hidden='true' /> : <UserPlus className='h-4 w-4' aria-hidden='true' />}
+              {invitation.userExists ? (
+                <LogIn className='h-4 w-4' aria-hidden='true' />
+              ) : (
+                <UserPlus className='h-4 w-4' aria-hidden='true' />
+              )}
               {primaryAction.label}
               <ArrowRight className='h-4 w-4' aria-hidden='true' />
             </Link>
           </Button>
           <Button asChild className='h-11' variant='outline'>
             <Link state={secondaryAction.state} to={secondaryAction.to}>
-              {invitation.userExists ? <UserPlus className='h-4 w-4' aria-hidden='true' /> : <LogIn className='h-4 w-4' aria-hidden='true' />}
+              {invitation.userExists ? (
+                <UserPlus className='h-4 w-4' aria-hidden='true' />
+              ) : (
+                <LogIn className='h-4 w-4' aria-hidden='true' />
+              )}
               {secondaryAction.label}
             </Link>
           </Button>

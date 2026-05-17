@@ -21,16 +21,26 @@ const workspaceRoot = resolve(currentDir, '..', '..')
 const delegatedRunnerPath = resolve(currentDir, 'run-playwright.mjs')
 const approvedEnvFilePath = resolve(workspaceRoot, 'envs/.env.test')
 const composeSequencingProofFile = resolve(workspaceRoot, 'tmp-compose-e2e-sequencing-proof.json')
-const readinessArtifactPath = resolve(workspaceRoot, 'tmp-sprint28-customer-product-lane-readiness.json')
-const certificationArtifactPath = resolve(workspaceRoot, 'tmp-sprint28-customer-product-certification.json')
-const sprint27ReadinessArtifactPath = resolve(workspaceRoot, 'tmp-sprint27-customer-lane-readiness.json')
+const readinessArtifactPath = resolve(
+  workspaceRoot,
+  'tmp-sprint28-customer-product-lane-readiness.json',
+)
+const certificationArtifactPath = resolve(
+  workspaceRoot,
+  'tmp-sprint28-customer-product-certification.json',
+)
+const sprint27ReadinessArtifactPath = resolve(
+  workspaceRoot,
+  'tmp-sprint27-customer-lane-readiness.json',
+)
 const supportedExecutionModes = new Set(['host-run', 'compose-backed'])
 const sprint27CustomerPassword = 'Sprint27Customer123!'
 
 const [requestedMode, requestedPhase, ...forwardedArgs] = process.argv.slice(2)
 const executionMode = supportedExecutionModes.has(requestedMode) ? requestedMode : 'host-run'
 const rawPhase = supportedExecutionModes.has(requestedMode) ? requestedPhase : requestedMode
-const phaseArgument = typeof rawPhase === 'string' && rawPhase.trim().length > 0 ? rawPhase : 'phase-a'
+const phaseArgument =
+  typeof rawPhase === 'string' && rawPhase.trim().length > 0 ? rawPhase : 'phase-a'
 const extraArgs = supportedExecutionModes.has(requestedMode)
   ? forwardedArgs
   : process.argv.slice(2).filter((value, index) => index > 0)
@@ -147,13 +157,22 @@ const individualProof = resolveSprint28CustomerProductIndividualProof(phaseArgum
 const fixedStaffArtifacts = [
   {
     emailKey: 'managerEmail',
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint23-accepted-manager-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint23-accepted-manager-metadata.json',
+    ),
     role: 'manager',
-    storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint23-accepted-manager-storage.json'),
+    storagePath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint23-accepted-manager-storage.json',
+    ),
   },
   {
     emailKey: 'waiterEmail',
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint24-accepted-waiter-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint24-accepted-waiter-metadata.json',
+    ),
     role: 'waiter',
     storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint24-accepted-waiter-storage.json'),
   },
@@ -165,9 +184,15 @@ const fixedStaffArtifacts = [
   },
   {
     emailKey: 'cashierEmail',
-    metadataPath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint26-accepted-cashier-metadata.json'),
+    metadataPath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint26-accepted-cashier-metadata.json',
+    ),
     role: 'cashier',
-    storagePath: resolve(workspaceRoot, 'frontend/e2e/.auth/sprint26-accepted-cashier-storage.json'),
+    storagePath: resolve(
+      workspaceRoot,
+      'frontend/e2e/.auth/sprint26-accepted-cashier-storage.json',
+    ),
   },
 ]
 
@@ -177,12 +202,15 @@ if (!phase && phaseArgument !== 'individual' && !individualProof) {
   )
 }
 
-const specs = phaseArgument === 'individual'
-  ? sprint28CustomerProductIndividualSpecOrder
-  : individualProof
-    ? individualProof.specs
-    : phase.specs
-const missingSpecs = specs.filter((specPath) => !existsSync(resolve(workspaceRoot, 'frontend', specPath)))
+const specs =
+  phaseArgument === 'individual'
+    ? sprint28CustomerProductIndividualSpecOrder
+    : individualProof
+      ? individualProof.specs
+      : phase.specs
+const missingSpecs = specs.filter(
+  (specPath) => !existsSync(resolve(workspaceRoot, 'frontend', specPath)),
+)
 
 if (missingSpecs.length > 0) {
   throw new Error(
@@ -200,7 +228,9 @@ const validateFixedStaffArtifacts = () => {
 
   for (const artifact of fixedStaffArtifacts) {
     if (!existsSync(artifact.metadataPath) || !existsSync(artifact.storagePath)) {
-      blockers.push(`Missing fixed ${artifact.role} auth artifact. Refusing to register a replacement during Sprint 28 certification.`)
+      blockers.push(
+        `Missing fixed ${artifact.role} auth artifact. Refusing to register a replacement during Sprint 28 certification.`,
+      )
       continue
     }
 
@@ -220,7 +250,9 @@ const validateFixedStaffArtifacts = () => {
       canonicalRestaurantId ??= restaurantId
 
       if (restaurantId !== canonicalRestaurantId) {
-        blockers.push(`Fixed ${artifact.role} restaurantId ${restaurantId} does not match manager restaurantId ${canonicalRestaurantId}.`)
+        blockers.push(
+          `Fixed ${artifact.role} restaurantId ${restaurantId} does not match manager restaurantId ${canonicalRestaurantId}.`,
+        )
       }
 
       identities.push({
@@ -231,7 +263,9 @@ const validateFixedStaffArtifacts = () => {
         storagePath: artifact.storagePath,
       })
     } catch (error) {
-      blockers.push(`Failed to parse fixed ${artifact.role} metadata: ${error instanceof Error ? error.message : String(error)}`)
+      blockers.push(
+        `Failed to parse fixed ${artifact.role} metadata: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
   }
 
@@ -244,15 +278,25 @@ const validateFixedStaffArtifacts = () => {
 
 const validateFixedCustomerCredentials = async () => {
   const reusableSprint27Customer = resolveReusableSprint27CustomerIdentity()
-  const primaryEmail = process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ?? process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ?? reusableSprint27Customer?.email ?? ''
-  const primaryPassword = process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ?? process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ?? reusableSprint27Customer?.password ?? ''
+  const primaryEmail =
+    process.env.CAUPPO_SPRINT28_CUSTOMER_EMAIL ??
+    process.env.CAUPPO_SPRINT27_CUSTOMER_EMAIL ??
+    reusableSprint27Customer?.email ??
+    ''
+  const primaryPassword =
+    process.env.CAUPPO_SPRINT28_CUSTOMER_PASSWORD ??
+    process.env.CAUPPO_SPRINT27_CUSTOMER_PASSWORD ??
+    reusableSprint27Customer?.password ??
+    ''
   let secondEmail = process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_EMAIL ?? ''
   let secondPassword = process.env.CAUPPO_SPRINT28_SECOND_CUSTOMER_PASSWORD ?? ''
   const blockers = []
 
   const validateLogin = async (email, password, label) => {
     if (!email || !password) {
-      blockers.push(`${label} customer credentials are required for Sprint 28 real-auth certification.`)
+      blockers.push(
+        `${label} customer credentials are required for Sprint 28 real-auth certification.`,
+      )
       return null
     }
 
@@ -271,7 +315,9 @@ const validateFixedCustomerCredentials = async () => {
       typeof accessToken !== 'string' ||
       accessToken.length === 0
     ) {
-      blockers.push(`${label} customer login failed with ${loginProbe.status}${loginProbe.bodySummary ? `: ${loginProbe.bodySummary}` : ''}.`)
+      blockers.push(
+        `${label} customer login failed with ${loginProbe.status}${loginProbe.bodySummary ? `: ${loginProbe.bodySummary}` : ''}.`,
+      )
       return { loginProbe }
     }
 
@@ -283,16 +329,19 @@ const validateFixedCustomerCredentials = async () => {
     const isSingleCustomer = myRolesProbe.ok && roles.length === 1 && roles[0]?.role === 'CUSTOMER'
 
     if (!isSingleCustomer) {
-      blockers.push(`${label} customer must have exactly one CUSTOMER role; my-roles returned ${myRolesProbe.status}${myRolesProbe.bodySummary ? `: ${myRolesProbe.bodySummary}` : ''}.`)
+      blockers.push(
+        `${label} customer must have exactly one CUSTOMER role; my-roles returned ${myRolesProbe.status}${myRolesProbe.bodySummary ? `: ${myRolesProbe.bodySummary}` : ''}.`,
+      )
     }
 
     return { loginProbe, myRolesProbe }
   }
 
   const primary = await validateLogin(primaryEmail, primaryPassword, 'Primary')
-  let second = secondEmail || secondPassword
-    ? await validateLogin(secondEmail, secondPassword, 'Secondary')
-    : null
+  let second =
+    secondEmail || secondPassword
+      ? await validateLogin(secondEmail, secondPassword, 'Secondary')
+      : null
   let secondSource = 'fixed-real-auth-login'
 
   if (!second) {
@@ -315,7 +364,13 @@ const validateFixedCustomerCredentials = async () => {
   return {
     blockers,
     customers: {
-      primary: { email: primaryEmail, source: reusableSprint27Customer?.email === primaryEmail ? reusableSprint27Customer.source : 'fixed-real-auth-login' },
+      primary: {
+        email: primaryEmail,
+        source:
+          reusableSprint27Customer?.email === primaryEmail
+            ? reusableSprint27Customer.source
+            : 'fixed-real-auth-login',
+      },
       ...(secondEmail ? { secondary: { email: secondEmail, source: secondSource } } : {}),
     },
     probes: {
@@ -382,7 +437,10 @@ const collectReadiness = async () => {
   }
 
   const healthChecks = await Promise.all([
-    probeHttp({ url: 'http://auth.cauppo.localhost/ui/v2/login/healthy', requireHealthyBodyStatus: true }),
+    probeHttp({
+      url: 'http://auth.cauppo.localhost/ui/v2/login/healthy',
+      requireHealthyBodyStatus: true,
+    }),
     probeHttp({ url: 'http://app.cauppo.localhost/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:3001/health', requireHealthyBodyStatus: true }),
     probeHttp({ url: 'http://127.0.0.1:3002/health', requireHealthyBodyStatus: true }),
@@ -394,7 +452,9 @@ const collectReadiness = async () => {
 
   for (const check of healthChecks) {
     if (!check.ok) {
-      blockers.push(`Health probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`)
+      blockers.push(
+        `Health probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`,
+      )
     }
   }
 
@@ -407,7 +467,9 @@ const collectReadiness = async () => {
 
   for (const check of routeChecks) {
     if (!check.ok) {
-      blockers.push(`Browser-entry probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`)
+      blockers.push(
+        `Browser-entry probe ${check.method} ${check.url} returned ${check.status}${check.bodySummary ? ` with ${check.bodySummary}` : ''}.`,
+      )
     }
   }
 
@@ -429,17 +491,19 @@ const collectReadiness = async () => {
       fixedCustomerLogin: customers.blockers.length === 0,
       fixedStaffArtifacts: staff.blockers.length === 0,
       stackHealth: healthChecks.every((check) => check.ok),
-      realtimeReady: notificationHealth?.checks?.replaySafe === 'ok' || executionMode !== 'compose-backed',
+      realtimeReady:
+        notificationHealth?.checks?.replaySafe === 'ok' || executionMode !== 'compose-backed',
     },
   }
 }
 
 const readinessChecks = await collectReadiness()
-const lanePhase = phaseArgument === 'individual'
-  ? { id: 'individual', title: 'Individual E2E proofs in logical order' }
-  : individualProof
-    ? individualProof
-  : phase
+const lanePhase =
+  phaseArgument === 'individual'
+    ? { id: 'individual', title: 'Individual E2E proofs in logical order' }
+    : individualProof
+      ? individualProof
+      : phase
 const readiness = {
   generatedAt: new Date().toISOString(),
   command: `node ./e2e/run-sprint28-customer-product-certification.mjs ${executionMode} ${lanePhase.id}`,
@@ -512,10 +576,8 @@ if (lanePhase.id === 'phase-a') {
   process.exit(0)
 }
 
-const runSpec = (specPath) => spawnSync(
-  process.execPath,
-  [delegatedRunnerPath, executionMode, specPath, ...extraArgs],
-  {
+const runSpec = (specPath) =>
+  spawnSync(process.execPath, [delegatedRunnerPath, executionMode, specPath, ...extraArgs], {
     env: {
       ...dockerEnv,
       ...approvedHostEnv,
@@ -528,8 +590,7 @@ const runSpec = (specPath) => spawnSync(
       CAUPPO_PLAYWRIGHT_SPRINT28_FORBID_ROLE_PICKER: 'true',
     },
     stdio: 'inherit',
-  },
-)
+  })
 
 let result
 const specResults = []

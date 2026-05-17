@@ -171,7 +171,10 @@ function renderManagerMenuPage() {
 let refetchWorkspace: ReturnType<typeof vi.fn>
 let updateCategory: ReturnType<typeof createMutationMock<ManagerMenuCategorySummary>>
 let reorderCategories: ReturnType<
-  typeof createMutationMock<{ categories: ReadonlyArray<ManagerMenuCategorySummary>; updatedAt: string }>
+  typeof createMutationMock<{
+    categories: ReadonlyArray<ManagerMenuCategorySummary>
+    updatedAt: string
+  }>
 >
 let updateItemAvailability: ReturnType<
   typeof createMutationMock<UpdateManagerMenuItemAvailabilityResponse>
@@ -207,7 +210,10 @@ beforeEach(() => {
     createMutationMock(workspaceFixture.categories[0]),
     { isLoading: false },
   ])
-  menuApiMocks.useUpdateManagerCategoryMutation.mockReturnValue([updateCategory, { isLoading: false }])
+  menuApiMocks.useUpdateManagerCategoryMutation.mockReturnValue([
+    updateCategory,
+    { isLoading: false },
+  ])
   menuApiMocks.useDeleteManagerCategoryMutation.mockReturnValue([
     createMutationMock(undefined),
     { isLoading: false },
@@ -316,7 +322,9 @@ describe('manager menu page', () => {
       } satisfies ReorderManagerCategoriesBody),
     )
 
-    expect(await screen.findByText(/desserts was updated and marked as awaiting publish refresh/i)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/desserts was updated and marked as awaiting publish refresh/i),
+    ).toBeInTheDocument()
     expect(screen.getByText(/publish queued/i)).toBeInTheDocument()
   })
 
@@ -341,11 +349,15 @@ describe('manager menu page', () => {
     )
 
     expect(
-      await screen.findByText(/lamb kebab is now held from ordering and marked as awaiting publish refresh/i),
+      await screen.findByText(
+        /lamb kebab is now held from ordering and marked as awaiting publish refresh/i,
+      ),
     ).toBeInTheDocument()
     expect(screen.getByText(/^queued$/i)).toBeInTheDocument()
     expect(
-      screen.getByText(/guests may still see the last published version until you complete an explicit refresh/i),
+      screen.getByText(
+        /guests may still see the last published version until you complete an explicit refresh/i,
+      ),
     ).toBeInTheDocument()
   })
 })

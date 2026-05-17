@@ -28,7 +28,7 @@ describe('waiter history contract', () => {
 
   it('requires the completed-orders surface to derive totals from returned history rows instead of placeholder math', () => {
     expect(waiterApiSource).toContain('params.since')
-    expect(waiterOrdersPageSource).toContain('tab === \'completed\'')
+    expect(waiterOrdersPageSource).toContain("tab === 'completed'")
     expect(waiterOrdersPageSource).toContain('reduce(')
     expect(waiterOrdersPageSource).toContain('order.totalPrice')
     expect(waiterOrdersPageSource).not.toContain('const totalRevenue = servedOrders.length')

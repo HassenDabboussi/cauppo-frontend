@@ -22,12 +22,12 @@ export function WaiterSelfServicePage() {
             Self-Service Mode Active
           </h1>
           <p className='text-sm leading-relaxed text-neutral-500'>
-            {restaurantName} is currently operating in self-service mode.
-            Customers place and collect their own orders without waiter assistance.
+            {restaurantName} is currently operating in self-service mode. Customers place and
+            collect their own orders without waiter assistance.
           </p>
           <p className='text-sm leading-relaxed text-neutral-400'>
-            If you believe this is an error, please contact your restaurant manager
-            to switch the service mode back to Waiter Service.
+            If you believe this is an error, please contact your restaurant manager to switch the
+            service mode back to Waiter Service.
           </p>
         </div>
 

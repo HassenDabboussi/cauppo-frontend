@@ -38,7 +38,8 @@ export function TableQrActions({ onDownload, onRequestRegenerate, table }: Table
         <div className='space-y-1'>
           <p className='text-sm font-semibold text-neutral-dark'>QR lifecycle</p>
           <p className='text-xs leading-relaxed text-neutral-500'>
-            Choose the printable export parameters explicitly, then download the current QR or regenerate a new identity when the physical print must be replaced.
+            Choose the printable export parameters explicitly, then download the current QR or
+            regenerate a new identity when the physical print must be replaced.
           </p>
         </div>
         <div className='flex h-14 w-14 items-center justify-center rounded-2xl border border-neutral-200 bg-surface text-primary'>
@@ -54,7 +55,10 @@ export function TableQrActions({ onDownload, onRequestRegenerate, table }: Table
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='space-y-2'>
           <Label htmlFor='table-qr-format'>Format</Label>
-          <Select onValueChange={(value) => setFormat(value as TableQrDownloadFormat)} value={format}>
+          <Select
+            onValueChange={(value) => setFormat(value as TableQrDownloadFormat)}
+            value={format}
+          >
             <SelectTrigger className='h-11' id='table-qr-format'>
               <SelectValue placeholder='Select a format' />
             </SelectTrigger>

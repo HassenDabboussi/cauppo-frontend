@@ -105,10 +105,7 @@ export const toActiveRoleRefreshEnvelope = (
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    login: builder.mutation<
-      AuthAppOwnedLoginSuccessResponse,
-      AuthAppOwnedLoginRequest['body']
-    >({
+    login: builder.mutation<AuthAppOwnedLoginSuccessResponse, AuthAppOwnedLoginRequest['body']>({
       query: (body) => ({
         url: '/v1/auth/login',
         method: 'POST',

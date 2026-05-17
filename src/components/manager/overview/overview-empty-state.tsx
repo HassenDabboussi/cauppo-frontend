@@ -32,7 +32,7 @@ const emptyStateConfig: Record<
   },
   items: {
     description:
-      'Popular items need live order volume. This panel fills in after today\'s first completed orders arrive.',
+      "Popular items need live order volume. This panel fills in after today's first completed orders arrive.",
     icon: UtensilsCrossed,
     title: 'Popular items are waiting for demand',
   },
@@ -52,7 +52,9 @@ export function OverviewEmptyState({ variant, className }: OverviewEmptyStatePro
       <div className='flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
         <Icon className='h-6 w-6' aria-hidden='true' />
       </div>
-      <h3 className='mt-4 text-lg font-semibold tracking-tight text-neutral-dark'>{config.title}</h3>
+      <h3 className='mt-4 text-lg font-semibold tracking-tight text-neutral-dark'>
+        {config.title}
+      </h3>
       <p className='mt-2 max-w-sm text-sm leading-relaxed text-neutral-500'>{config.description}</p>
     </div>
   )

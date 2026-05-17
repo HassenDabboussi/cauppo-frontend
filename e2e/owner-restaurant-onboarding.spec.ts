@@ -278,9 +278,12 @@ test('Sprint 10 owner matrix: owner completes canonical restaurant create and se
       const createResponsePromise = page.waitForResponse(isOwnerRestaurantCreateResponse, {
         timeout: 20_000,
       })
-      const postCreateRestaurantsRefreshPromise = page.waitForResponse(isOwnerRestaurantsListResponse, {
-        timeout: 20_000,
-      })
+      const postCreateRestaurantsRefreshPromise = page.waitForResponse(
+        isOwnerRestaurantsListResponse,
+        {
+          timeout: 20_000,
+        },
+      )
 
       await sheet.getByRole('button', { name: 'Create Restaurant', exact: true }).click()
 
@@ -322,9 +325,12 @@ test('Sprint 10 owner matrix: owner completes canonical restaurant create and se
 
   const updatedRestaurant =
     await test.step('apply post-create branding and operational edits through the sheet flow', async () => {
-      const restaurantsReloadResponsePromise = page.waitForResponse(isOwnerRestaurantsListResponse, {
-        timeout: 20_000,
-      })
+      const restaurantsReloadResponsePromise = page.waitForResponse(
+        isOwnerRestaurantsListResponse,
+        {
+          timeout: 20_000,
+        },
+      )
 
       await reloadOwnerRoute(page, workerStorageState, {
         destination: '/owner/restaurants',

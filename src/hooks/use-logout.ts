@@ -24,32 +24,36 @@ export function useLogout() {
   )
   const [revokeActiveRole, { isLoading }] = useActiveRoleRevokeMutation()
 
-  const logout = useCallback(async (options?: LogoutOptions) => {
-    const redirectTo = options?.redirectTo ?? '/login'
-    const loginNotice = options?.notice ?? (redirectTo === '/login' ? createSignedOutLoginNotice() : null)
+  const logout = useCallback(
+    async (options?: LogoutOptions) => {
+      const redirectTo = options?.redirectTo ?? '/login'
+      const loginNotice =
+        options?.notice ?? (redirectTo === '/login' ? createSignedOutLoginNotice() : null)
 
-    try {
-      if (activeRoleSessionRef && !options?.skipRemoteRevoke) {
-        await revokeActiveRole().unwrap()
+      try {
+        if (activeRoleSessionRef && !options?.skipRemoteRevoke) {
+          await revokeActiveRole().unwrap()
+        }
+      } catch {
+        // Best-effort remote revocation should never block local sign-out.
+      } finally {
+        dispatch(baseApi.util.resetApiState())
+        dispatch(clearCredentials())
+        clearAuthSession()
+
+        const navigationState = {
+          ...(loginNotice ? { authRouteNotice: loginNotice } : {}),
+          ...(options?.state ?? {}),
+        }
+
+        navigate(redirectTo, {
+          replace: true,
+          state: Object.keys(navigationState).length > 0 ? navigationState : undefined,
+        })
       }
-    } catch {
-      // Best-effort remote revocation should never block local sign-out.
-    } finally {
-      dispatch(baseApi.util.resetApiState())
-      dispatch(clearCredentials())
-      clearAuthSession()
-
-      const navigationState = {
-        ...(loginNotice ? { authRouteNotice: loginNotice } : {}),
-        ...(options?.state ?? {}),
-      }
-
-      navigate(redirectTo, {
-        replace: true,
-        state: Object.keys(navigationState).length > 0 ? navigationState : undefined,
-      })
-    }
-  }, [activeRoleSessionRef, dispatch, navigate, revokeActiveRole])
+    },
+    [activeRoleSessionRef, dispatch, navigate, revokeActiveRole],
+  )
 
   return {
     isLoggingOut: isLoading,

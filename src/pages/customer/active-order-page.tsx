@@ -218,9 +218,7 @@ export function CustomerActiveOrderPage() {
                 </p>
               </div>
               <div>
-                <p className='text-xs uppercase tracking-[0.16em] text-neutral-400'>
-                  Diners
-                </p>
+                <p className='text-xs uppercase tracking-[0.16em] text-neutral-400'>Diners</p>
                 <p className='mt-1 font-medium text-neutral-dark'>
                   {data.participantSections.length} participant
                   {data.participantSections.length === 1 ? '' : 's'}
@@ -315,13 +313,18 @@ export function CustomerActiveOrderPage() {
           </CardHeader>
           <CardContent className='space-y-3'>
             {data.participantSections?.map((section) => (
-              <section className='space-y-2 rounded-2xl border border-neutral-200 p-3' key={section.participantId}>
+              <section
+                className='space-y-2 rounded-2xl border border-neutral-200 p-3'
+                key={section.participantId}
+              >
                 <div className='flex items-center justify-between gap-3'>
                   <div>
                     <p className='font-medium text-neutral-dark'>{section.displayName}</p>
                     <p className='text-xs text-neutral-500'>{section.role}</p>
                   </div>
-                  <p className='text-sm font-semibold text-primary'>{formatPrice(section.subtotal)}</p>
+                  <p className='text-sm font-semibold text-primary'>
+                    {formatPrice(section.subtotal)}
+                  </p>
                 </div>
                 {section.lines?.map((item) => (
                   <div className='rounded-xl bg-neutral-50 px-3 py-2' key={item.id}>

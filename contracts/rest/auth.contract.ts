@@ -152,8 +152,7 @@ export interface AuthPostLoginDirectLandingOutcome {
   activeRoles: AuthPostLoginSingleActiveRoleSet
 }
 
-export interface AuthCashierDirectLandingOutcome
-  extends AuthPostLoginDirectLandingOutcome {
+export interface AuthCashierDirectLandingOutcome extends AuthPostLoginDirectLandingOutcome {
   destination: AuthCashierRoute
   selectedRole: RolePayload & {
     role: 'CASHIER'
@@ -185,9 +184,7 @@ export type AuthPostLoginHydrationOutcome =
   | AuthPostLoginRolePickerOutcome
   | AuthPostLoginAccessLostOutcome
 
-export type AuthPostLoginRefreshFailureReason =
-  | 'SESSION_EXPIRED'
-  | 'ACTIVE_ROLE_REFRESH_REJECTED'
+export type AuthPostLoginRefreshFailureReason = 'SESSION_EXPIRED' | 'ACTIVE_ROLE_REFRESH_REJECTED'
 
 export interface AuthPostLoginRefreshSuccessOutcome {
   authority: 'USER_SERVICE'

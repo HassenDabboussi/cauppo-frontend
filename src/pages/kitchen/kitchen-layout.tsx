@@ -63,7 +63,11 @@ export function KitchenLayout() {
 
       {/* Screen flash */}
       {flash && (
-        <div data-testid='kitchen-alert-flash' className='pointer-events-none fixed inset-0 z-70 animate-in fade-out duration-200' style={{ backgroundColor: 'rgba(255,255,255,0.1)' }} />
+        <div
+          data-testid='kitchen-alert-flash'
+          className='pointer-events-none fixed inset-0 z-70 animate-in fade-out duration-200'
+          style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}
+        />
       )}
     </div>
   )

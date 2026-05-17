@@ -12,8 +12,7 @@ Object.assign(import.meta.env, {
   VITE_ZITADEL_PROJECT_ID: import.meta.env.VITE_ZITADEL_PROJECT_ID ?? '123456',
   VITE_ZITADEL_AUDIENCE: import.meta.env.VITE_ZITADEL_AUDIENCE ?? '123456',
   VITE_ZITADEL_AUDIENCE_SCOPE:
-    import.meta.env.VITE_ZITADEL_AUDIENCE_SCOPE ??
-    'urn:zitadel:iam:org:project:id:123456:aud',
+    import.meta.env.VITE_ZITADEL_AUDIENCE_SCOPE ?? 'urn:zitadel:iam:org:project:id:123456:aud',
 })
 
 class ResizeObserverMock {

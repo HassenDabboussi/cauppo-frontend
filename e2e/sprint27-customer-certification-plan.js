@@ -48,7 +48,10 @@ export const sprint27CustomerPhaseDefinitions = [
   },
 ]
 
-export const sprint27CustomerSupportedPhases = ['full', ...sprint27CustomerPhaseDefinitions.map((phase) => phase.id)]
+export const sprint27CustomerSupportedPhases = [
+  'full',
+  ...sprint27CustomerPhaseDefinitions.map((phase) => phase.id),
+]
 
 export const resolveSprint27CustomerPhase = (requestedPhase = 'full') => {
   const normalizedRequestedPhase =

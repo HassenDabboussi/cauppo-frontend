@@ -45,7 +45,9 @@ const startOrganizerSessionFromUi = async (session: CustomerApiSession, tableId:
 
 const joinSharedSessionFromUi = async (session: CustomerApiSession, tableId: string) => {
   await session.page.goto(`/table/${tableId}/menu`)
-  await expect(session.page.getByRole('button', { name: joinSharedButtonName })).toBeVisible({ timeout: 30_000 })
+  await expect(session.page.getByRole('button', { name: joinSharedButtonName })).toBeVisible({
+    timeout: 30_000,
+  })
   await session.page.getByRole('button', { name: joinSharedButtonName }).click()
   await expect(session.page.getByPlaceholder('Search menu…')).toBeVisible({ timeout: 30_000 })
   await expect
@@ -56,13 +58,13 @@ const joinSharedSessionFromUi = async (session: CustomerApiSession, tableId: str
 const readCustomerMenuItem = async (session: CustomerApiSession, tableId: string) => {
   const contextResponse = await session.apiContext.get(`/api/v1/tables/${tableId}/context`)
   expect(contextResponse.status(), 'table context').toBe(200)
-  const context = await contextResponse.json() as { menuId?: string }
+  const context = (await contextResponse.json()) as { menuId?: string }
 
   expect(context.menuId, 'menu id').toBeTruthy()
 
   const menuResponse = await session.apiContext.get(`/api/v1/menus/${context.menuId}`)
   expect(menuResponse.status(), 'menu read').toBe(200)
-  const menu = await menuResponse.json() as {
+  const menu = (await menuResponse.json()) as {
     categories?: Array<{ items?: Array<{ id: string; isAvailable: boolean; name: string }> }>
   }
   const item = menu.categories
@@ -83,23 +85,34 @@ const addSharedCartLine = async (
   menuItemId: string,
   quantity: number,
 ) => {
-  const response = await session.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`, {
-    data: { menuItemId, quantity, selectedExtras: [] },
-  })
+  const response = await session.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/shared-cart`,
+    {
+      data: { menuItemId, quantity, selectedExtras: [] },
+    },
+  )
   const responseText = await response.text()
 
-  expect(response.status(), `add shared-cart line returned ${response.status()} with ${responseText}`).toBe(201)
+  expect(
+    response.status(),
+    `add shared-cart line returned ${response.status()} with ${responseText}`,
+  ).toBe(201)
 
   return JSON.parse(responseText) as CustomerSharedCartResponse
 }
 
 const markReady = async (session: CustomerApiSession, tableSessionId: string, ready: boolean) => {
-  const response = await session.apiContext.post(`/api/v1/customer/table-sessions/${tableSessionId}/readiness`, {
-    data: { ready },
-  })
+  const response = await session.apiContext.post(
+    `/api/v1/customer/table-sessions/${tableSessionId}/readiness`,
+    {
+      data: { ready },
+    },
+  )
   const responseText = await response.text()
 
-  expect(response.status(), `readiness returned ${response.status()} with ${responseText}`).toBe(200)
+  expect(response.status(), `readiness returned ${response.status()} with ${responseText}`).toBe(
+    200,
+  )
 
   return JSON.parse(responseText) as UpdateCustomerSessionReadinessSuccessResponse
 }
@@ -109,7 +122,7 @@ const readSession = async (session: CustomerApiSession, tableSessionId: string) 
 
   expect(response.status(), 'read customer table session').toBe(200)
 
-  return await response.json() as {
+  return (await response.json()) as {
     placedOrder: {
       id: string
       participantSections: Array<{ participantId: string; ready?: boolean }>
@@ -146,11 +159,18 @@ const expectParticipantReady = async (
   ready: boolean,
 ) => {
   await expect
-    .poll(async () => {
-      const snapshot = await readSession(session, tableSessionId)
+    .poll(
+      async () => {
+        const snapshot = await readSession(session, tableSessionId)
 
-      return snapshot.sharedCart.participants.find((participant) => participant.participantId === participantId)?.ready ?? null
-    }, { timeout: 30_000 })
+        return (
+          snapshot.sharedCart.participants.find(
+            (participant) => participant.participantId === participantId,
+          )?.ready ?? null
+        )
+      },
+      { timeout: 30_000 },
+    )
     .toBe(ready)
 }
 
@@ -172,18 +192,22 @@ const expectOrderConfirmation = async (
   placedOrderId: string,
 ) => {
   await expect(session.page).toHaveURL(new RegExp(`/table/${tableId}/(?:cart|menu)$`))
-  await expect(session.page.getByRole('heading', { name: /you're all set/i })).toBeVisible({ timeout: 30_000 })
-  await expect(session.page.getByRole('link', { name: 'Track Order', exact: true })).toHaveAttribute(
-    'href',
-    `/order/${placedOrderId}`,
-  )
+  await expect(session.page.getByRole('heading', { name: /you're all set/i })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(
+    session.page.getByRole('link', { name: 'Track Order', exact: true }),
+  ).toHaveAttribute('href', `/order/${placedOrderId}`)
 }
 
 const markReadyFromCart = async (session: CustomerApiSession, tableSessionId: string) => {
   const readinessResponsePromise = session.page.waitForResponse((response) => {
     const request = response.request()
 
-    return request.method() === 'POST' && response.url().includes(`/table-sessions/${tableSessionId}/readiness`)
+    return (
+      request.method() === 'POST' &&
+      response.url().includes(`/table-sessions/${tableSessionId}/readiness`)
+    )
   })
 
   await session.page.getByRole('button', { name: /ready to order/i }).click()
@@ -191,7 +215,10 @@ const markReadyFromCart = async (session: CustomerApiSession, tableSessionId: st
   const response = await readinessResponsePromise
   const responseText = await response.text()
 
-  expect(response.status(), `browser readiness returned ${response.status()} with ${responseText}`).toBe(200)
+  expect(
+    response.status(),
+    `browser readiness returned ${response.status()} with ${responseText}`,
+  ).toBe(200)
 
   return JSON.parse(responseText) as UpdateCustomerSessionReadinessSuccessResponse
 }
@@ -207,7 +234,11 @@ test('readiness is non-final until all shared participants are ready and final r
     const tableSessionId = await startOrganizerSessionFromUi(organizer, fixture.table.id)
     await joinSharedSessionFromUi(participant, fixture.table.id)
 
-    const organizerParticipantId = await readParticipantIdByRole(organizer, tableSessionId, 'ORGANIZER')
+    const organizerParticipantId = await readParticipantIdByRole(
+      organizer,
+      tableSessionId,
+      'ORGANIZER',
+    )
     const participantId = await readParticipantIdByRole(participant, tableSessionId, 'PARTICIPANT')
     const menuItem = await readCustomerMenuItem(organizer, fixture.table.id)
 

@@ -127,13 +127,14 @@ export const shouldResetRoleHydrationForFreshSession = ({
 
 const toHydrationOutcomeRoles = (
   outcome: PostAuthResolution['roles'] extends infer _ ? ActiveRoleReadEnvelope['outcome'] : never,
-) => outcome.activeRoles.map((role) => ({
-  roleId: role.roleId,
-  role: role.role,
-  contextId: role.contextId,
-  contextType: role.contextType,
-  contextName: role.contextName,
-}))
+) =>
+  outcome.activeRoles.map((role) => ({
+    roleId: role.roleId,
+    role: role.role,
+    contextId: role.contextId,
+    contextType: role.contextType,
+    contextName: role.contextName,
+  }))
 
 export const resolveActiveRoleSummaryFromRead = (input: {
   previous: StoredAuthSession['activeRole'] | null
@@ -159,10 +160,10 @@ export const resolveActiveRoleSummaryFromRead = (input: {
 
   return {
     activeRoleSessionRef: input.response.session.activeRoleSessionRef,
-    sessionVersion:
-      input.response.session.sessionVersion ?? input.previous?.sessionVersion ?? 1,
+    sessionVersion: input.response.session.sessionVersion ?? input.previous?.sessionVersion ?? 1,
     selectedRole,
-    createdAt: input.response.session.createdAt ?? input.previous?.createdAt ?? new Date().toISOString(),
+    createdAt:
+      input.response.session.createdAt ?? input.previous?.createdAt ?? new Date().toISOString(),
     idleExpiresAt:
       input.response.session.idleExpiresAt ??
       input.previous?.idleExpiresAt ??
@@ -200,9 +201,7 @@ const AuthSessionContext = createContext<AuthSessionContextValue | null>(null)
 
 const ACCESS_TOKEN_RESTORE_REFRESH_BUFFER_MS = 60 * 1000
 
-const shouldRefreshStoredSession = (
-  tokenSet: StoredAuthSession['tokenSet'],
-) => {
+const shouldRefreshStoredSession = (tokenSet: StoredAuthSession['tokenSet']) => {
   const expiresAt = Date.parse(tokenSet.accessTokenExpiresAt)
 
   if (!Number.isFinite(expiresAt)) {
@@ -258,11 +257,8 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
 
     let isActive = true
 
-    const shouldBlockOnRestore =
-      storedSession.roles.length === 0 && !storedSession.activeRole
-    const shouldRefreshSessionOnRestore = shouldRefreshStoredSession(
-      storedSession.tokenSet,
-    )
+    const shouldBlockOnRestore = storedSession.roles.length === 0 && !storedSession.activeRole
+    const shouldRefreshSessionOnRestore = shouldRefreshStoredSession(storedSession.tokenSet)
 
     dispatch(
       setAuthenticatedSession({
@@ -355,7 +351,9 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
             return
           }
 
-          dispatch(setAvailableRoles({ roles: toHydrationOutcomeRoles(refreshedActiveRole.outcome) }))
+          dispatch(
+            setAvailableRoles({ roles: toHydrationOutcomeRoles(refreshedActiveRole.outcome) }),
+          )
           dispatch(
             setPostLoginHydrationOutcome({
               outcome: refreshedActiveRole.outcome,
@@ -387,9 +385,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
           dispatch(clearCredentials())
           dispatch(
             setPostLoginRefreshOutcome({
-              outcome: createPostLoginRefreshSignInRequiredOutcome(
-                'ACTIVE_ROLE_REFRESH_REJECTED',
-              ),
+              outcome: createPostLoginRefreshSignInRequiredOutcome('ACTIVE_ROLE_REFRESH_REJECTED'),
             }),
           )
           dispatch(setRecoveryState({ recovery: activeRoleRecoveryState() }))
@@ -675,8 +671,7 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
         accessToken: tokenSet?.accessToken ?? null,
         idToken: tokenSet?.idToken ?? null,
         userName: user?.name ?? null,
-        isAuthEntryPending:
-          authEntry.status === 'submitting' || authEntry.status === 'continuing',
+        isAuthEntryPending: authEntry.status === 'submitting' || authEntry.status === 'continuing',
         isAuthenticated,
         isInitialized,
         isRoleReady: Boolean(tokenSet && binding && activeRole),

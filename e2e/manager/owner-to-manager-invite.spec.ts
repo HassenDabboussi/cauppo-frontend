@@ -3,9 +3,7 @@ import { Buffer } from 'node:buffer'
 import { type Page, expect, test as base } from '@playwright/test'
 
 import { OWNER_ENDPOINTS } from '../../contracts/rest/owner.contract'
-import {
-  createOwnerStorageStateFixtures,
-} from '../owner-auth'
+import { createOwnerStorageStateFixtures } from '../owner-auth'
 import { playwrightHarnessEnv } from '../test-env.js'
 import {
   provisionAcceptedManagerRolePickerState,

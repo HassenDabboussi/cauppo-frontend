@@ -1,4 +1,12 @@
-import { Camera, CameraOff, Keyboard, Loader2, ScanLine, ShieldAlert, UserRound } from 'lucide-react'
+import {
+  Camera,
+  CameraOff,
+  Keyboard,
+  Loader2,
+  ScanLine,
+  ShieldAlert,
+  UserRound,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -124,7 +132,11 @@ export function CustomerScannerPage() {
       setCameraScanMessage(null)
       stopScanner()
 
-      try { sessionStorage.removeItem('cauppo_ended_table_session') } catch { /* ignore */ }
+      try {
+        sessionStorage.removeItem('cauppo_ended_table_session')
+      } catch {
+        /* ignore */
+      }
 
       navigate(`/table/${normalizedTarget.tableId}/menu`)
 

@@ -130,8 +130,7 @@ export function StaffInvitationLandingPage({
           break
         }
 
-        const retryDelayMs =
-          acceptedInvitationRoleRefreshRetryDelaysMs[attemptIndex]
+        const retryDelayMs = acceptedInvitationRoleRefreshRetryDelaysMs[attemptIndex]
 
         if (retryDelayMs === undefined) break
         await waitForAcceptedInvitationRoleRefreshRetry(retryDelayMs)
@@ -147,10 +146,7 @@ export function StaffInvitationLandingPage({
           : {
               status: 'CUSTOM_ERROR',
               code: 'INVITATION_ACCEPT_FAILED',
-              message: getApiErrorMessage(
-                error,
-                'Unable to accept this invitation right now.',
-              ),
+              message: getApiErrorMessage(error, 'Unable to accept this invitation right now.'),
             },
       )
     } finally {
@@ -186,9 +182,7 @@ export function StaffInvitationLandingPage({
         description='Cauppo could not validate this invitation.'
         title='Invitation unavailable'
       >
-        <InvitationErrorState
-          onRetry={() => void validationQuery.refetch()}
-        />
+        <InvitationErrorState onRetry={() => void validationQuery.refetch()} />
       </AuthShell>
     )
   }
@@ -225,10 +219,7 @@ export function StaffInvitationLandingPage({
           <Card className='rounded-3xl border border-border bg-surface/95 shadow-lg'>
             <CardHeader className='space-y-4 p-6'>
               <div className='flex flex-wrap items-center gap-2'>
-                <Badge
-                  className='border-primary/20 bg-primary/10 text-primary'
-                  variant='outline'
-                >
+                <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
                   {invitation.role} access
                 </Badge>
                 <Badge
@@ -243,9 +234,9 @@ export function StaffInvitationLandingPage({
                   {invitation.role} access is ready
                 </CardTitle>
                 <CardDescription className='text-sm leading-relaxed text-neutral-500'>
-                  Accept the manager-issued {invitation.role.toLowerCase()} invitation
-                  with the invited Cauppo account. Cauppo will refresh the
-                  authoritative role set before choosing the next route.
+                  Accept the manager-issued {invitation.role.toLowerCase()} invitation with the
+                  invited Cauppo account. Cauppo will refresh the authoritative role set before
+                  choosing the next route.
                 </CardDescription>
               </div>
             </CardHeader>
@@ -260,8 +251,8 @@ export function StaffInvitationLandingPage({
               <Alert className='border-primary/20 bg-primary/10 text-card-foreground'>
                 <AlertTitle>Authoritative acceptance only</AlertTitle>
                 <AlertDescription>
-                  The invitation expands access only after user-service confirms
-                  the invited email and refreshes the active role options.
+                  The invitation expands access only after user-service confirms the invited email
+                  and refreshes the active role options.
                 </AlertDescription>
               </Alert>
 

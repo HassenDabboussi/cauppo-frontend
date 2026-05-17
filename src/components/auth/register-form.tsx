@@ -63,7 +63,8 @@ const waitForInvitationAutoSignInRetry = (delayMs: number) =>
   new Promise((resolve) => window.setTimeout(resolve, delayMs))
 
 const shouldRetryInvitationAutoSignIn = (error: unknown) =>
-  isApiError(error) && (error.code === 'INVALID_CREDENTIALS' || error.code === 'AUTH_PROVIDER_UNAVAILABLE')
+  isApiError(error) &&
+  (error.code === 'INVALID_CREDENTIALS' || error.code === 'AUTH_PROVIDER_UNAVAILABLE')
 
 export function RegisterForm() {
   const dispatch = useAppDispatch()
@@ -223,7 +224,11 @@ export function RegisterForm() {
   const signInInvitedAccount = async () => {
     let lastError: unknown = null
 
-    for (let attemptIndex = 0; attemptIndex <= invitationAutoSignInRetryDelaysMs.length; attemptIndex += 1) {
+    for (
+      let attemptIndex = 0;
+      attemptIndex <= invitationAutoSignInRetryDelaysMs.length;
+      attemptIndex += 1
+    ) {
       try {
         return await loginUser({
           email: email.trim(),
@@ -408,7 +413,8 @@ export function RegisterForm() {
           <Alert className='border-primary/20 bg-primary/10 text-card-foreground'>
             <AlertTitle>Invitation continuation</AlertTitle>
             <AlertDescription>
-              After creating the invited account, Cauppo signs you in and returns you to the invitation so user-service can complete the access grant.
+              After creating the invited account, Cauppo signs you in and returns you to the
+              invitation so user-service can complete the access grant.
             </AlertDescription>
           </Alert>
         ) : null}
@@ -728,9 +734,9 @@ export function RegisterForm() {
                   <Alert className='border-primary/20 bg-primary/10 text-card-foreground'>
                     <AlertTitle>What happens next</AlertTitle>
                     <AlertDescription>
-                      After account creation, Cauppo signs you in and returns you to the
-                      invitation so user-service can complete the manager access grant. A new
-                      self-service account still starts as CUSTOMER by default.
+                      After account creation, Cauppo signs you in and returns you to the invitation
+                      so user-service can complete the manager access grant. A new self-service
+                      account still starts as CUSTOMER by default.
                     </AlertDescription>
                   </Alert>
 

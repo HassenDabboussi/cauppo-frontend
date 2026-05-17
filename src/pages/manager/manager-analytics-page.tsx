@@ -8,17 +8,17 @@ import { AnalyticsChartGrid } from '@/components/manager/analytics/analytics-cha
 import { AnalyticsErrorState } from '@/components/manager/analytics/analytics-error-state'
 import { AnalyticsFreshnessNote } from '@/components/manager/analytics/analytics-freshness-note'
 import { AnalyticsPeriodToolbar } from '@/components/manager/analytics/analytics-period-toolbar'
-import {
-  formatCurrency,
-  getFreshnessSummary,
-} from '@/components/manager/manager-dashboard-helpers'
+import { formatCurrency, getFreshnessSummary } from '@/components/manager/manager-dashboard-helpers'
 import { ContentActivationStoppedState } from '@/components/state/read-state'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { AnalyticsPeriod, AnalyticsFreshness } from '@/contracts/rest/manager-analytics.contract'
+import type {
+  AnalyticsPeriod,
+  AnalyticsFreshness,
+} from '@/contracts/rest/manager-analytics.contract'
 import {
   buildManagerAnalyticsStatsAdapter,
   getManagerAnalyticsSelection,
@@ -88,9 +88,7 @@ function AnalyticsSummaryCards({
         : summary?.peakDay || 'Derived from the orders-by-hour breakdown.',
       icon: Clock3,
       label: 'Peak service',
-      value: customRangeValidationMessage
-        ? 'Invalid'
-        : summary?.peakHour || 'Unavailable',
+      value: customRangeValidationMessage ? 'Invalid' : summary?.peakHour || 'Unavailable',
     },
   ] as const
 
@@ -176,17 +174,25 @@ export function ManagerAnalyticsPage() {
                 <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
                   Historical analytics route
                 </Badge>
-                <Badge className='border-accent/20 bg-accent/10 text-accent-foreground' variant='outline'>
+                <Badge
+                  className='border-accent/20 bg-accent/10 text-accent-foreground'
+                  variant='outline'
+                >
                   {statsAdapter.periodLabel}
                 </Badge>
                 {statsAdapter.customRangeSummary ? (
-                  <Badge className='border-neutral-200 bg-surface text-neutral-dark' variant='outline'>
+                  <Badge
+                    className='border-neutral-200 bg-surface text-neutral-dark'
+                    variant='outline'
+                  >
                     {statsAdapter.customRangeSummary}
                   </Badge>
                 ) : null}
               </div>
               <div className='space-y-2'>
-                <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>Analytics</h1>
+                <h1 className='text-3xl font-semibold tracking-tight text-neutral-dark'>
+                  Analytics
+                </h1>
                 <p className='max-w-3xl text-sm leading-relaxed text-neutral-600'>
                   Review historical revenue, order mix, category contribution, and peak service
                   windows without leaving the established manager dashboard shell.

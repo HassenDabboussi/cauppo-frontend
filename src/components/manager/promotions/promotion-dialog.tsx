@@ -140,7 +140,10 @@ function buildDraft(promotion: PromotionDialogRecord | null): PromotionDialogDra
 
 function generatePromoCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  return Array.from({ length: 8 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('')
+  return Array.from(
+    { length: 8 },
+    () => alphabet[Math.floor(Math.random() * alphabet.length)],
+  ).join('')
 }
 
 function validateDraft(draft: PromotionDialogDraft, options: { hasDuplicateCode: boolean }) {
@@ -213,7 +216,8 @@ function getDialogCopy(mode: 'create' | 'edit', promotion: PromotionDialogRecord
 
   return {
     description:
-      promotion?.description ?? 'Review and refine the current promotion settings and item targeting.',
+      promotion?.description ??
+      'Review and refine the current promotion settings and item targeting.',
     title: promotion ? `Edit ${promotion.name}` : 'Edit promotion',
   }
 }
@@ -257,7 +261,10 @@ export function PromotionDialog({
   const immutableFieldsLocked = mode === 'edit'
   const normalizedPromoCode = draft.promoCode.trim().toUpperCase()
   const availableItemOptions = useMemo(
-    () => [...itemOptions].sort((leftValue, rightValue) => leftValue.name.localeCompare(rightValue.name)),
+    () =>
+      [...itemOptions].sort((leftValue, rightValue) =>
+        leftValue.name.localeCompare(rightValue.name),
+      ),
     [itemOptions],
   )
   const promotionItemLookup = useMemo(
@@ -271,7 +278,9 @@ export function PromotionDialog({
   const selectedTargetItems = useMemo(
     () =>
       draft.targetItemIds.map(
-        (targetItemId) => itemOptionLookup.get(targetItemId) ?? promotionItemLookup.get(targetItemId) ?? { id: targetItemId, name: 'Unknown menu item' },
+        (targetItemId) =>
+          itemOptionLookup.get(targetItemId) ??
+          promotionItemLookup.get(targetItemId) ?? { id: targetItemId, name: 'Unknown menu item' },
       ),
     [draft.targetItemIds, itemOptionLookup, promotionItemLookup],
   )
@@ -315,7 +324,14 @@ export function PromotionDialog({
     }
 
     return Array.from(nextStates)
-  }, [draft.endDate, draft.startDate, draft.windowMode, hasDuplicateCode, immutableFieldsLocked, promotion])
+  }, [
+    draft.endDate,
+    draft.startDate,
+    draft.windowMode,
+    hasDuplicateCode,
+    immutableFieldsLocked,
+    promotion,
+  ])
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -353,439 +369,490 @@ export function PromotionDialog({
         <form onSubmit={handleSubmit}>
           <div className='grid lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.95fr)]'>
             <div className='space-y-6 px-6 py-6'>
-                <Alert>
-                  <AlertTitle>UI-only promotion modal</AlertTitle>
-                  <AlertDescription>
-                    This slice implements the manager-facing modal, scope wording, usage-cap fields, and
-                    detail summary presentation. Live CRUD wiring is intentionally deferred.
-                  </AlertDescription>
+              <Alert>
+                <AlertTitle>UI-only promotion modal</AlertTitle>
+                <AlertDescription>
+                  This slice implements the manager-facing modal, scope wording, usage-cap fields,
+                  and detail summary presentation. Live CRUD wiring is intentionally deferred.
+                </AlertDescription>
+              </Alert>
+
+              {validationMessage ? (
+                <Alert variant='destructive'>
+                  <AlertTitle>Check the promotion details</AlertTitle>
+                  <AlertDescription>{validationMessage}</AlertDescription>
                 </Alert>
+              ) : null}
 
-                {validationMessage ? (
-                  <Alert variant='destructive'>
-                    <AlertTitle>Check the promotion details</AlertTitle>
-                    <AlertDescription>{validationMessage}</AlertDescription>
-                  </Alert>
-                ) : null}
+              {warningStates.map((warningState) => (
+                <PromotionErrorState key={warningState} state={warningState} />
+              ))}
 
-                {warningStates.map((warningState) => (
-                  <PromotionErrorState key={warningState} state={warningState} />
-                ))}
+              <section className='space-y-4'>
+                <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                  <Sparkles className='h-4 w-4 text-primary' />
+                  Promotion identity
+                </div>
 
-                <section className='space-y-4'>
-                  <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
-                    <Sparkles className='h-4 w-4 text-primary' />
-                    Promotion identity
+                <div className='grid gap-4'>
+                  <div className='space-y-2'>
+                    <Label htmlFor='manager-promotion-name'>Promotion name</Label>
+                    <Input
+                      id='manager-promotion-name'
+                      maxLength={100}
+                      onChange={(event) =>
+                        setDraft((current) => ({ ...current, name: event.target.value }))
+                      }
+                      placeholder='Summer Sale, LUNCH15, Coffee Club'
+                      value={draft.name}
+                    />
                   </div>
 
-                  <div className='grid gap-4'>
-                    <div className='space-y-2'>
-                      <Label htmlFor='manager-promotion-name'>Promotion name</Label>
-                      <Input
-                        id='manager-promotion-name'
-                        maxLength={100}
-                        onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
-                        placeholder='Summer Sale, LUNCH15, Coffee Club'
-                        value={draft.name}
-                      />
-                    </div>
+                  <div className='space-y-2'>
+                    <Label htmlFor='manager-promotion-description'>Description</Label>
+                    <Textarea
+                      id='manager-promotion-description'
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          description: event.target.value,
+                        }))
+                      }
+                      placeholder='Explain the business intent, service window, or operational note for this campaign.'
+                      rows={3}
+                      value={draft.description}
+                    />
+                  </div>
+                </div>
+              </section>
 
+              <section className='space-y-4'>
+                <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                  <TicketPercent className='h-4 w-4 text-primary' />
+                  Application type
+                </div>
+
+                <RadioGroup
+                  className='grid gap-3 sm:grid-cols-2'
+                  disabled={immutableFieldsLocked}
+                  onValueChange={(value) =>
+                    setDraft((current) => ({
+                      ...current,
+                      kind: value as PromotionWorkspaceKind,
+                      promoCode: value === 'automatic' ? '' : current.promoCode,
+                    }))
+                  }
+                  value={draft.kind}
+                >
+                  <label
+                    className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                    htmlFor='manager-promotion-automatic'
+                  >
+                    <RadioGroupItem
+                      aria-label='Automatic'
+                      id='manager-promotion-automatic'
+                      value='automatic'
+                    />
+                    <div>
+                      <p className='font-medium text-neutral-dark'>AUTOMATIC</p>
+                      <p className='text-sm leading-relaxed text-neutral-500'>
+                        Applied without guest input once the order qualifies.
+                      </p>
+                    </div>
+                  </label>
+
+                  <label
+                    className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                    htmlFor='manager-promotion-code-required'
+                  >
+                    <RadioGroupItem
+                      aria-label='Code required'
+                      id='manager-promotion-code-required'
+                      value='code'
+                    />
+                    <div>
+                      <p className='font-medium text-neutral-dark'>CODE_REQUIRED</p>
+                      <p className='text-sm leading-relaxed text-neutral-500'>
+                        Guests must enter a promo code before the discount is evaluated.
+                      </p>
+                    </div>
+                  </label>
+                </RadioGroup>
+
+                {showCodeField ? (
+                  <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end'>
                     <div className='space-y-2'>
-                      <Label htmlFor='manager-promotion-description'>Description</Label>
-                      <Textarea
-                        id='manager-promotion-description'
+                      <Label htmlFor='manager-promotion-code'>Promo code</Label>
+                      <Input
+                        id='manager-promotion-code'
+                        maxLength={50}
                         onChange={(event) =>
                           setDraft((current) => ({
                             ...current,
-                            description: event.target.value,
+                            promoCode: event.target.value.toUpperCase(),
                           }))
                         }
-                        placeholder='Explain the business intent, service window, or operational note for this campaign.'
-                        rows={3}
-                        value={draft.description}
+                        placeholder='SUMMER2026'
+                        value={draft.promoCode}
                       />
                     </div>
+
+                    <Button
+                      onClick={() =>
+                        setDraft((current) => ({
+                          ...current,
+                          promoCode: generatePromoCode(),
+                        }))
+                      }
+                      type='button'
+                      variant='outline'
+                    >
+                      Generate code
+                    </Button>
                   </div>
-                </section>
+                ) : null}
+              </section>
 
-                <section className='space-y-4'>
-                  <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
-                    <TicketPercent className='h-4 w-4 text-primary' />
-                    Application type
-                  </div>
+              <section className='space-y-4'>
+                <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                  <Sparkles className='h-4 w-4 text-primary' />
+                  Discount and scope
+                </div>
 
-                  <RadioGroup
-                    className='grid gap-3 sm:grid-cols-2'
-                    disabled={immutableFieldsLocked}
-                    onValueChange={(value) =>
-                      setDraft((current) => ({
-                        ...current,
-                        kind: value as PromotionWorkspaceKind,
-                        promoCode: value === 'automatic' ? '' : current.promoCode,
-                      }))
-                    }
-                    value={draft.kind}
-                  >
-                    <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-automatic'>
-                      <RadioGroupItem aria-label='Automatic' id='manager-promotion-automatic' value='automatic' />
-                      <div>
-                        <p className='font-medium text-neutral-dark'>AUTOMATIC</p>
-                        <p className='text-sm leading-relaxed text-neutral-500'>
-                          Applied without guest input once the order qualifies.
-                        </p>
-                      </div>
-                    </label>
-
-                    <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-code-required'>
-                      <RadioGroupItem aria-label='Code required' id='manager-promotion-code-required' value='code' />
-                      <div>
-                        <p className='font-medium text-neutral-dark'>CODE_REQUIRED</p>
-                        <p className='text-sm leading-relaxed text-neutral-500'>
-                          Guests must enter a promo code before the discount is evaluated.
-                        </p>
-                      </div>
-                    </label>
-                  </RadioGroup>
-
-                  {showCodeField ? (
-                    <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end'>
-                      <div className='space-y-2'>
-                        <Label htmlFor='manager-promotion-code'>Promo code</Label>
-                        <Input
-                          id='manager-promotion-code'
-                          maxLength={50}
-                          onChange={(event) =>
-                            setDraft((current) => ({
-                              ...current,
-                              promoCode: event.target.value.toUpperCase(),
-                            }))
-                          }
-                          placeholder='SUMMER2026'
-                          value={draft.promoCode}
-                        />
-                      </div>
-
-                      <Button
-                        onClick={() =>
-                          setDraft((current) => ({
-                            ...current,
-                            promoCode: generatePromoCode(),
-                          }))
-                        }
-                        type='button'
-                        variant='outline'
-                      >
-                        Generate code
-                      </Button>
-                    </div>
-                  ) : null}
-                </section>
-
-                <section className='space-y-4'>
-                  <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
-                    <Sparkles className='h-4 w-4 text-primary' />
-                    Discount and scope
+                <div className='grid gap-4 md:grid-cols-2'>
+                  <div className='space-y-2'>
+                    <Label htmlFor='manager-promotion-discount-type'>Discount type</Label>
+                    <Select
+                      disabled={immutableFieldsLocked}
+                      onValueChange={(value) =>
+                        setDraft((current) => ({
+                          ...current,
+                          discountType: value as PromotionDiscountType,
+                        }))
+                      }
+                      value={draft.discountType}
+                    >
+                      <SelectTrigger id='manager-promotion-discount-type'>
+                        <SelectValue placeholder='Select a discount type' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='PERCENTAGE'>Percentage</SelectItem>
+                        <SelectItem value='FIXED_AMOUNT'>Fixed amount</SelectItem>
+                        <SelectItem value='FIXED_PRICE'>Fixed price</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
-                  <div className='grid gap-4 md:grid-cols-2'>
-                    <div className='space-y-2'>
-                      <Label htmlFor='manager-promotion-discount-type'>Discount type</Label>
-                      <Select
-                        disabled={immutableFieldsLocked}
-                        onValueChange={(value) =>
-                          setDraft((current) => ({
-                            ...current,
-                            discountType: value as PromotionDiscountType,
-                          }))
-                        }
-                        value={draft.discountType}
-                      >
-                        <SelectTrigger id='manager-promotion-discount-type'>
-                          <SelectValue placeholder='Select a discount type' />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value='PERCENTAGE'>Percentage</SelectItem>
-                          <SelectItem value='FIXED_AMOUNT'>Fixed amount</SelectItem>
-                          <SelectItem value='FIXED_PRICE'>Fixed price</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className='space-y-2'>
-                      <Label htmlFor='manager-promotion-discount-value'>Discount value</Label>
-                      <div className='relative'>
-                        <Input
-                          id='manager-promotion-discount-value'
-                          min={0}
-                          onChange={(event) =>
-                            setDraft((current) => ({
-                              ...current,
-                              discountValue: event.target.value,
-                            }))
-                          }
-                          placeholder='15'
-                          step='0.01'
-                          type='number'
-                          value={draft.discountValue}
-                        />
-                        <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-neutral-500'>
-                          {getDiscountSuffix(draft.discountType)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className='space-y-3 md:col-span-2'>
-                      <Label>Promotion scope</Label>
-                      <RadioGroup
-                        className='grid gap-3 sm:grid-cols-2'
-                        disabled={immutableFieldsLocked}
-                        onValueChange={(value) =>
-                          setDraft((current) => ({
-                            ...current,
-                            scope: value as PromotionScope,
-                            targetItemIds: value === 'ORDER' ? [] : current.targetItemIds,
-                          }))
-                        }
-                        value={draft.scope}
-                      >
-                        <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-scope-item'>
-                          <RadioGroupItem aria-label='Item' id='manager-promotion-scope-item' value='ITEM' />
-                          <div>
-                            <p className='font-medium text-neutral-dark'>ITEM</p>
-                            <p className='text-sm leading-relaxed text-neutral-500'>
-                              Discount only the targeted dishes or add-ons.
-                            </p>
-                          </div>
-                        </label>
-
-                        <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-scope-order'>
-                          <RadioGroupItem aria-label='Order' id='manager-promotion-scope-order' value='ORDER' />
-                          <div>
-                            <p className='font-medium text-neutral-dark'>ORDER</p>
-                            <p className='text-sm leading-relaxed text-neutral-500'>
-                              Discount the qualifying order total instead of a specific item list.
-                            </p>
-                          </div>
-                        </label>
-                      </RadioGroup>
-                    </div>
-
-                    <div className='space-y-2 md:col-span-2'>
-                      <Label htmlFor='manager-promotion-min-order'>Minimum order amount</Label>
+                  <div className='space-y-2'>
+                    <Label htmlFor='manager-promotion-discount-value'>Discount value</Label>
+                    <div className='relative'>
                       <Input
-                        disabled={draft.scope === 'ITEM'}
-                        id='manager-promotion-min-order'
+                        id='manager-promotion-discount-value'
                         min={0}
                         onChange={(event) =>
                           setDraft((current) => ({
                             ...current,
-                            minOrderAmount: event.target.value,
+                            discountValue: event.target.value,
                           }))
                         }
-                        placeholder='40.00'
+                        placeholder='15'
                         step='0.01'
                         type='number'
-                        value={draft.minOrderAmount}
+                        value={draft.discountValue}
                       />
-                      <p className='text-sm leading-relaxed text-neutral-500'>
-                        Keep this empty when the promotion should activate without a basket threshold.
-                      </p>
+                      <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-neutral-500'>
+                        {getDiscountSuffix(draft.discountType)}
+                      </span>
                     </div>
                   </div>
 
-                  <div className='rounded-2xl border border-neutral-200 bg-background/80 p-4'>
-                    <div className='flex items-center gap-2 text-sm font-semibold text-neutral-dark'>
-                      <Clock3 className='h-4 w-4 text-primary' />
-                      Item targeting
-                    </div>
-
-                    {isItemScope ? (
-                      isItemOptionsLoading ? (
-                        <p className='mt-3 text-sm leading-relaxed text-neutral-500'>
-                          Loading the live menu items for item-target selection.
-                        </p>
-                      ) : availableItemOptions.length === 0 ? (
-                        <p className='mt-3 text-sm leading-relaxed text-neutral-500'>
-                          No menu items are currently available for item-target association.
-                        </p>
-                      ) : (
-                        <div className='mt-3 space-y-3'>
-                          <div className='grid max-h-52 gap-2 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/80 p-3'>
-                            {availableItemOptions.map((targetItem) => {
-                              const checked = draft.targetItemIds.includes(targetItem.id)
-                              const targetItemCheckboxId = `manager-promotion-target-item-${targetItem.id}`
-
-                              return (
-                                <label
-                                  className='flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 bg-background/70 px-3 py-2'
-                                  htmlFor={targetItemCheckboxId}
-                                  key={targetItem.id}
-                                >
-                                  <Checkbox
-                                    checked={checked}
-                                    id={targetItemCheckboxId}
-                                    onCheckedChange={(nextValue) => {
-                                      const isChecked = nextValue === true
-
-                                      setDraft((current) => ({
-                                        ...current,
-                                        targetItemIds: isChecked
-                                          ? [...new Set([...current.targetItemIds, targetItem.id])]
-                                          : current.targetItemIds.filter((itemId) => itemId !== targetItem.id),
-                                      }))
-                                    }}
-                                  />
-                                  <div className='space-y-1'>
-                                    <p className='font-medium text-neutral-dark'>{targetItem.name}</p>
-                                    <p className='text-xs text-neutral-500'>
-                                      {targetItem.categoryName ?? 'Uncategorized'}
-                                      {targetItem.isAvailable === false ? ' · currently unavailable' : ''}
-                                    </p>
-                                  </div>
-                                </label>
-                              )
-                            })}
-                          </div>
-
-                          {selectedTargetItems.length > 0 ? (
-                            <p className='text-sm leading-relaxed text-neutral-500'>
-                              {selectedTargetItems.length} item target{selectedTargetItems.length === 1 ? '' : 's'} selected. Review the summary panel to confirm the final display labels.
-                            </p>
-                          ) : (
-                            <p className='text-sm leading-relaxed text-neutral-500'>
-                              Select one or more live menu items to keep the promotion scope aligned to the Task 9 menu workspace.
-                            </p>
-                          )}
-                        </div>
-                      )
-                    ) : (
-                      <p className='mt-3 text-sm leading-relaxed text-neutral-500'>
-                        ORDER scope ignores item targeting because the discount applies to the qualifying
-                        order total.
-                      </p>
-                    )}
-                  </div>
-                </section>
-
-                <section className='space-y-4'>
-                  <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
-                    <CalendarRange className='h-4 w-4 text-primary' />
-                    Date window and usage constraints
-                  </div>
-
-                  <div className='space-y-3'>
-                    <Label>Valid period</Label>
+                  <div className='space-y-3 md:col-span-2'>
+                    <Label>Promotion scope</Label>
                     <RadioGroup
                       className='grid gap-3 sm:grid-cols-2'
+                      disabled={immutableFieldsLocked}
                       onValueChange={(value) =>
                         setDraft((current) => ({
                           ...current,
-                          windowMode: value as PromotionWindowMode,
+                          scope: value as PromotionScope,
+                          targetItemIds: value === 'ORDER' ? [] : current.targetItemIds,
                         }))
                       }
-                      value={draft.windowMode}
+                      value={draft.scope}
                     >
-                      <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-window-always'>
-                        <RadioGroupItem aria-label='Always active' id='manager-promotion-window-always' value='always' />
+                      <label
+                        className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                        htmlFor='manager-promotion-scope-item'
+                      >
+                        <RadioGroupItem
+                          aria-label='Item'
+                          id='manager-promotion-scope-item'
+                          value='ITEM'
+                        />
                         <div>
-                          <p className='font-medium text-neutral-dark'>Always active</p>
+                          <p className='font-medium text-neutral-dark'>ITEM</p>
                           <p className='text-sm leading-relaxed text-neutral-500'>
-                            Useful for evergreen campaigns with no fixed end date.
+                            Discount only the targeted dishes or add-ons.
                           </p>
                         </div>
                       </label>
 
-                      <label className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4' htmlFor='manager-promotion-window-range'>
-                        <RadioGroupItem aria-label='Date range' id='manager-promotion-window-range' value='range' />
+                      <label
+                        className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                        htmlFor='manager-promotion-scope-order'
+                      >
+                        <RadioGroupItem
+                          aria-label='Order'
+                          id='manager-promotion-scope-order'
+                          value='ORDER'
+                        />
                         <div>
-                          <p className='font-medium text-neutral-dark'>Date range</p>
+                          <p className='font-medium text-neutral-dark'>ORDER</p>
                           <p className='text-sm leading-relaxed text-neutral-500'>
-                            Use a start and end date to control the campaign window.
+                            Discount the qualifying order total instead of a specific item list.
                           </p>
                         </div>
                       </label>
                     </RadioGroup>
                   </div>
 
-                  {showDateRange ? (
-                    <div className='grid gap-4 md:grid-cols-2'>
-                      <div className='space-y-2'>
-                        <Label htmlFor='manager-promotion-start-date'>Start date</Label>
-                        <Input
-                          id='manager-promotion-start-date'
-                          onChange={(event) =>
-                            setDraft((current) => ({
-                              ...current,
-                              startDate: event.target.value,
-                            }))
-                          }
-                          type='date'
-                          value={draft.startDate}
-                        />
-                      </div>
+                  <div className='space-y-2 md:col-span-2'>
+                    <Label htmlFor='manager-promotion-min-order'>Minimum order amount</Label>
+                    <Input
+                      disabled={draft.scope === 'ITEM'}
+                      id='manager-promotion-min-order'
+                      min={0}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          minOrderAmount: event.target.value,
+                        }))
+                      }
+                      placeholder='40.00'
+                      step='0.01'
+                      type='number'
+                      value={draft.minOrderAmount}
+                    />
+                    <p className='text-sm leading-relaxed text-neutral-500'>
+                      Keep this empty when the promotion should activate without a basket threshold.
+                    </p>
+                  </div>
+                </div>
 
-                      <div className='space-y-2'>
-                        <Label htmlFor='manager-promotion-end-date'>End date</Label>
-                        <Input
-                          id='manager-promotion-end-date'
-                          onChange={(event) =>
-                            setDraft((current) => ({
-                              ...current,
-                              endDate: event.target.value,
-                            }))
-                          }
-                          type='date'
-                          value={draft.endDate}
-                        />
-                      </div>
-                    </div>
-                  ) : null}
+                <div className='rounded-2xl border border-neutral-200 bg-background/80 p-4'>
+                  <div className='flex items-center gap-2 text-sm font-semibold text-neutral-dark'>
+                    <Clock3 className='h-4 w-4 text-primary' />
+                    Item targeting
+                  </div>
 
-                  <div className='grid gap-4 md:grid-cols-3'>
-                    <div className='space-y-2'>
-                      <Label htmlFor='manager-promotion-max-uses'>Global usage cap</Label>
-                      <Input
-                        id='manager-promotion-max-uses'
-                        min={0}
-                        onChange={(event) =>
-                          setDraft((current) => ({
-                            ...current,
-                            maxUses: event.target.value,
-                          }))
-                        }
-                        placeholder='300'
-                        type='number'
-                        value={draft.maxUses}
-                      />
-                    </div>
-
-                    <div className='space-y-2'>
-                      <Label htmlFor='manager-promotion-max-uses-customer'>Per-customer cap</Label>
-                      <Input
-                        id='manager-promotion-max-uses-customer'
-                        min={0}
-                        onChange={(event) =>
-                          setDraft((current) => ({
-                            ...current,
-                            maxUsesPerCustomer: event.target.value,
-                          }))
-                        }
-                        placeholder='2'
-                        type='number'
-                        value={draft.maxUsesPerCustomer}
-                      />
-                    </div>
-
-                    <div className='rounded-2xl border border-neutral-200 bg-background/80 p-4'>
-                      <p className='text-sm font-medium text-neutral-dark'>Constraint guidance</p>
-                      <p className='mt-2 text-sm leading-relaxed text-neutral-500'>
-                        Use global caps for campaign budget control and per-customer caps to prevent repeat
-                        stacking.
+                  {isItemScope ? (
+                    isItemOptionsLoading ? (
+                      <p className='mt-3 text-sm leading-relaxed text-neutral-500'>
+                        Loading the live menu items for item-target selection.
                       </p>
+                    ) : availableItemOptions.length === 0 ? (
+                      <p className='mt-3 text-sm leading-relaxed text-neutral-500'>
+                        No menu items are currently available for item-target association.
+                      </p>
+                    ) : (
+                      <div className='mt-3 space-y-3'>
+                        <div className='grid max-h-52 gap-2 overflow-y-auto rounded-2xl border border-neutral-200 bg-white/80 p-3'>
+                          {availableItemOptions.map((targetItem) => {
+                            const checked = draft.targetItemIds.includes(targetItem.id)
+                            const targetItemCheckboxId = `manager-promotion-target-item-${targetItem.id}`
+
+                            return (
+                              <label
+                                className='flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-200 bg-background/70 px-3 py-2'
+                                htmlFor={targetItemCheckboxId}
+                                key={targetItem.id}
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  id={targetItemCheckboxId}
+                                  onCheckedChange={(nextValue) => {
+                                    const isChecked = nextValue === true
+
+                                    setDraft((current) => ({
+                                      ...current,
+                                      targetItemIds: isChecked
+                                        ? [...new Set([...current.targetItemIds, targetItem.id])]
+                                        : current.targetItemIds.filter(
+                                            (itemId) => itemId !== targetItem.id,
+                                          ),
+                                    }))
+                                  }}
+                                />
+                                <div className='space-y-1'>
+                                  <p className='font-medium text-neutral-dark'>{targetItem.name}</p>
+                                  <p className='text-xs text-neutral-500'>
+                                    {targetItem.categoryName ?? 'Uncategorized'}
+                                    {targetItem.isAvailable === false
+                                      ? ' · currently unavailable'
+                                      : ''}
+                                  </p>
+                                </div>
+                              </label>
+                            )
+                          })}
+                        </div>
+
+                        {selectedTargetItems.length > 0 ? (
+                          <p className='text-sm leading-relaxed text-neutral-500'>
+                            {selectedTargetItems.length} item target
+                            {selectedTargetItems.length === 1 ? '' : 's'} selected. Review the
+                            summary panel to confirm the final display labels.
+                          </p>
+                        ) : (
+                          <p className='text-sm leading-relaxed text-neutral-500'>
+                            Select one or more live menu items to keep the promotion scope aligned
+                            to the Task 9 menu workspace.
+                          </p>
+                        )}
+                      </div>
+                    )
+                  ) : (
+                    <p className='mt-3 text-sm leading-relaxed text-neutral-500'>
+                      ORDER scope ignores item targeting because the discount applies to the
+                      qualifying order total.
+                    </p>
+                  )}
+                </div>
+              </section>
+
+              <section className='space-y-4'>
+                <div className='flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500'>
+                  <CalendarRange className='h-4 w-4 text-primary' />
+                  Date window and usage constraints
+                </div>
+
+                <div className='space-y-3'>
+                  <Label>Valid period</Label>
+                  <RadioGroup
+                    className='grid gap-3 sm:grid-cols-2'
+                    onValueChange={(value) =>
+                      setDraft((current) => ({
+                        ...current,
+                        windowMode: value as PromotionWindowMode,
+                      }))
+                    }
+                    value={draft.windowMode}
+                  >
+                    <label
+                      className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                      htmlFor='manager-promotion-window-always'
+                    >
+                      <RadioGroupItem
+                        aria-label='Always active'
+                        id='manager-promotion-window-always'
+                        value='always'
+                      />
+                      <div>
+                        <p className='font-medium text-neutral-dark'>Always active</p>
+                        <p className='text-sm leading-relaxed text-neutral-500'>
+                          Useful for evergreen campaigns with no fixed end date.
+                        </p>
+                      </div>
+                    </label>
+
+                    <label
+                      className='flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-background/70 p-4'
+                      htmlFor='manager-promotion-window-range'
+                    >
+                      <RadioGroupItem
+                        aria-label='Date range'
+                        id='manager-promotion-window-range'
+                        value='range'
+                      />
+                      <div>
+                        <p className='font-medium text-neutral-dark'>Date range</p>
+                        <p className='text-sm leading-relaxed text-neutral-500'>
+                          Use a start and end date to control the campaign window.
+                        </p>
+                      </div>
+                    </label>
+                  </RadioGroup>
+                </div>
+
+                {showDateRange ? (
+                  <div className='grid gap-4 md:grid-cols-2'>
+                    <div className='space-y-2'>
+                      <Label htmlFor='manager-promotion-start-date'>Start date</Label>
+                      <Input
+                        id='manager-promotion-start-date'
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            startDate: event.target.value,
+                          }))
+                        }
+                        type='date'
+                        value={draft.startDate}
+                      />
+                    </div>
+
+                    <div className='space-y-2'>
+                      <Label htmlFor='manager-promotion-end-date'>End date</Label>
+                      <Input
+                        id='manager-promotion-end-date'
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            endDate: event.target.value,
+                          }))
+                        }
+                        type='date'
+                        value={draft.endDate}
+                      />
                     </div>
                   </div>
-                </section>
-              </div>
+                ) : null}
+
+                <div className='grid gap-4 md:grid-cols-3'>
+                  <div className='space-y-2'>
+                    <Label htmlFor='manager-promotion-max-uses'>Global usage cap</Label>
+                    <Input
+                      id='manager-promotion-max-uses'
+                      min={0}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          maxUses: event.target.value,
+                        }))
+                      }
+                      placeholder='300'
+                      type='number'
+                      value={draft.maxUses}
+                    />
+                  </div>
+
+                  <div className='space-y-2'>
+                    <Label htmlFor='manager-promotion-max-uses-customer'>Per-customer cap</Label>
+                    <Input
+                      id='manager-promotion-max-uses-customer'
+                      min={0}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          maxUsesPerCustomer: event.target.value,
+                        }))
+                      }
+                      placeholder='2'
+                      type='number'
+                      value={draft.maxUsesPerCustomer}
+                    />
+                  </div>
+
+                  <div className='rounded-2xl border border-neutral-200 bg-background/80 p-4'>
+                    <p className='text-sm font-medium text-neutral-dark'>Constraint guidance</p>
+                    <p className='mt-2 text-sm leading-relaxed text-neutral-500'>
+                      Use global caps for campaign budget control and per-customer caps to prevent
+                      repeat stacking.
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </div>
 
             <div className='border-t border-neutral-200 bg-background/70 p-6 lg:border-l lg:border-t-0'>
               <PromotionSummaryCard
@@ -805,7 +872,10 @@ export function PromotionDialog({
             <Button onClick={() => onOpenChange(false)} type='button' variant='outline'>
               Cancel
             </Button>
-            <Button className='bg-primary text-primary-foreground hover:bg-primary/90' type='submit'>
+            <Button
+              className='bg-primary text-primary-foreground hover:bg-primary/90'
+              type='submit'
+            >
               {mode === 'create' ? 'Save promotion' : 'Save changes'}
             </Button>
           </DialogFooter>
