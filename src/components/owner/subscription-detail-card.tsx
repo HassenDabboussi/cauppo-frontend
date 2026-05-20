@@ -18,6 +18,7 @@ import type {
   OwnerRestaurantSubscriptionResponse,
   OwnerSubscriptionStatus,
 } from '@/contracts/rest/owner.contract'
+import { formatCurrency } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 export type SubscriptionDetailCardReadState = 'idle' | 'forbidden' | 'not-found' | 'error'
@@ -81,11 +82,6 @@ const dateFormatter = new Intl.DateTimeFormat('en', {
   year: 'numeric',
 })
 
-const currencyFormatter = new Intl.NumberFormat('en', {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-})
-
 const formatDate = (value: string | null) => {
   if (!value) {
     return 'Unavailable'
@@ -100,8 +96,7 @@ const formatDate = (value: string | null) => {
   return dateFormatter.format(date)
 }
 
-const formatAmount = (amount: number, currency: string) =>
-  `${currencyFormatter.format(amount)} ${currency}`
+const formatAmount = (amount: number, currency: string) => formatCurrency(amount, { currency })
 
 function DetailSkeleton() {
   return (

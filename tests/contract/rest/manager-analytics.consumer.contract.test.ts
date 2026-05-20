@@ -14,6 +14,26 @@ const overviewSuccess = {
   todayAverageOrderValue: 27.79,
   activeOrdersCount: 5,
   servedOrdersCount: 40,
+  paidOrdersCount: 39,
+  cancelledOrdersCount: 2,
+  revenueDelta: {
+    value: 180.25,
+    percentage: 16.8,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
+  ordersDelta: {
+    value: 6,
+    percentage: 15.4,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
+  averageOrderValueDelta: {
+    value: 1.35,
+    percentage: 5.1,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
   recentOrders: [
     {
       id: 'ord-045',
@@ -30,6 +50,14 @@ const overviewSuccess = {
       name: 'Margherita Pizza',
       orderedCount: 12,
       revenue: 144,
+    },
+  ],
+  revenueTrend: [
+    {
+      bucketStart: '2025-11-26T14:00:00Z',
+      label: '2 PM',
+      revenue: 240.5,
+      ordersCount: 9,
     },
   ],
   freshness: {
@@ -78,10 +106,44 @@ const statsSuccess = {
       percentage: 48,
     },
   ],
+  topRevenueItems: [
+    {
+      menuItemId: 'item-002',
+      name: 'Seafood Platter',
+      orderedCount: 40,
+      revenue: 1880,
+      percentageOfOrders: 12.8,
+    },
+  ],
   ordersByHour: [
     {
       hour: '19:00',
       ordersCount: 58,
+    },
+  ],
+  peakHours: [
+    {
+      startHour: '18:00',
+      endHour: '20:00',
+      revenue: 2240,
+      ordersCount: 74,
+    },
+  ],
+  peakDays: [
+    {
+      date: '2025-11-23',
+      label: 'Saturday',
+      revenue: 1940,
+      ordersCount: 71,
+    },
+  ],
+  extrasRevenue: [
+    {
+      extraId: 'extra-001',
+      name: 'Extra Cheese',
+      revenue: 220,
+      percentage: 18.4,
+      quantity: 31,
     },
   ],
   freshness: {
@@ -118,13 +180,18 @@ const expectCanonicalErrorEnvelope = (
 }
 
 describe('GET /v1/manager/analytics/overview', () => {
-  it('accepts the overview success payload without undocumented delta fields', () => {
+  it('accepts the overview success payload with sprint 32 live KPI deltas and intraday trend', () => {
     expect(overviewSuccess).toMatchObject({
       todayRevenue: 1250.5,
       todayOrdersCount: 45,
       todayAverageOrderValue: 27.79,
       activeOrdersCount: 5,
       servedOrdersCount: 40,
+      paidOrdersCount: 39,
+      cancelledOrdersCount: 2,
+      revenueDelta: {
+        direction: 'up',
+      },
       recentOrders: [
         {
           id: expect.any(String),
@@ -137,20 +204,23 @@ describe('GET /v1/manager/analytics/overview', () => {
           name: 'Margherita Pizza',
         },
       ],
+      revenueTrend: [
+        {
+          bucketStart: expect.any(String),
+          label: expect.any(String),
+        },
+      ],
       freshness: {
         status: 'fresh',
         asOf: expect.any(String),
         source: 'redis',
       },
     })
-
-    expect(Object.hasOwn(overviewSuccess, 'delta')).toBe(false)
-    expect(Object.hasOwn(overviewSuccess, 'priorPeriod')).toBe(false)
   })
 })
 
 describe('GET /v1/manager/analytics/stats', () => {
-  it('accepts the stats success payload with string-based hour fields and freshness', () => {
+  it('accepts the stats success payload with the full sprint 32 chart family', () => {
     expect(statsSuccess).toMatchObject({
       period: 'week',
       topItems: [
@@ -159,9 +229,33 @@ describe('GET /v1/manager/analytics/stats', () => {
           percentageOfOrders: expect.any(Number),
         },
       ],
+      topRevenueItems: [
+        {
+          menuItemId: expect.any(String),
+          revenue: expect.any(Number),
+        },
+      ],
       summary: {
         peakHour: expect.any(String),
       },
+      peakHours: [
+        {
+          startHour: expect.any(String),
+          endHour: expect.any(String),
+        },
+      ],
+      peakDays: [
+        {
+          date: expect.any(String),
+          label: expect.any(String),
+        },
+      ],
+      extrasRevenue: [
+        {
+          extraId: expect.any(String),
+          quantity: expect.any(Number),
+        },
+      ],
       freshness: {
         status: 'stale',
         asOf: expect.any(String),

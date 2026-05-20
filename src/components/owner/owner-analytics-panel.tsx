@@ -1,3 +1,4 @@
+﻿import { skipToken } from '@reduxjs/toolkit/query'
 import { BarChart3, Clock3, Loader2, RefreshCw } from 'lucide-react'
 import { startTransition, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -87,6 +88,12 @@ export type OwnerAnalyticsPanelState = {
   statsErrorMessage: string | null
 }
 
+type UseOwnerAnalyticsPanelStateOptions = {
+  includeStats?: boolean
+  initialPeriod?: DashboardPeriod
+  initialRestaurantId?: string
+}
+
 type OwnerAnalyticsPanelProps = {
   sectionId?: string
   state: OwnerAnalyticsPanelState
@@ -125,19 +132,19 @@ function AggregateKpiCards({
   const cards = [
     {
       label: 'Total Revenue',
-      value: stats ? formatCurrency(stats.aggregated.totalRevenue) : '—',
+      value: stats ? formatCurrency(stats.aggregated.totalRevenue) : '--',
     },
     {
       label: 'Total Orders',
-      value: stats ? String(stats.aggregated.totalOrders) : '—',
+      value: stats ? String(stats.aggregated.totalOrders) : '--',
     },
     {
       label: 'Avg Order Value',
-      value: stats ? formatCurrency(stats.aggregated.averageOrderValue) : '—',
+      value: stats ? formatCurrency(stats.aggregated.averageOrderValue) : '--',
     },
     {
       label: 'Total Staff',
-      value: overview ? String(overview.aggregated.totalStaff) : '—',
+      value: overview ? String(overview.aggregated.totalStaff) : '--',
     },
   ] as const
 
@@ -153,7 +160,7 @@ function AggregateKpiCards({
               <p
                 className={cn(
                   'mt-2 text-3xl font-bold tracking-tight',
-                  card.value === '—' ? 'text-neutral-400' : 'text-primary',
+                  card.value === '--' ? 'text-neutral-400' : 'text-primary',
                 )}
               >
                 {card.value}
@@ -173,19 +180,19 @@ function RestaurantKpiCards({
   const cards = [
     {
       label: 'Revenue',
-      value: stats ? formatCurrency(stats.summary.totalRevenue) : '—',
+      value: stats ? formatCurrency(stats.summary.totalRevenue) : '--',
     },
     {
       label: 'Orders',
-      value: stats ? String(stats.summary.totalOrders) : '—',
+      value: stats ? String(stats.summary.totalOrders) : '--',
     },
     {
       label: 'Avg Order Value',
-      value: stats ? formatCurrency(stats.summary.averageOrderValue) : '—',
+      value: stats ? formatCurrency(stats.summary.averageOrderValue) : '--',
     },
     {
       label: 'Peak Hour',
-      value: stats?.summary.peakHour ?? '—',
+      value: stats?.summary.peakHour ?? '--',
     },
   ] as const
 
@@ -201,7 +208,7 @@ function RestaurantKpiCards({
               <p
                 className={cn(
                   'mt-2 text-3xl font-bold tracking-tight',
-                  card.value === '—' ? 'text-neutral-400' : 'text-primary',
+                  card.value === '--' ? 'text-neutral-400' : 'text-primary',
                 )}
               >
                 {card.value}
@@ -302,7 +309,7 @@ function isAggregateStats(
 
 function formatTrendDelta(value?: number) {
   if (typeof value !== 'number') {
-    return '—'
+    return '--'
   }
 
   return `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`
@@ -365,59 +372,77 @@ function getDegradedFreshnessCopy(freshness?: AnalyticsFreshness) {
   }
 }
 
-export function useOwnerAnalyticsPanelState(): OwnerAnalyticsPanelState {
-  const [period, setPeriod] = useState<DashboardPeriod>('today')
-  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | undefined>(undefined)
+export function useOwnerAnalyticsPanelState(
+  options: UseOwnerAnalyticsPanelStateOptions = {},
+): OwnerAnalyticsPanelState {
+  const includeStats = options.includeStats ?? true
+  const [period, setPeriod] = useState<DashboardPeriod>(options.initialPeriod ?? 'today')
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | undefined>(
+    options.initialRestaurantId,
+  )
 
   const overviewQuery = useGetOwnerOverviewQuery(undefined)
   const statsQuery = useGetOwnerStatsQuery(
-    selectedRestaurantId ? { period, restaurantId: selectedRestaurantId } : { period },
+    includeStats
+      ? selectedRestaurantId
+        ? { period, restaurantId: selectedRestaurantId }
+        : { period }
+      : skipToken,
   )
 
   const overview = overviewQuery.data
-  const stats = statsQuery.data
+  const stats = includeStats ? statsQuery.data : undefined
   const restaurants = overview?.byRestaurant ?? []
   const selectedRestaurant = restaurants.find(
     (restaurant) => restaurant.restaurantId === selectedRestaurantId,
   )
   const overviewLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(overviewQuery.error)
-  const statsLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(statsQuery.error)
+  const statsLiveGateFailure = includeStats
+    ? resolveActiveRoleProtectedRestGateFailure(statsQuery.error)
+    : null
   const isOverviewForbidden =
     !overviewLiveGateFailure &&
     isApiError(overviewQuery.error) &&
     overviewQuery.error.status === 403
   const isStatsForbidden =
-    !statsLiveGateFailure && isApiError(statsQuery.error) && statsQuery.error.status === 403
+    includeStats &&
+    !statsLiveGateFailure &&
+    isApiError(statsQuery.error) &&
+    statsQuery.error.status === 403
   const hasOverviewData = Boolean(overview)
-  const hasStatsData = Boolean(stats)
+  const hasStatsData = includeStats && Boolean(stats)
   const hasAnyData = hasOverviewData || hasStatsData
   const isOverviewLoading = overviewQuery.isLoading && !overview
-  const isStatsLoading = statsQuery.isLoading && !stats
-  const isAnalyticsSwitching = statsQuery.isFetching && Boolean(stats)
-  const isRefreshing = overviewQuery.isFetching || statsQuery.isFetching
+  const isStatsLoading = includeStats && statsQuery.isLoading && !stats
+  const isAnalyticsSwitching = includeStats && statsQuery.isFetching && Boolean(stats)
+  const isRefreshing = overviewQuery.isFetching || (includeStats && statsQuery.isFetching)
   const overviewErrorMessage = overviewQuery.error
     ? getApiErrorMessage(overviewQuery.error, 'Unable to load the owner overview right now.')
     : null
-  const statsErrorMessage = statsQuery.error
+  const statsErrorMessage = includeStats && statsQuery.error
     ? getApiErrorMessage(statsQuery.error, 'Unable to load owner analytics right now.')
     : null
   const isLiveActivationStopped =
     !hasAnyData && Boolean(overviewLiveGateFailure || statsLiveGateFailure)
-  const isForbidden = !hasAnyData && (isOverviewForbidden || isStatsForbidden)
-  const controlsDisabled =
-    isForbidden || isLiveActivationStopped || (!hasAnyData && statsQuery.isError && !stats)
-  const currentFreshness = overview?.freshness ?? stats?.freshness
+  const isForbidden = !hasAnyData && (isOverviewForbidden || Boolean(isStatsForbidden))
+  const controlsDisabled = isForbidden || isLiveActivationStopped
+  const currentFreshness = overview?.freshness ?? (includeStats ? stats?.freshness : undefined)
   const statsRestaurantName =
     stats && !isAggregateStats(stats)
       ? (stats.restaurantName ?? selectedRestaurant?.name)
       : undefined
   const analyticsTitle = selectedRestaurant
-    ? `${selectedRestaurant.name} · ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
+    ? `${selectedRestaurant.name} - ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
     : selectedRestaurantId && statsRestaurantName
-      ? `${statsRestaurantName} · ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
-      : `All Restaurants · ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
+      ? `${statsRestaurantName} - ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
+      : `All Restaurants - ${ownerAnalyticsPeriodOptions.find((option) => option.value === period)?.label}`
 
   const handleRefresh = () => {
+    if (!includeStats) {
+      void overviewQuery.refetch()
+      return
+    }
+
     void Promise.all([overviewQuery.refetch(), statsQuery.refetch()])
   }
 
@@ -817,3 +842,4 @@ export function OwnerAnalyticsPanel({
     </section>
   )
 }
+

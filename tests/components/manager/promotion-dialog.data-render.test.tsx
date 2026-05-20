@@ -22,7 +22,7 @@ const basePromotion: PromotionDialogRecord = {
   analytics: {
     coverageLabel: '2 menu item targets aligned to the live manager menu workspace.',
     currentUses: 12,
-    totalDiscountGivenLabel: '48 TND',
+    totalDiscountGivenLabel: '48 DT',
     usesThisMonth: 10,
     usesThisWeek: 4,
   },

@@ -2,8 +2,11 @@ import type { CanonicalErrorResponse } from './error.contract'
 import type {
   AnalyticsFreshness,
   AnalyticsPeriod,
+  ManagerAnalyticsExtraRevenuePoint,
   ManagerAnalyticsOrdersByHourPoint,
   ManagerAnalyticsOrdersByStatus,
+  ManagerAnalyticsPeakDayPoint,
+  ManagerAnalyticsPeakHourPoint,
   ManagerAnalyticsRevenueByCategoryPoint,
   ManagerAnalyticsRevenueByDayPoint,
   ManagerAnalyticsStatsCustomRangeQuery,
@@ -16,6 +19,8 @@ export const OWNER_ANALYTICS_ENDPOINTS = {
   feedbackGlobal: '/v1/owner/analytics/feedback/global',
   overview: '/v1/owner/analytics/overview',
   stats: '/v1/owner/analytics/stats',
+  byRestaurant: '/v1/owner/analytics/by-restaurant',
+  restaurantAnalytics: (restaurantId: string) => `/v1/owner/restaurants/${restaurantId}/analytics`,
 } as const
 
 export interface OwnerAnalyticsContractHeaders {
@@ -24,7 +29,7 @@ export interface OwnerAnalyticsContractHeaders {
 
 export interface OwnerAnalyticsScopeMetadata {
   organizationId: string
-  organizationName?: string
+  organizationName: string
 }
 
 export interface OwnerAnalyticsOverviewAggregateRequest {
@@ -48,6 +53,17 @@ export type OwnerAnalyticsOverviewRequest =
 export interface OwnerAnalyticsRevenueTrendPoint {
   date: string
   revenue: number
+  restaurantId?: string
+  restaurantName?: string
+}
+
+export interface OwnerAnalyticsRecentActivityEntry {
+  activityId: string
+  restaurantId: string
+  restaurantName: string
+  type: 'order_created' | 'order_paid' | 'feedback_received' | 'staff_changed'
+  description: string
+  occurredAt: string
 }
 
 export interface OwnerAnalyticsOverviewAggregateMetrics {
@@ -55,33 +71,10 @@ export interface OwnerAnalyticsOverviewAggregateMetrics {
   todayOrdersCount: number
   todayAverageOrderValue: number
   activeOrdersCount: number
-}
-
-export interface OwnerAnalyticsOverviewRestaurantRow {
-  restaurantId: string
-  name: string
-  todayRevenue: number
-  todayOrdersCount: number
-  todayAverageOrderValue: number
-  activeOrdersCount: number
-}
-
-export interface OwnerAnalyticsOverviewSuccessResponse
-  extends OwnerAnalyticsOverviewAggregateMetrics {
-  date?: string
-  freshness?: AnalyticsFreshness
-  organizationId?: string
-  organizationName?: string
-  restaurantStats: ReadonlyArray<OwnerAnalyticsOverviewRestaurantRow>
-}
-
-export interface OwnerAnalyticsOverviewContractAggregateKpis {
-  todayRevenue: number
-  todayOrdersCount: number
-  todayAverageOrderValue: number
-  activeOrdersCount: number
   servedOrdersCount: number
   totalStaff: number
+  activeStaffCount: number
+  averageRating: number
   revenueTrend: ReadonlyArray<OwnerAnalyticsRevenueTrendPoint>
 }
 
@@ -90,16 +83,19 @@ export interface OwnerAnalyticsOverviewRestaurantComparisonRow {
   name: string
   todayRevenue: number
   todayOrdersCount: number
+  todayAverageOrderValue: number
   activeOrdersCount: number
-  averageRating?: number
+  activeStaffCount: number
+  averageRating: number
 }
 
 export interface OwnerAnalyticsOverviewContractResponse extends OwnerAnalyticsScopeMetadata {
   date: string
   totalRestaurants: number
   activeRestaurants: number
-  aggregated: OwnerAnalyticsOverviewContractAggregateKpis
+  aggregated: OwnerAnalyticsOverviewAggregateMetrics
   byRestaurant: ReadonlyArray<OwnerAnalyticsOverviewRestaurantComparisonRow>
+  recentActivity: ReadonlyArray<OwnerAnalyticsRecentActivityEntry>
   freshness: AnalyticsFreshness
 }
 
@@ -125,69 +121,12 @@ export type OwnerAnalyticsStatsRequest =
   | OwnerAnalyticsStatsAggregateRequest
   | OwnerAnalyticsStatsFilteredRequest
 
-export interface OwnerAnalyticsAggregatedStats {
-  totalRevenue: number
-  totalOrders: number
-  averageOrderValue: number
-  totalStaff: number
-  revenueTrend: ReadonlyArray<OwnerAnalyticsRevenueTrendPoint>
-}
-
-export interface OwnerAnalyticsPerformanceHighlight {
-  restaurantId: string
-  name: string
-  totalRevenue: number
-  growthRate?: number
-}
-
-export interface OwnerAnalyticsRestaurantBreakdownRow {
-  restaurantId: string
-  name: string
-  totalRevenue: number
-  totalOrders: number
-  averageOrderValue: number
-}
-
-export type OwnerAnalyticsSummary = ManagerAnalyticsSummary
-
-export interface OwnerAnalyticsOrdersByStatus {
-  SERVED: number
-  CANCELLED: number
-}
-
-export interface OwnerAggregateStats {
-  period: AnalyticsPeriod
-  startDate: string
-  endDate: string
-  organizationId?: string
-  aggregated: OwnerAnalyticsAggregatedStats
-  performanceHighlights?: ReadonlyArray<OwnerAnalyticsPerformanceHighlight>
-  restaurantBreakdown: ReadonlyArray<OwnerAnalyticsRestaurantBreakdownRow>
-  summary: OwnerAnalyticsSummary
-  freshness: AnalyticsFreshness
-}
-
-export interface OwnerRestaurantStats {
-  restaurantId: string
-  name: string
-  totalRevenue: number
-  totalOrders: number
-  averageOrderValue: number
-  topItems: ReadonlyArray<ManagerAnalyticsTopItem>
-  ordersByHour: ReadonlyArray<ManagerAnalyticsOrdersByHourPoint>
-  ordersByStatus: OwnerAnalyticsOrdersByStatus
-  summary: OwnerAnalyticsSummary
-  freshness: AnalyticsFreshness
-}
-
-export type OwnerAnalyticsStatsSuccessResponse = OwnerAggregateStats | OwnerRestaurantStats
-
 export interface OwnerAnalyticsStatsAggregateMetrics {
   totalRevenue: number
   totalOrders: number
   averageOrderValue: number
-  totalDiscounts?: number
-  promotionsRedeemed?: number
+  activeRestaurants: number
+  averageRating: number
 }
 
 export interface OwnerAnalyticsStatsPerformanceHighlightEntry {
@@ -195,6 +134,7 @@ export interface OwnerAnalyticsStatsPerformanceHighlightEntry {
   name: string
   revenue: number
   growth: number
+  averageRating?: number
 }
 
 export interface OwnerAnalyticsStatsPerformanceHighlights {
@@ -208,6 +148,8 @@ export interface OwnerAnalyticsStatsRestaurantComparisonRow {
   totalRevenue: number
   totalOrders: number
   averageOrderValue: number
+  activeStaffCount: number
+  averageRating: number
 }
 
 export interface OwnerAnalyticsStatsTrends {
@@ -233,13 +175,17 @@ export interface OwnerAnalyticsStatsRestaurantContractResponse {
   startDate: string
   endDate: string
   restaurantId: string
-  restaurantName?: string
-  summary: OwnerAnalyticsSummary
+  restaurantName: string
+  summary: ManagerAnalyticsSummary
   revenueByDay: ReadonlyArray<ManagerAnalyticsRevenueByDayPoint>
   ordersByStatus: ManagerAnalyticsOrdersByStatus
   topItems: ReadonlyArray<ManagerAnalyticsTopItem>
+  topRevenueItems: ReadonlyArray<ManagerAnalyticsTopItem>
   revenueByCategory: ReadonlyArray<ManagerAnalyticsRevenueByCategoryPoint>
   ordersByHour: ReadonlyArray<ManagerAnalyticsOrdersByHourPoint>
+  peakHours: ReadonlyArray<ManagerAnalyticsPeakHourPoint>
+  peakDays: ReadonlyArray<ManagerAnalyticsPeakDayPoint>
+  extrasRevenue: ReadonlyArray<ManagerAnalyticsExtraRevenuePoint>
   freshness: AnalyticsFreshness
 }
 
@@ -254,8 +200,8 @@ export function isAggregateOwnerAnalyticsStatsContractResponse(
 }
 
 export function isAggregateOwnerStats(
-  value: OwnerAnalyticsStatsSuccessResponse,
-): value is OwnerAggregateStats {
+  value: OwnerAnalyticsStatsContractResponse,
+): value is OwnerAnalyticsStatsAggregateContractResponse {
   return 'aggregated' in value
 }
 
@@ -305,14 +251,14 @@ export const OWNER_ANALYTICS_EMPTY_SEMANTICS = {
   feedbackGlobal:
     'HTTP 200 with averageRating = 0, totalReviews = 0, ratingDistribution buckets 1-5 present with zero values, restaurantRankings = [], and freshness.status = unavailable when no feedback exists for the owner organization.',
   overview:
-    'HTTP 200 with aggregated numeric fields present, byRestaurant = [], and freshness.status = unavailable when the owner organization has no analytics data yet.',
+    'HTTP 200 with aggregated numeric fields present, byRestaurant = [], recentActivity = [], and freshness.status = unavailable when the owner organization has no analytics data yet.',
   stats:
     'HTTP 200 with aggregate or restaurant-level numeric fields present, chart arrays = [], and freshness.status = unavailable when the requested period has no analytics data.',
 } as const
 
 export const CONTRACT_NOTES = [
-  'Sprint 10 CDC baseline exports are OwnerAnalyticsReadContractBundle, OwnerAnalyticsOverviewResponse, OwnerAnalyticsStatsResponse, and OwnerAnalyticsFeedbackGlobalResponse. They match the producer-facing owner analytics payload family used for cross-service verification.',
-  'OwnerAnalyticsOverviewSuccessResponse and OwnerAnalyticsStatsSuccessResponse remain as legacy UI-facing typings for the pre-Task 1.5 owner overview screen and should not be used as the Sprint 10 CDC source of truth.',
-  'Feedback-global inherits the shared freshness contract even though the seed docs example omits freshness, because Sprint 10 explicitly requires freshness cues across overview, stats, and feedback surfaces.',
-  'Empty analytics states are still HTTP 200 success payloads with zero-valued numeric aggregates, empty arrays, and freshness.status = unavailable; only auth, authorization, validation, and not-found cases should use CanonicalErrorResponse.',
+  'Sprint 32 freezes owner analytics around a canonical REST-only surface with overview, aggregate stats, by-restaurant aliasing, and restaurant drill-down aliases that preserve SRS compatibility.',
+  'Owner overview now requires activeStaffCount and recentActivity because both are called for by the SRS owner workspace and are necessary to close the remaining manager-owner issue set.',
+  'Owner restaurant drill-down mirrors the manager stats contract, including topRevenueItems, peakHours, peakDays, and extrasRevenue, but remains read-only and ownership-scoped.',
+  'The legacy query-param restaurantId filter can remain as a compatibility path, but the canonical contract surface must also expose /v1/owner/analytics/by-restaurant and /v1/owner/restaurants/:id/analytics.',
 ].join(' ')

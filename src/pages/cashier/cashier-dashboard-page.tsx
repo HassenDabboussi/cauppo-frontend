@@ -10,20 +10,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatCurrency } from '@/lib/currency'
 import {
   useCashierDashboardOrdersQuery,
   useCashierDashboardSummaryQuery,
 } from '@/services/api/cashier-api'
 
 type CashierDashboardTab = 'awaiting' | 'paid'
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
 
 const resolveErrorMessage = (error: unknown, fallback: string) => {
   if (typeof error !== 'object' || error === null) {

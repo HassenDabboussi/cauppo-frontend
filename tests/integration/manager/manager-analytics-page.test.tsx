@@ -233,9 +233,9 @@ describe('manager analytics page', () => {
 
     expect(screen.getByRole('heading', { name: /^analytics$/i })).toBeInTheDocument()
     expect(screen.getByText(/historical analytics route/i)).toBeInTheDocument()
-    expect(screen.getByText('$8,750.25')).toBeInTheDocument()
+    expect(screen.getByText('8,750.25 DT')).toBeInTheDocument()
     expect(screen.getByText('312')).toBeInTheDocument()
-    expect(screen.getByText('$28.05')).toBeInTheDocument()
+    expect(screen.getByText('28.05 DT')).toBeInTheDocument()
     expect(screen.getAllByText('19:00').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('Revenue trend')).toBeInTheDocument()
     expect(screen.getByText('Orders by status')).toBeInTheDocument()
@@ -277,11 +277,11 @@ describe('manager analytics page', () => {
 
     renderManagerAnalyticsPage()
 
-    expect(screen.getByText('$8,750.25')).toBeInTheDocument()
+    expect(screen.getByText('8,750.25 DT')).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: /this month/i }))
 
-    expect(screen.getByText('$19,840.40')).toBeInTheDocument()
+    expect(screen.getByText('19,840.40 DT')).toBeInTheDocument()
     expect(screen.getByText('704')).toBeInTheDocument()
     expect(screen.getAllByText('20:00').length).toBeGreaterThanOrEqual(2)
     expect(analyticsApiMocks.useGetManagerStatsQuery).toHaveBeenLastCalledWith({ period: 'month' })
@@ -298,7 +298,7 @@ describe('manager analytics page', () => {
 
     renderManagerAnalyticsPage()
 
-    expect(screen.getAllByText('$0.00').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('0.00 DT').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('No revenue history for this period')).toBeInTheDocument()
     expect(screen.getByText('No order-status data yet')).toBeInTheDocument()
     expect(screen.getByText('No category revenue yet')).toBeInTheDocument()
@@ -318,7 +318,7 @@ describe('manager analytics page', () => {
 
     renderManagerAnalyticsPage()
 
-    expect(screen.getByText('$5,120.00')).toBeInTheDocument()
+    expect(screen.getByText('5,120.00 DT')).toBeInTheDocument()
     expect(screen.getByText('144')).toBeInTheDocument()
     expect(screen.getByText('Revenue trend is incomplete')).toBeInTheDocument()
     expect(screen.getByText('Order-status data is incomplete')).toBeInTheDocument()

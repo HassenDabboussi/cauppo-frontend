@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { CustomerOrderDetail } from '@/contracts/rest/customer-orders.contract'
+import { formatCurrency as formatPrice } from '@/lib/currency'
 import {
   isCustomerOrderFeedbackEligible,
   useGetCustomerOrderDetailQuery,
@@ -20,14 +21,6 @@ const timelineDescriptions = {
   READY: 'The order was ready for pickup or table delivery.',
   SERVED: 'The order reached you successfully.',
 } as const
-
-function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
-}
 
 function getItemSubtotal(order: CustomerOrderDetail) {
   return (

@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import { formatCurrency } from '@/lib/currency'
 
 import type { MenuWorkspaceItem } from './menu-types'
 
@@ -90,9 +91,7 @@ export function MenuItemRow({
               </div>
             </div>
           </div>
-          <p className='text-sm font-medium text-neutral-dark'>
-            ${'{'}item.price.toFixed(2){'}'}
-          </p>
+          <p className='text-sm font-medium text-neutral-dark'>{formatCurrency(item.price)}</p>
           <p className='text-sm leading-relaxed text-neutral-500'>{item.description}</p>
           <p className='text-xs leading-relaxed text-neutral-500'>
             {getPublishMessage(item.publishState)}

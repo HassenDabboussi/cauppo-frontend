@@ -1,4 +1,5 @@
 import { Loader2, RefreshCw } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 import {
   formatDashboardDate,
@@ -7,9 +8,9 @@ import {
 import { OverviewKpis } from '@/components/owner/overview-kpis'
 import {
   FreshnessBadge,
-  OwnerAnalyticsPanel,
   useOwnerAnalyticsPanelState,
 } from '@/components/owner/owner-analytics-panel'
+import { RecentActivityPanel } from '@/components/owner/recent-activity-panel'
 import { RestaurantComparisonTable } from '@/components/owner/restaurant-comparison-table'
 import { RestaurantSummaryGrid } from '@/components/owner/restaurant-summary-grid'
 import {
@@ -21,10 +22,10 @@ import {
 } from '@/components/state/read-state'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 
 export function OwnerOverviewPage() {
-  const analyticsState = useOwnerAnalyticsPanelState()
+  const navigate = useNavigate()
+  const analyticsState = useOwnerAnalyticsPanelState({ includeStats: false })
   const restaurantCount =
     analyticsState.overview?.totalRestaurants ?? analyticsState.restaurants.length
   const showOverviewEmptyState =
@@ -36,6 +37,15 @@ export function OwnerOverviewPage() {
   const showOverviewFreshnessWarning =
     analyticsState.overview?.freshness.status === 'stale' ||
     (analyticsState.overview?.freshness.status === 'unavailable' && !showOverviewEmptyState)
+
+  const handleOpenAnalytics = (restaurantId?: string) => {
+    if (!restaurantId) {
+      navigate('/owner/analytics')
+      return
+    }
+
+    navigate(`/owner/analytics?restaurantId=${encodeURIComponent(restaurantId)}`)
+  }
 
   if (analyticsState.isLiveActivationStopped) {
     return (
@@ -67,6 +77,9 @@ export function OwnerOverviewPage() {
 
         <div className='flex flex-col items-stretch gap-3 sm:flex-row sm:items-center'>
           <FreshnessBadge freshness={analyticsState.currentFreshness} />
+          <Button className='gap-2' onClick={() => handleOpenAnalytics()} size='sm' type='button'>
+            Open analytics
+          </Button>
           <Button
             className='gap-2 border-neutral-200 bg-surface text-neutral-dark'
             disabled={analyticsState.isRefreshing}
@@ -147,7 +160,7 @@ export function OwnerOverviewPage() {
             <>
               <RestaurantSummaryGrid
                 isLoading={analyticsState.isOverviewLoading}
-                onSelectRestaurant={analyticsState.handleRestaurantFocus}
+                onSelectRestaurant={handleOpenAnalytics}
                 restaurants={analyticsState.overview?.byRestaurant}
               />
 
@@ -155,7 +168,7 @@ export function OwnerOverviewPage() {
                 caption='Owner portfolio restaurant comparison'
                 emptyMessage='Restaurant comparison appears once portfolio data is available.'
                 isLoading={analyticsState.isOverviewLoading}
-                onSelectRestaurant={analyticsState.handleRestaurantFocus}
+                onSelectRestaurant={handleOpenAnalytics}
                 rows={analyticsState.overview?.byRestaurant}
                 title='Restaurant Comparison'
                 variant='overview'
@@ -163,11 +176,36 @@ export function OwnerOverviewPage() {
             </>
           )}
         </section>
+
+        <section className='space-y-4'>
+          <div className='flex items-center justify-between gap-3'>
+            <div>
+              <h2 className='text-xl font-semibold text-neutral-dark'>Recent Activity</h2>
+              <p className='text-sm text-neutral-500'>
+                Orders, feedback, and staffing changes across the organization.
+              </p>
+            </div>
+          </div>
+
+          {showOverviewEmptyState ? (
+            <ContentEmptyState
+              description='Recent activity will populate after the first owner-scoped analytics events arrive.'
+              title='No activity yet'
+            />
+          ) : analyticsState.overviewErrorMessage && !analyticsState.overview ? (
+            <SectionUnavailableCard
+              action={{ label: 'Retry', onClick: analyticsState.handleRefresh }}
+              description={analyticsState.overviewErrorMessage}
+              title='Recent activity unavailable'
+            />
+          ) : (
+            <RecentActivityPanel
+              activities={analyticsState.overview?.recentActivity}
+              isLoading={analyticsState.isOverviewLoading}
+            />
+          )}
+        </section>
       </div>
-
-      <Separator className='bg-neutral-200' />
-
-      <OwnerAnalyticsPanel sectionId='analytics' state={analyticsState} />
     </div>
   )
 }

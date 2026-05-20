@@ -227,7 +227,7 @@ function getDiscountSuffix(discountType: PromotionDiscountType) {
     return '%'
   }
 
-  return 'TND'
+  return 'DT'
 }
 
 export function PromotionDialog({

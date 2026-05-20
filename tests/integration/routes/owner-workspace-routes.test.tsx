@@ -142,6 +142,8 @@ const overviewFixture: OwnerAnalyticsOverviewResponse = {
     activeOrdersCount: 18,
     servedOrdersCount: 160,
     totalStaff: 45,
+    activeStaffCount: 39,
+    averageRating: 4.6,
     revenueTrend: [
       { date: '2026-03-30', revenue: 3500 },
       { date: '2026-03-31', revenue: 3900 },
@@ -156,7 +158,9 @@ const overviewFixture: OwnerAnalyticsOverviewResponse = {
       name: 'North Star Bistro',
       todayRevenue: 2800.5,
       todayOrdersCount: 102,
+      todayAverageOrderValue: 27.46,
       activeOrdersCount: 11,
+      activeStaffCount: 22,
       averageRating: 4.8,
     },
     {
@@ -164,10 +168,13 @@ const overviewFixture: OwnerAnalyticsOverviewResponse = {
       name: 'Harbor Kitchen',
       todayRevenue: 2050,
       todayOrdersCount: 76,
+      todayAverageOrderValue: 26.97,
       activeOrdersCount: 7,
+      activeStaffCount: 17,
       averageRating: 4.4,
     },
   ],
+  recentActivity: [],
   freshness: {
     status: 'fresh',
     asOf: '2026-04-03T11:45:00Z',
@@ -185,8 +192,8 @@ const statsFixture: OwnerAnalyticsStatsResponse = {
     totalRevenue: 4850.5,
     totalOrders: 178,
     averageOrderValue: 27.25,
-    totalDiscounts: 120,
-    promotionsRedeemed: 12,
+    activeRestaurants: 2,
+    averageRating: 4.6,
   },
   performanceHighlights: {
     topPerformer: {
@@ -216,6 +223,8 @@ const statsFixture: OwnerAnalyticsStatsResponse = {
       totalRevenue: 2800.5,
       totalOrders: 102,
       averageOrderValue: 27.46,
+      activeStaffCount: 22,
+      averageRating: 4.8,
     },
     {
       restaurantId: 'rest-2',
@@ -223,6 +232,8 @@ const statsFixture: OwnerAnalyticsStatsResponse = {
       totalRevenue: 2050,
       totalOrders: 76,
       averageOrderValue: 26.97,
+      activeStaffCount: 17,
+      averageRating: 4.4,
     },
   ],
   trends: {

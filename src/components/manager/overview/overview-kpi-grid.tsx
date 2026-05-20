@@ -1,10 +1,14 @@
-import { DollarSign, Layers, ShoppingBag, TrendingUp } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, DollarSign, Layers, Minus, ShoppingBag, TrendingUp } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 import { formatCurrency } from '@/components/manager/manager-dashboard-helpers'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { ManagerAnalyticsOverviewSuccessResponse } from '@/contracts/rest/manager-analytics.contract'
+import type {
+  AnalyticsDelta,
+  ManagerAnalyticsOverviewSuccessResponse,
+} from '@/contracts/rest/manager-analytics.contract'
 
 type OverviewKpiGridState = 'empty' | 'forbidden' | 'live' | 'loading' | 'partial-failure' | 'stale'
 
@@ -32,28 +36,67 @@ const gridStateLabels: Record<OverviewKpiGridState, string> = {
   stale: 'Stale',
 }
 
+function getDeltaToneClass(direction?: AnalyticsDelta['direction']) {
+  switch (direction) {
+    case 'down':
+      return 'text-red-700'
+    case 'flat':
+      return 'text-neutral-500'
+    default:
+      return 'text-emerald-700'
+  }
+}
+
+function getDeltaIcon(direction?: AnalyticsDelta['direction']): LucideIcon {
+  switch (direction) {
+    case 'down':
+      return ArrowDownRight
+    case 'flat':
+      return Minus
+    default:
+      return ArrowUpRight
+  }
+}
+
+function formatDeltaLabel(delta?: AnalyticsDelta) {
+  if (!delta) {
+    return null
+  }
+
+  if (delta.percentage === null) {
+    return delta.comparisonLabel
+  }
+
+  const absolutePercentage = Math.abs(delta.percentage).toFixed(1)
+  return `${absolutePercentage}% ${delta.comparisonLabel}`
+}
+
 export function OverviewKpiGrid({ overview, isLoading, state }: OverviewKpiGridProps) {
   const cards = [
     {
       description: 'Today revenue',
+      delta: overview?.revenueDelta,
       icon: DollarSign,
       label: 'Revenue',
-      value: overview ? formatCurrency(overview.todayRevenue) : '$0.00',
+      value: overview ? formatCurrency(overview.todayRevenue) : '0.00 DT',
     },
     {
       description: 'Orders placed today',
+      delta: overview?.ordersDelta,
       icon: ShoppingBag,
       label: 'Orders',
       value: overview ? String(overview.todayOrdersCount) : '0',
     },
     {
       description: 'Average ticket size',
+      delta: overview?.averageOrderValueDelta,
       icon: TrendingUp,
       label: 'Avg Order',
-      value: overview ? formatCurrency(overview.todayAverageOrderValue) : '$0.00',
+      value: overview ? formatCurrency(overview.todayAverageOrderValue) : '0.00 DT',
     },
     {
       description: overview ? `Served ${overview.servedOrdersCount}` : 'Served 0',
+      delta: undefined,
       icon: Layers,
       label: 'Active Orders',
       value: overview ? String(overview.activeOrdersCount) : '0',
@@ -64,6 +107,8 @@ export function OverviewKpiGrid({ overview, isLoading, state }: OverviewKpiGridP
     <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-4'>
       {cards.map((card) => {
         const Icon = card.icon
+        const DeltaIcon = getDeltaIcon(card.delta?.direction)
+        const deltaLabel = formatDeltaLabel(card.delta)
         const stateValue =
           state === 'forbidden' ? 'Restricted' : state === 'empty' ? 'No data yet' : card.value
         const stateDescription =
@@ -98,6 +143,14 @@ export function OverviewKpiGrid({ overview, isLoading, state }: OverviewKpiGridP
                       {stateValue}
                     </p>
                   )}
+                  {!isLoading && state !== 'forbidden' && state !== 'empty' && deltaLabel ? (
+                    <div
+                      className={`flex items-center gap-1 text-xs font-medium ${getDeltaToneClass(card.delta?.direction)}`}
+                    >
+                      <DeltaIcon className='h-3.5 w-3.5' aria-hidden='true' />
+                      <span>{deltaLabel}</span>
+                    </div>
+                  ) : null}
                   {isLoading ? (
                     <Skeleton className='h-4 w-24 bg-neutral-200' />
                   ) : (

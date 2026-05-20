@@ -694,13 +694,13 @@ function CompletedOrdersList({
           <div className='text-right'>
             <p className='text-xs font-medium text-neutral-500'>Avg Order Value</p>
             <p className='text-lg font-bold text-neutral-dark'>
-              {formatWaiterCurrency(summary.averageOrderValue)}
+              {formatCurrency(summary.averageOrderValue)}
             </p>
           </div>
           <div className='text-right'>
             <p className='text-xs font-medium text-neutral-500'>Revenue</p>
             <p className='text-lg font-bold text-neutral-dark'>
-              {formatWaiterCurrency(summary.totalRevenue)}
+              {formatCurrency(summary.totalRevenue)}
             </p>
           </div>
         </CardContent>
@@ -721,12 +721,7 @@ export function calculateWaiterHistorySummary(orders: ReadonlyArray<WaiterOrderS
 }
 
 function formatWaiterCurrency(amount: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
+  return formatCurrency(amount)
 }
 
 function formatWaiterHistoryGroupLabel(timestamp: string) {

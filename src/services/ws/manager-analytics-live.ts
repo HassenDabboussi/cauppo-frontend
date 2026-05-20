@@ -198,7 +198,7 @@ export const mergeManagerOverviewWithLiveMessage = (
   const freshness = {
     status: 'fresh' as const,
     asOf: message.timestamp,
-    source: 'websocket',
+    source: 'websocket' as const,
   }
 
   if (message.type === 'analytics.live_update') {

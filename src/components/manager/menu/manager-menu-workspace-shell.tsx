@@ -28,6 +28,7 @@ import {
   type WorkspaceNotice,
   useManagerMenuWorkspace,
 } from '@/features/manager/menu/use-manager-menu-workspace'
+import { formatCurrency } from '@/lib/currency'
 
 import { CategoryDialog } from './category-dialog'
 import { CategoryList } from './category-list'
@@ -462,7 +463,9 @@ export function ManagerMenuWorkspaceShell() {
                             </span>
                           </div>
                           <p className='mt-1 text-sm text-neutral-500'>{categoryName}</p>
-                          <p className='mt-1 text-sm font-medium text-neutral-dark'>{`$${item.price.toFixed(2)}`}</p>
+                          <p className='mt-1 text-sm font-medium text-neutral-dark'>
+                            {formatCurrency(item.price)}
+                          </p>
                           <p className='mt-1 text-sm leading-relaxed text-neutral-500'>
                             {item.description}
                           </p>
@@ -576,7 +579,9 @@ export function ManagerMenuWorkspaceShell() {
                       <td className='px-4 py-3 text-sm font-medium text-neutral-dark'>
                         {extra.name}
                       </td>
-                      <td className='px-4 py-3 text-sm text-neutral-dark'>{`$${extra.price.toFixed(2)}`}</td>
+                      <td className='px-4 py-3 text-sm text-neutral-dark'>
+                        {formatCurrency(extra.price)}
+                      </td>
                       <td className='px-4 py-3 text-sm text-neutral-500'>
                         {extra.linkedItemCount}
                       </td>

@@ -17,12 +17,10 @@ const test = base.extend<Record<string, never>, { workerStorageState: string }>(
 test.describe.configure({ mode: 'serial', timeout: 300_000 })
 
 const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
+  `${new Intl.NumberFormat('en', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount)
+  }).format(amount)} DT`
 
 test('paid tab shows settled orders and refreshed cashier summary KPIs', async ({
   browser,

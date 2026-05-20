@@ -1,8 +1,18 @@
 import type { CanonicalErrorResponse } from './error.contract'
 
+export const MANAGER_ANALYTICS_ENDPOINTS = {
+  overview: '/v1/manager/analytics/overview',
+  stats: '/v1/manager/analytics/stats',
+  live: '/v1/manager/analytics/live',
+} as const
+
 export type AnalyticsFreshnessStatus = 'fresh' | 'stale' | 'unavailable'
 
+export type AnalyticsFreshnessSource = 'redis' | 'rollup' | 'replica' | 'websocket'
+
 export type AnalyticsPeriod = 'today' | 'week' | 'month' | 'year'
+
+export type AnalyticsTrendDirection = 'up' | 'down' | 'flat'
 
 export type OrderStatus =
   | 'PENDING'
@@ -16,7 +26,14 @@ export type OrderStatus =
 export interface AnalyticsFreshness {
   status: AnalyticsFreshnessStatus
   asOf: string
-  source: string
+  source: AnalyticsFreshnessSource
+}
+
+export interface AnalyticsDelta {
+  value: number
+  percentage: number | null
+  direction: AnalyticsTrendDirection
+  comparisonLabel: string
 }
 
 export interface ManagerAnalyticsOverviewRequest {
@@ -32,6 +49,7 @@ export interface ManagerAnalyticsRecentOrder {
   status: OrderStatus
   itemCount: number
   createdAt: string
+  guestCount?: number
 }
 
 export interface ManagerAnalyticsPopularItem {
@@ -39,6 +57,15 @@ export interface ManagerAnalyticsPopularItem {
   name: string
   orderedCount: number
   revenue: number
+  percentageOfOrders?: number
+  shareOfRevenue?: number
+}
+
+export interface ManagerAnalyticsRevenueTrendPoint {
+  bucketStart: string
+  label: string
+  revenue: number
+  ordersCount: number
 }
 
 export interface ManagerAnalyticsOverviewSuccessResponse {
@@ -50,8 +77,14 @@ export interface ManagerAnalyticsOverviewSuccessResponse {
   todayAverageOrderValue: number
   activeOrdersCount: number
   servedOrdersCount: number
+  paidOrdersCount: number
+  cancelledOrdersCount: number
+  revenueDelta: AnalyticsDelta
+  ordersDelta: AnalyticsDelta
+  averageOrderValueDelta: AnalyticsDelta
   recentOrders: ReadonlyArray<ManagerAnalyticsRecentOrder>
   popularItems: ReadonlyArray<ManagerAnalyticsPopularItem>
+  revenueTrend: ReadonlyArray<ManagerAnalyticsRevenueTrendPoint>
   freshness: AnalyticsFreshness
 }
 
@@ -110,6 +143,28 @@ export interface ManagerAnalyticsOrdersByHourPoint {
   ordersCount: number
 }
 
+export interface ManagerAnalyticsPeakHourPoint {
+  startHour: string
+  endHour: string
+  revenue: number
+  ordersCount: number
+}
+
+export interface ManagerAnalyticsPeakDayPoint {
+  date: string
+  label: string
+  revenue: number
+  ordersCount: number
+}
+
+export interface ManagerAnalyticsExtraRevenuePoint {
+  extraId: string
+  name: string
+  revenue: number
+  percentage: number
+  quantity: number
+}
+
 export interface ManagerAnalyticsStatsSuccessResponse {
   period: AnalyticsPeriod
   startDate: string
@@ -118,15 +173,82 @@ export interface ManagerAnalyticsStatsSuccessResponse {
   revenueByDay: ReadonlyArray<ManagerAnalyticsRevenueByDayPoint>
   ordersByStatus: ManagerAnalyticsOrdersByStatus
   topItems: ReadonlyArray<ManagerAnalyticsTopItem>
+  topRevenueItems: ReadonlyArray<ManagerAnalyticsTopItem>
   revenueByCategory: ReadonlyArray<ManagerAnalyticsRevenueByCategoryPoint>
   ordersByHour: ReadonlyArray<ManagerAnalyticsOrdersByHourPoint>
+  peakHours: ReadonlyArray<ManagerAnalyticsPeakHourPoint>
+  peakDays: ReadonlyArray<ManagerAnalyticsPeakDayPoint>
+  extrasRevenue: ReadonlyArray<ManagerAnalyticsExtraRevenuePoint>
   freshness: AnalyticsFreshness
 }
+
+export interface ManagerAnalyticsLiveUpdatePayload {
+  todayRevenue: number
+  todayOrdersCount: number
+  todayAverageOrderValue: number
+  activeOrdersCount: number
+  servedOrdersCount: number
+  paidOrdersCount: number
+  cancelledOrdersCount: number
+  revenueDelta?: AnalyticsDelta
+  ordersDelta?: AnalyticsDelta
+  averageOrderValueDelta?: AnalyticsDelta
+  revenueTrend?: ReadonlyArray<ManagerAnalyticsRevenueTrendPoint>
+  lastOrder?: ManagerAnalyticsRecentOrder
+}
+
+export interface ManagerAnalyticsPopularItemsPayload {
+  popularItems: ReadonlyArray<ManagerAnalyticsPopularItem>
+}
+
+export interface ManagerAnalyticsOrderStatusChangedPayload {
+  orderId: string
+  tableNumber: string
+  previousStatus: string
+  newStatus: ManagerAnalyticsRecentOrder['status']
+  activeOrdersCount: number
+  servedOrdersCount: number
+  paidOrdersCount: number
+  cancelledOrdersCount: number
+}
+
+export interface ManagerAnalyticsLiveStatusPayload {
+  state: 'healthy' | 'degraded'
+  code:
+    | 'LIVE_STREAM_ACTIVE'
+    | 'REST_SNAPSHOT_ONLY'
+    | 'REDIS_UNAVAILABLE'
+    | 'CONSUMER_UNAVAILABLE'
+  message: string
+}
+
+export type ManagerAnalyticsLiveMessage =
+  | {
+      type: 'analytics.live_update'
+      timestamp: string
+      data: ManagerAnalyticsLiveUpdatePayload
+    }
+  | {
+      type: 'analytics.popular_items'
+      timestamp: string
+      data: ManagerAnalyticsPopularItemsPayload
+    }
+  | {
+      type: 'order.status_changed'
+      timestamp: string
+      data: ManagerAnalyticsOrderStatusChangedPayload
+    }
+  | {
+      type: 'analytics.live_status'
+      timestamp: string
+      data: ManagerAnalyticsLiveStatusPayload
+    }
 
 export type ManagerAnalyticsErrorResponse = CanonicalErrorResponse
 
 export const CONTRACT_NOTES = [
-  'Manager overview and stats contracts follow docs/api-contracts.md v0.5.1 field names exactly, including recentOrders, popularItems, summary, topItems, ordersByHour, and freshness.',
-  'The API examples only show freshness.status as fresh, but Sprint 8 consumer handling and degraded-state requirements require the contract to admit stale and unavailable freshness states as well.',
-  'Manager stats supports either a named period or a custom date range where startDate and endDate override period.',
+  'Sprint 32 freezes manager analytics around two surfaces: a live overview and a historical stats endpoint, both with explicit freshness and no placeholder chart arrays in non-empty seeded scenarios.',
+  'Manager overview now includes yesterday deltas, paid and cancelled counters, and an intraday revenueTrend so the overview route can fully power the intended dashboard cards and chart.',
+  'Manager stats now includes topRevenueItems, peakHours, peakDays, and extrasRevenue in addition to the Sprint 7 dimensions, because the attached manager analytics UI and the SRS both require those read models.',
+  'Manager live WebSocket messages are part of the public contract surface for Sprint 32 and must carry the same operational counters as the overview snapshot.',
 ].join(' ')

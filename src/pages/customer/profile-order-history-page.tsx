@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { formatCurrency } from '@/lib/currency'
 import { useGetCustomerOrdersQuery } from '@/services/api/customer-api'
 
 const historyFilters = [
@@ -145,8 +146,8 @@ export function CustomerProfileOrderHistoryPage() {
                         {new Date(order.createdAt).toLocaleString()}
                       </p>
                       <p className='text-xs text-neutral-500'>
-                        {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · $
-                        {order.totalPrice.toFixed(2)}
+                        {order.itemCount} item{order.itemCount === 1 ? '' : 's'} ·{' '}
+                        {formatCurrency(order.totalPrice)}
                       </p>
                     </div>
                     <Badge

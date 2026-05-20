@@ -12,6 +12,7 @@ import {
 import { getWaiterHistorySince } from '../../../contracts/rest/waiter-history.contract'
 import type { WaiterOrderSummary } from '@/contracts/rest/waiter-orders.contract'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatCurrency } from '@/lib/currency'
 import { WaiterOrderCard } from '@/pages/waiter/waiter-order-card'
 
 interface KPICardConfig {
@@ -167,7 +168,7 @@ export function WaiterDashboardPage() {
     {
       icon: DollarSign,
       label: 'Today Revenue',
-      value: `$${stats.todayRevenue.toFixed(2)}`,
+      value: formatCurrency(stats.todayRevenue),
       color: 'bg-emerald-50 text-emerald-600',
     },
   ]

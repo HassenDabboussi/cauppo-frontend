@@ -53,7 +53,7 @@ const editPromotion: PromotionDialogRecord = {
   analytics: {
     coverageLabel: '2 menu item targets aligned to the live manager menu workspace.',
     currentUses: 128,
-    totalDiscountGivenLabel: '640 TND',
+    totalDiscountGivenLabel: '640 DT',
     usesThisMonth: 54,
     usesThisWeek: 12,
   },
@@ -108,7 +108,7 @@ describe('promotion dialog', () => {
         /live promotion-detail metric from get \/v1\/manager\/promotions\/\{promotionId\}/i,
       ),
     ).toBeInTheDocument()
-    expect(screen.getByText('640 TND')).toBeInTheDocument()
+    expect(screen.getByText('640 DT')).toBeInTheDocument()
     expect(screen.getByText(/2 selected menu items/i)).toBeInTheDocument()
     expect(screen.getAllByText('Lamb kebab').length).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByText('Citrus tart').length).toBeGreaterThanOrEqual(2)

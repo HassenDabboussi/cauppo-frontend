@@ -18,6 +18,7 @@ import type {
   RestaurantServiceMode,
   SessionParticipationMode,
 } from '@/contracts/rest/menu.contract'
+import { formatCurrency as formatPrice } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 import { useGetMenuQuery, useSearchMenuQuery } from '@/services/api/table-api'
 
@@ -44,14 +45,6 @@ type DisplayItem = {
   name: string
   price: number
   promotionalPrice?: number | null
-}
-
-function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
 }
 
 function flattenMenu(menu: GetMenuSuccessResponse | undefined) {

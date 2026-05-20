@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatCurrency } from '@/lib/currency'
 import { formatOrderGroupLabel, formatParticipantCount } from '@/lib/order-grouping-display'
 
 type CashierOrderCardProps = {
@@ -13,14 +14,6 @@ type CashierOrderCardProps = {
   sessionContextLabel?: string
   showInlineSessionChip?: boolean
 }
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
 
 const formatElapsedMinutes = (elapsedMinutes: number | null) => {
   if (elapsedMinutes == null) {

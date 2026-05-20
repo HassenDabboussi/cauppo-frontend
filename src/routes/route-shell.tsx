@@ -6,7 +6,9 @@ import { useAuthSession } from '@/app/providers/auth-session-provider'
 import {
   createAccessLostLoginNotice,
   createSessionExpiredLoginNotice,
+  getRoleHomePath,
   resolvePostAuthPath,
+  type PostAuthResolution,
   type PostAuthResolutionState,
 } from '@/components/auth/auth-helpers'
 import { AuthRecoveryDialog } from '@/components/auth/auth-recovery-dialog'
@@ -46,6 +48,78 @@ type RouteIntentState = {
   returnToPath?: string | null
 }
 
+type AuthSessionFallbackShape = ReturnType<typeof useAuthSession>
+
+function inferSelectedRole(session: AuthSessionFallbackShape, requiredRole?: AuthRole) {
+  if (session.activeRole?.selectedRole) {
+    return session.activeRole.selectedRole
+  }
+
+  if (!Array.isArray(session.roles) || session.roles.length === 0) {
+    return null
+  }
+
+  if (!requiredRole) {
+    return session.roles[0] ?? null
+  }
+
+  return (
+    session.roles.find((role) => role.role.toUpperCase() === requiredRole.toUpperCase()) ?? null
+  )
+}
+
+function inferRoleReady(session: AuthSessionFallbackShape, requiredRole?: AuthRole) {
+  if (typeof session.isRoleReady === 'boolean') {
+    return session.isRoleReady
+  }
+
+  if (!session.isAuthenticated) {
+    return false
+  }
+
+  const selectedRole = inferSelectedRole(session, requiredRole)
+
+  if (!selectedRole) {
+    return false
+  }
+
+  if (requiredRole) {
+    return selectedRole.role.toUpperCase() === requiredRole.toUpperCase()
+  }
+
+  return true
+}
+
+function resolvePostAuthResolutionFallback(
+  session: AuthSessionFallbackShape,
+  requiredRole?: AuthRole,
+): PostAuthResolution {
+  const candidate = session.postAuthResolution
+
+  if (
+    candidate &&
+    typeof candidate === 'object' &&
+    typeof candidate.state === 'string' &&
+    Array.isArray(candidate.roles)
+  ) {
+    return candidate
+  }
+
+  const selectedRole = inferSelectedRole(session, requiredRole)
+  const isRoleReady = inferRoleReady(session, requiredRole)
+
+  return {
+    state: session.isAuthenticated
+      ? isRoleReady
+        ? 'direct-land'
+        : 'loading'
+      : 'signed-out',
+    destination: isRoleReady && selectedRole ? getRoleHomePath(selectedRole.role) : null,
+    selectedRole,
+    roles: session.roles ?? [],
+  }
+}
+
 function buildForbiddenDescription(
   activeRole: GuardRoleLabel,
   requiredRole: AuthRole,
@@ -63,10 +137,15 @@ function buildForbiddenDescription(
 }
 
 function useRouteGuard(requiredRole: AuthRole) {
-  const { activeRole, hasRole, isAuthenticated, isInitialized, isRoleReady } = useAuthSession()
+  const session = useAuthSession()
+  const { activeRole, hasRole, isAuthenticated, isInitialized } = session
+  const isRoleReady = inferRoleReady(session, requiredRole)
+  const fallbackSelectedRole = inferSelectedRole(session, requiredRole)
 
-  const activeRoleLabel = activeRole?.selectedRole.role ?? 'UNKNOWN'
-  const activeContextName = activeRole?.selectedRole.contextName
+  const activeRoleLabel =
+    activeRole?.selectedRole.role ?? fallbackSelectedRole?.role ?? 'UNKNOWN'
+  const activeContextName =
+    activeRole?.selectedRole.contextName ?? fallbackSelectedRole?.contextName
 
   return {
     forbiddenDescription: buildForbiddenDescription(
@@ -74,7 +153,10 @@ function useRouteGuard(requiredRole: AuthRole) {
       requiredRole,
       activeContextName,
     ),
-    isAllowed: isRoleReady && hasRole(requiredRole),
+    isAllowed:
+      isRoleReady &&
+      (hasRole(requiredRole) ||
+        fallbackSelectedRole?.role.toUpperCase() === requiredRole.toUpperCase()),
     isAuthenticated,
     isInitialized,
     isRoleReady,
@@ -85,7 +167,8 @@ function RoleBoundary({ requiredRole, children }: RoleBoundaryProps) {
   const location = useLocation()
   const { forbiddenDescription, isAllowed, isAuthenticated, isInitialized, isRoleReady } =
     useRouteGuard(requiredRole)
-  const { postAuthResolution } = useAuthSession()
+  const authSession = useAuthSession()
+  const postAuthResolution = resolvePostAuthResolutionFallback(authSession, requiredRole)
   const returnToPath = `${location.pathname}${location.search}${location.hash}`
 
   if (!isInitialized) {
@@ -140,7 +223,9 @@ export function AppShell() {
 
 export function AuthRouteShell() {
   const location = useLocation()
-  const { isInitialized, postAuthResolution } = useAuthSession()
+  const authSession = useAuthSession()
+  const { isInitialized } = authSession
+  const postAuthResolution = resolvePostAuthResolutionFallback(authSession)
   const returnToPath = (location.state as RouteIntentState | null)?.returnToPath ?? null
 
   if (!isInitialized) {
@@ -180,7 +265,10 @@ export function AuthRouteShell() {
 function AuthRouteResolutionGate({ returnToPath }: RouteIntentState) {
   const navigate = useNavigate()
   const { logout, isLoggingOut } = useLogout()
-  const { clearRecoveryNotice, isAuthenticated, isRoleReady, postAuthResolution } = useAuthSession()
+  const authSession = useAuthSession()
+  const { clearRecoveryNotice, isAuthenticated } = authSession
+  const isRoleReady = inferRoleReady(authSession)
+  const postAuthResolution = resolvePostAuthResolutionFallback(authSession)
 
   if (postAuthResolution.state === 'direct-land' && isRoleReady && postAuthResolution.destination) {
     return (

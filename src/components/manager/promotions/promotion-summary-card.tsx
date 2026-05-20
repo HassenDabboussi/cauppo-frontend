@@ -9,6 +9,7 @@ import {
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatCurrency } from '@/lib/currency'
 
 type PromotionSummaryCardProps = {
   analytics: {
@@ -53,6 +54,12 @@ export function PromotionSummaryCard({
   scope,
   targetItems,
 }: PromotionSummaryCardProps) {
+  const formattedMinimumOrderAmount = minOrderAmount
+    ? formatCurrency(Number(minOrderAmount), {
+        maximumFractionDigits: 2,
+        minimumFractionDigits: Number.isInteger(Number(minOrderAmount)) ? 0 : 2,
+      })
+    : null
   const analyticsItems = analytics
     ? [
         {
@@ -102,7 +109,7 @@ export function PromotionSummaryCard({
       ]
 
   const usageConstraints = [
-    minOrderAmount ? `Min order ${minOrderAmount} TND` : null,
+    formattedMinimumOrderAmount ? `Min order ${formattedMinimumOrderAmount}` : null,
     maxUses ? `Global cap ${maxUses}` : null,
     maxUsesPerCustomer ? `Per guest ${maxUsesPerCustomer}` : null,
   ].filter((value): value is string => value !== null)

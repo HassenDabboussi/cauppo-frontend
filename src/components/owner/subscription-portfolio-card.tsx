@@ -18,6 +18,7 @@ import type {
   OwnerSubscriptionPortfolioRestaurant,
   OwnerSubscriptionStatus,
 } from '@/contracts/rest/owner.contract'
+import { formatCurrency } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 type SubscriptionPortfolioCardProps = {
@@ -61,11 +62,6 @@ const dateFormatter = new Intl.DateTimeFormat('en', {
   year: 'numeric',
 })
 
-const compactCurrencyFormatter = new Intl.NumberFormat('en', {
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 0,
-})
-
 const formatDate = (value: string | null) => {
   if (!value) {
     return 'Not scheduled'
@@ -85,7 +81,10 @@ const formatLatestPayment = (restaurant: OwnerSubscriptionPortfolioRestaurant) =
     return 'No payment history yet'
   }
 
-  return `${compactCurrencyFormatter.format(restaurant.latestPayment.amount)} ${restaurant.latestPayment.currency}`
+  return formatCurrency(restaurant.latestPayment.amount, {
+    compact: true,
+    currency: restaurant.latestPayment.currency,
+  })
 }
 
 const resolveRenewalLabel = (restaurant: OwnerSubscriptionPortfolioRestaurant) => {

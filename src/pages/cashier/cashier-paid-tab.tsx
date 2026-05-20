@@ -5,6 +5,7 @@ import { CashierPaidCard, CashierPaidCardSkeleton } from '@/components/cashier/c
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatCurrency } from '@/lib/currency'
 import { useCashierPaidOrdersQuery } from '@/services/api/cashier-api'
 
 type CashierPaidTabProps = {
@@ -13,14 +14,6 @@ type CashierPaidTabProps = {
   paidTodayCount: number
   totalRevenue: number
 }
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
 
 const resolveErrorMessage = (error: unknown, fallback: string) => {
   if (typeof error !== 'object' || error === null) {

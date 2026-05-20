@@ -44,6 +44,26 @@ const overviewFixture = {
   todayAverageOrderValue: 27.79,
   activeOrdersCount: 5,
   servedOrdersCount: 40,
+  paidOrdersCount: 39,
+  cancelledOrdersCount: 2,
+  revenueDelta: {
+    value: 180.25,
+    percentage: 16.8,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
+  ordersDelta: {
+    value: 6,
+    percentage: 15.4,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
+  averageOrderValueDelta: {
+    value: 1.35,
+    percentage: 5.1,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
   recentOrders: [
     {
       id: 'ord-045',
@@ -68,6 +88,14 @@ const overviewFixture = {
       name: 'Margherita Pizza',
       orderedCount: 12,
       revenue: 144,
+    },
+  ],
+  revenueTrend: [
+    {
+      bucketStart: '2026-04-28T14:00:00.000Z',
+      label: '2 PM',
+      revenue: 240.5,
+      ordersCount: 9,
     },
   ],
   freshness: {

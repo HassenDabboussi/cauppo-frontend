@@ -13,14 +13,21 @@ import {
   MANAGER_STAFF_ENDPOINTS,
   type ManagerStaffCancelInvitationResponse,
   type ManagerStaffCreateInvitationBody,
+  type ManagerStaffDeleteResponse,
   type ManagerStaffInvitationLifecycle,
   type ManagerStaffInvitationReceipt,
   type ManagerStaffInvitationStatus,
   type ManagerStaffListQuery,
   type ManagerStaffListResponse,
+  type ManagerStaffMember,
   type ManagerStaffResendInvitationBody,
   type ManagerStaffResendInvitationReceipt,
   type ManagerStaffRole,
+  type ManagerStaffStatus,
+  type ManagerStaffStatusUpdateBody,
+  type ManagerStaffStatusUpdateResponse,
+  type ManagerStaffUpdateBody,
+  type ManagerStaffUpdateResponse,
 } from '../../../contracts/rest/manager-staff.contract'
 import { baseApi } from '@/services/api/base-api'
 
@@ -45,6 +52,11 @@ const managerStaffInvitationStatuses = [
   'CANCELLED',
   'DECLINED',
 ] as const satisfies ReadonlyArray<ManagerStaffInvitationStatus>
+const managerStaffStatuses = [
+  'ACTIVE',
+  'INACTIVE',
+  'PENDING',
+] as const satisfies ReadonlyArray<ManagerStaffStatus>
 const managerServiceModes = [
   'WAITER',
   'SELF_SERVICE',
@@ -81,7 +93,13 @@ type ManagerStaffInvitationWireItem = Partial<ManagerStaffInvitationLifecycle> &
   id?: string
 }
 
+type ManagerStaffWireItem = Partial<ManagerStaffMember> & {
+  employmentType?: ManagerStaffMember['employmentType']
+  invitation?: ManagerStaffInvitationWireItem | null
+}
+
 type ManagerStaffListWireResponse = Partial<ManagerStaffListResponse> & {
+  staff?: ReadonlyArray<ManagerStaffWireItem>
   invitations?: ReadonlyArray<ManagerStaffInvitationWireItem>
   pagination?: Partial<ManagerStaffPagination>
   summary?: Partial<ManagerStaffSummary>
@@ -91,6 +109,9 @@ type ManagerStaffCancelInvitationWireResponse = Partial<ManagerStaffCancelInvita
   invitationId?: string
   id?: string
 }
+
+type ManagerStaffMutationWireResponse = Partial<ManagerStaffUpdateResponse>
+type ManagerStaffDeleteWireResponse = Partial<ManagerStaffDeleteResponse>
 
 const emptyPagination: ManagerStaffPagination = {
   total: 0,
@@ -102,7 +123,9 @@ const emptyPagination: ManagerStaffPagination = {
 }
 
 const emptySummary: ManagerStaffSummary = {
-  totalInvitations: 0,
+  totalActive: 0,
+  totalInactive: 0,
+  totalPending: 0,
   waitersCount: 0,
   chefsCount: 0,
   cashiersCount: 0,
@@ -118,6 +141,9 @@ const isManagerStaffRole = (value: unknown): value is ManagerStaffRole =>
 const isManagerStaffInvitationStatus = (value: unknown): value is ManagerStaffInvitationStatus =>
   typeof value === 'string' &&
   managerStaffInvitationStatuses.includes(value as ManagerStaffInvitationStatus)
+
+const isManagerStaffStatus = (value: unknown): value is ManagerStaffStatus =>
+  typeof value === 'string' && managerStaffStatuses.includes(value as ManagerStaffStatus)
 
 const isManagerServiceMode = (value: unknown): value is ManagerServiceMode =>
   typeof value === 'string' && managerServiceModes.includes(value as ManagerServiceMode)
@@ -316,12 +342,15 @@ const normalizeInvitationLifecycle = (
 })
 
 const buildFallbackSummary = (
+  staff: ReadonlyArray<ManagerStaffMember>,
   invitations: ReadonlyArray<ManagerStaffInvitationLifecycle>,
 ): ManagerStaffSummary => ({
-  totalInvitations: invitations.length,
-  waitersCount: invitations.filter((invitation) => invitation.role === 'WAITER').length,
-  chefsCount: invitations.filter((invitation) => invitation.role === 'CHEF').length,
-  cashiersCount: invitations.filter((invitation) => invitation.role === 'CASHIER').length,
+  totalActive: staff.filter((member) => member.status === 'ACTIVE').length,
+  totalInactive: staff.filter((member) => member.status === 'INACTIVE').length,
+  totalPending: staff.filter((member) => member.status === 'PENDING').length,
+  waitersCount: staff.filter((member) => member.role === 'WAITER').length,
+  chefsCount: staff.filter((member) => member.role === 'CHEF').length,
+  cashiersCount: staff.filter((member) => member.role === 'CASHIER').length,
   pendingInvitations: invitations.filter((invitation) => invitation.status === 'PENDING').length,
   expiredInvitations: invitations.filter((invitation) => invitation.status === 'EXPIRED').length,
   cancelledInvitations: invitations.filter((invitation) => invitation.status === 'CANCELLED')
@@ -375,10 +404,18 @@ const normalizeSummary = (
   response: ManagerStaffListWireResponse,
   fallback: ManagerStaffSummary,
 ): ManagerStaffSummary => ({
-  totalInvitations:
-    typeof response.summary?.totalInvitations === 'number'
-      ? response.summary.totalInvitations
-      : fallback.totalInvitations,
+  totalActive:
+    typeof response.summary?.totalActive === 'number'
+      ? response.summary.totalActive
+      : fallback.totalActive,
+  totalInactive:
+    typeof response.summary?.totalInactive === 'number'
+      ? response.summary.totalInactive
+      : fallback.totalInactive,
+  totalPending:
+    typeof response.summary?.totalPending === 'number'
+      ? response.summary.totalPending
+      : fallback.totalPending,
   waitersCount:
     typeof response.summary?.waitersCount === 'number'
       ? response.summary.waitersCount
@@ -409,16 +446,53 @@ const normalizeSummary = (
       : fallback.declinedInvitations,
 })
 
+const normalizeManagerStaffMember = (member: ManagerStaffWireItem): ManagerStaffMember => ({
+  id: typeof member.id === 'string' ? member.id : '',
+  userId: typeof member.userId === 'string' ? member.userId : null,
+  roleId: typeof member.roleId === 'string' ? member.roleId : null,
+  name: typeof member.name === 'string' ? member.name : 'Unknown staff member',
+  email: typeof member.email === 'string' ? member.email : '',
+  role: isManagerStaffRole(member.role) ? member.role : 'WAITER',
+  status: isManagerStaffStatus(member.status) ? member.status : 'PENDING',
+  isActive: member.isActive === true,
+  hireDate: typeof member.hireDate === 'string' ? member.hireDate : null,
+  employmentType:
+    member.employmentType === 'FULL_TIME' ||
+    member.employmentType === 'PART_TIME' ||
+    member.employmentType === 'CONTRACTOR'
+      ? member.employmentType
+      : null,
+  availability: isRecord(member.availability)
+    ? Object.fromEntries(
+        Object.entries(member.availability).map(([key, value]) => [
+          key,
+          Array.isArray(value) ? value.filter((slot): slot is string => typeof slot === 'string') : [],
+        ]),
+      )
+    : null,
+  skills: Array.isArray(member.skills)
+    ? member.skills.filter((skill): skill is string => typeof skill === 'string')
+    : [],
+  invitation: member.invitation ? normalizeInvitationLifecycle(member.invitation) : null,
+  createdAt: typeof member.createdAt === 'string' ? member.createdAt : '',
+  updatedAt: typeof member.updatedAt === 'string' ? member.updatedAt : '',
+  lastLoginAt: typeof member.lastLoginAt === 'string' ? member.lastLoginAt : null,
+})
+
 const normalizeManagerStaffListResponse = (
   response: ManagerStaffListWireResponse,
   query?: ManagerStaffListQuery,
 ): ManagerStaffListResponse => {
+  const staff = Array.isArray(response.staff)
+    ? response.staff.map(normalizeManagerStaffMember)
+    : []
   const invitations = Array.isArray(response.invitations)
     ? response.invitations.map(normalizeInvitationLifecycle)
     : []
-  const fallbackSummary = buildFallbackSummary(invitations)
+  const fallbackSummary = buildFallbackSummary(staff, invitations)
 
   return {
+    staff,
     invitations,
     pagination: normalizePagination(response, query),
     summary: normalizeSummary(response, fallbackSummary),
@@ -443,6 +517,35 @@ const normalizeManagerStaffCancelInvitationResponse = (
         : '',
   status: 'CANCELLED',
   cancelledAt: typeof response.cancelledAt === 'string' ? response.cancelledAt : '',
+})
+
+const normalizeManagerStaffMutationResponse = (
+  response: ManagerStaffMutationWireResponse,
+): ManagerStaffUpdateResponse => ({
+  id: typeof response.id === 'string' ? response.id : '',
+  userId: typeof response.userId === 'string' ? response.userId : null,
+  roleId: typeof response.roleId === 'string' ? response.roleId : null,
+  name: typeof response.name === 'string' ? response.name : '',
+  email: typeof response.email === 'string' ? response.email : '',
+  role: isManagerStaffRole(response.role) ? response.role : 'WAITER',
+  restaurantId: typeof response.restaurantId === 'string' ? response.restaurantId : '',
+  isActive: response.isActive === true,
+  createdAt: typeof response.createdAt === 'string' ? response.createdAt : '',
+  updatedAt: typeof response.updatedAt === 'string' ? response.updatedAt : '',
+  lastLoginAt: typeof response.lastLoginAt === 'string' ? response.lastLoginAt : null,
+})
+
+const normalizeManagerStaffDeleteResponse = (
+  response: ManagerStaffDeleteWireResponse,
+): ManagerStaffDeleteResponse => ({
+  id: typeof response.id === 'string' ? response.id : '',
+  userId: typeof response.userId === 'string' ? response.userId : null,
+  roleId: typeof response.roleId === 'string' ? response.roleId : null,
+  role: isManagerStaffRole(response.role) ? response.role : 'WAITER',
+  restaurantId: typeof response.restaurantId === 'string' ? response.restaurantId : '',
+  isActive: response.isActive === true,
+  deactivatedAt: typeof response.deactivatedAt === 'string' ? response.deactivatedAt : '',
+  message: typeof response.message === 'string' ? response.message : '',
 })
 
 export const managerApi = baseApi.injectEndpoints({
@@ -522,6 +625,10 @@ export const managerApi = baseApi.injectEndpoints({
       providesTags: (result, _error, query) => [
         managerStaffListRootTag,
         getManagerStaffListTag(query ?? undefined),
+        ...(result?.staff.map((member) => ({
+          type: 'ManagerStaff' as const,
+          id: `STAFF:${member.id}`,
+        })) ?? []),
         ...(result?.invitations.map((invitation) => ({
           type: 'ManagerStaff' as const,
           id: `INVITATION:${invitation.invitationId}`,
@@ -582,6 +689,59 @@ export const managerApi = baseApi.injectEndpoints({
         },
       ],
     }),
+    updateManagerStaff: builder.mutation<
+      ManagerStaffUpdateResponse,
+      { staffId: string; body: ManagerStaffUpdateBody }
+    >({
+      query: ({ staffId, body }) => ({
+        url: MANAGER_STAFF_ENDPOINTS.byId(staffId),
+        method: 'PUT',
+        body,
+      }),
+      transformResponse: (response: ManagerStaffMutationWireResponse) =>
+        normalizeManagerStaffMutationResponse(response),
+      invalidatesTags: (_result, _error, { staffId }) => [
+        managerStaffListRootTag,
+        {
+          type: 'ManagerStaff' as const,
+          id: `STAFF:${staffId}`,
+        },
+      ],
+    }),
+    updateManagerStaffStatus: builder.mutation<
+      ManagerStaffStatusUpdateResponse,
+      { staffId: string; body: ManagerStaffStatusUpdateBody }
+    >({
+      query: ({ staffId, body }) => ({
+        url: MANAGER_STAFF_ENDPOINTS.statusById(staffId),
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: ManagerStaffMutationWireResponse) =>
+        normalizeManagerStaffMutationResponse(response),
+      invalidatesTags: (_result, _error, { staffId }) => [
+        managerStaffListRootTag,
+        {
+          type: 'ManagerStaff' as const,
+          id: `STAFF:${staffId}`,
+        },
+      ],
+    }),
+    deleteManagerStaff: builder.mutation<ManagerStaffDeleteResponse, { staffId: string }>({
+      query: ({ staffId }) => ({
+        url: MANAGER_STAFF_ENDPOINTS.byId(staffId),
+        method: 'DELETE',
+      }),
+      transformResponse: (response: ManagerStaffDeleteWireResponse) =>
+        normalizeManagerStaffDeleteResponse(response),
+      invalidatesTags: (_result, _error, { staffId }) => [
+        managerStaffListRootTag,
+        {
+          type: 'ManagerStaff' as const,
+          id: `STAFF:${staffId}`,
+        },
+      ],
+    }),
   }),
   overrideExisting: false,
 })
@@ -589,10 +749,13 @@ export const managerApi = baseApi.injectEndpoints({
 export const {
   useCancelManagerStaffInvitationMutation,
   useCreateManagerStaffInvitationMutation,
+  useDeleteManagerStaffMutation,
   useManagerRestaurantQuery,
   useManagerRestaurantServiceModeQuery,
   useManagerStaffListQuery,
   useResendManagerStaffInvitationMutation,
+  useUpdateManagerStaffMutation,
+  useUpdateManagerStaffStatusMutation,
   useUpdateManagerRestaurantMutation,
   useUpdateManagerRestaurantServiceModeMutation,
 } = managerApi

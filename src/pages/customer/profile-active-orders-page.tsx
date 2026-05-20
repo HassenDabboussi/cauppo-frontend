@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { formatCurrency } from '@/lib/currency'
 import { useGetCustomerOrdersQuery, type CustomerOrderSummary } from '@/services/api/customer-api'
 import { useCustomerSessionExit } from '@/hooks/use-customer-session-exit'
 
@@ -129,8 +130,7 @@ export function CustomerProfileActiveOrdersPage() {
                       {order.restaurantName}
                     </p>
                     <p className='text-xs text-neutral-500'>
-                      Order #{order.id.slice(-6).toUpperCase()} ·{' '}
-                      {formatRelativeTime(order.createdAt)}
+                      Order #{order.id.slice(-6).toUpperCase()} · {formatRelativeTime(order.createdAt)}
                     </p>
                   </div>
                   <div className='flex flex-wrap gap-2 text-xs text-neutral-600'>
@@ -148,8 +148,8 @@ export function CustomerProfileActiveOrdersPage() {
                     ) : null}
                   </div>
                   <p className='text-xs text-neutral-500'>
-                    {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · $
-                    {order.totalPrice.toFixed(2)}
+                    {order.itemCount} item{order.itemCount === 1 ? '' : 's'} ·{' '}
+                    {formatCurrency(order.totalPrice)}
                   </p>
                   {order.organizerDisplayName ? (
                     <p className='text-xs text-neutral-500'>

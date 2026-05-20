@@ -16,7 +16,7 @@ export function OverviewKpis({ overview, isLoading }: OverviewKpisProps) {
       description: undefined,
       icon: DollarSign,
       label: 'Today Revenue',
-      value: overview ? formatCurrency(overview.todayRevenue) : '$0.00',
+      value: overview ? formatCurrency(overview.todayRevenue) : '0.00 DT',
     },
     {
       description: undefined,
@@ -28,7 +28,7 @@ export function OverviewKpis({ overview, isLoading }: OverviewKpisProps) {
       description: undefined,
       icon: TrendingUp,
       label: 'Average Order Value',
-      value: overview ? formatCurrency(overview.todayAverageOrderValue) : '$0.00',
+      value: overview ? formatCurrency(overview.todayAverageOrderValue) : '0.00 DT',
     },
     {
       description: overview ? `Served ${overview.servedOrdersCount}` : 'Served 0',

@@ -33,6 +33,7 @@ import {
   useGetCashierOrderTicketQuery,
   usePayCashierOrderMutation,
 } from '@/services/api/cashier-api'
+import { formatCurrency as formatAppCurrency } from '@/lib/currency'
 import { useAppSelector } from '@/store/store'
 
 type CashierTicketModalProps = {
@@ -49,13 +50,7 @@ type SettlementNotice = {
 
 const cashierTicketSkeletonRows = ['summary', 'items', 'totals'] as const
 
-const formatCurrency = (amount: number | null) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount ?? 0)
+const formatCurrency = (amount: number | null) => formatAppCurrency(amount ?? 0)
 
 const resolveTableLabel = (order: CashierQueueOrder) =>
   order.tableNumber && order.tableNumber.trim().length > 0

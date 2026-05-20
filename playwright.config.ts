@@ -27,6 +27,8 @@ const sprint29TableOrderingCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT29_TABLE_ORDERING_CERTIFICATION === 'true'
 const sprint30WaiterCertificationLaneEnabled =
   process.env.CAUPPO_PLAYWRIGHT_SPRINT30_WAITER_CERTIFICATION === 'true'
+const sprint32AllIssuesCertificationLaneEnabled =
+  process.env.CAUPPO_PLAYWRIGHT_SPRINT32_ALL_ISSUES_CERTIFICATION === 'true'
 const phase3ProofSpecs = ['phase-3-auth-bootstrap.spec.ts', 'phase-3-auth-fail-closed.spec.ts']
 const sprint18Phase4ProofSpecs = [
   'sprint-18-phase-4-lane-a.spec.ts',
@@ -84,7 +86,8 @@ const dedicatedProofLaneEnabled =
   sprint27CustomerCertificationLaneEnabled ||
   sprint28CustomerProductCertificationLaneEnabled ||
   sprint29TableOrderingCertificationLaneEnabled ||
-  sprint30WaiterCertificationLaneEnabled
+  sprint30WaiterCertificationLaneEnabled ||
+  sprint32AllIssuesCertificationLaneEnabled
 const dedicatedProofSpecs = phase3ProofLaneEnabled
   ? phase3ProofSpecs
   : sprint18Phase4ProofLaneEnabled
@@ -107,7 +110,9 @@ const dedicatedProofSpecs = phase3ProofLaneEnabled
                     ? sprint29TableOrderingCertificationSpecs
                     : sprint30WaiterCertificationLaneEnabled
                       ? sprint30WaiterCertificationSpecs
-                      : []
+                      : sprint32AllIssuesCertificationLaneEnabled
+                        ? undefined
+                        : []
 
 export default defineConfig({
   testDir: './e2e',

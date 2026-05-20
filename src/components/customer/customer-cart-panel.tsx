@@ -20,6 +20,7 @@ import type {
   CustomerSharedCartLineSummary,
   CustomerSharedCartParticipantSection,
 } from '@/contracts/rest/customer-session.contract'
+import { formatCurrency as formatPrice } from '@/lib/currency'
 import type { CustomerActiveOrderHelper } from '@/services/api/customer-api'
 
 type CustomerCartPanelProps = {
@@ -57,14 +58,6 @@ type CustomerCartPanelProps = {
   sessionLabel: string
   sharedCartSections: ReadonlyArray<CustomerSharedCartParticipantSection>
   tableNumber: string
-}
-
-function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
 }
 
 export function CustomerCartPanel({

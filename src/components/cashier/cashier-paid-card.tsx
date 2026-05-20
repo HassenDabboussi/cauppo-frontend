@@ -4,19 +4,12 @@ import type { CashierQueueOrder } from '../../../contracts/rest/cashier.contract
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatCurrency } from '@/lib/currency'
 
 type CashierPaidCardProps = {
   order: CashierQueueOrder
   onOpenTicket: (order: CashierQueueOrder) => void
 }
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
 
 const formatPaidTime = (paidAt: string | null) => {
   if (!paidAt) {

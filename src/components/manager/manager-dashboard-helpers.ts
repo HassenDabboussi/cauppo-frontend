@@ -3,13 +3,7 @@ import type {
   AnalyticsFreshnessStatus,
   OrderStatus,
 } from '@/contracts/rest/manager-analytics.contract'
-
-const currencyFormatter = new Intl.NumberFormat('en-US', {
-  currency: 'USD',
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 2,
-  style: 'currency',
-})
+import { formatCurrency as formatAppCurrency } from '@/lib/currency'
 
 const dashboardDateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
@@ -28,7 +22,7 @@ const relativeTimeFormatter = new Intl.RelativeTimeFormat('en', {
 })
 
 export function formatCurrency(value: number) {
-  return currencyFormatter.format(value)
+  return formatAppCurrency(value)
 }
 
 export function formatDashboardDate(value?: string) {

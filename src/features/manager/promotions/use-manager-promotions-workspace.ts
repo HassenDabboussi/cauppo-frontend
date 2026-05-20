@@ -7,6 +7,7 @@ import type {
   ManagerPromotionScope,
 } from '../../../../contracts/rest/manager-promotion.contract'
 import type { ApiError } from '@/services/api/base-api'
+import { formatCurrency as formatAppCurrency } from '@/lib/currency'
 import {
   useActivateManagerPromotionMutation,
   useAddManagerPromotionItemsMutation,
@@ -65,12 +66,10 @@ const toApiErrorMessage = (error: unknown, fallback: string) => {
 const evergreenEndDate = '2099-12-31'
 
 const formatCurrency = (value: number) => {
-  const formatter = new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+  return formatAppCurrency(value, {
+    maximumFractionDigits: 2,
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
   })
-
-  return `${formatter.format(value)} TND`
 }
 
 const shortDateFormatter = new Intl.DateTimeFormat('en-US', {

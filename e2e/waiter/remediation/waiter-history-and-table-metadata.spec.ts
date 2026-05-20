@@ -561,10 +561,10 @@ test('waiter completed history stays since-bounded, uses real totals, and shows 
         await expect(historyPage.getByText('2', { exact: true }).last()).toBeVisible({
           timeout: 20_000,
         })
-        await expect(historyPage.getByText('$50.50', { exact: true })).toBeVisible({
+        await expect(historyPage.getByText('50.50 DT', { exact: true })).toBeVisible({
           timeout: 20_000,
         })
-        await expect(historyPage.getByText('$25.25', { exact: true })).toBeVisible({
+        await expect(historyPage.getByText('25.25 DT', { exact: true })).toBeVisible({
           timeout: 20_000,
         })
       } finally {

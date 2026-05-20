@@ -14,7 +14,7 @@ import {
   ensureServiceMode,
 } from '../kitchen/remediation-proof-helpers'
 import { MANAGER_PROMOTION_ENDPOINTS } from '../../contracts/rest/manager-promotion.contract'
-import { readSprint23AcceptedManagerMetadata } from '../manager/sprint23-manager-proof-state'
+import { resolveSprint32PreferredAcceptedManagerFixture } from '../sprint32-all-issues-fixtures.js'
 
 export const sprint28CustomerProductTimeoutMs = 300_000
 
@@ -101,7 +101,8 @@ export const disposeSprint28CustomerSession = async (session: {
 }
 
 export const createSprint28ManagerSession = async (browser: Browser) => {
-  const managerMetadata = readSprint23AcceptedManagerMetadata()
+  const managerFixture = resolveSprint32PreferredAcceptedManagerFixture()
+  const managerMetadata = managerFixture?.metadata ?? null
 
   expect(
     managerMetadata?.restaurantId,

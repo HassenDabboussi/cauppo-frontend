@@ -132,6 +132,11 @@ const ManagerOverviewPage = lazy(() =>
     default: ManagerOverviewPage,
   })),
 )
+const ManagerProfilePage = lazy(() =>
+  import('@/pages/manager/manager-profile-page').then(({ ManagerProfilePage }) => ({
+    default: ManagerProfilePage,
+  })),
+)
 const ManagerPromotionsPage = lazy(() =>
   import('@/pages/manager/manager-promotions-page').then(({ ManagerPromotionsPage }) => ({
     default: ManagerPromotionsPage,
@@ -409,6 +414,11 @@ export const appRouter = createBrowserRouter(
             {
               path: 'feedback',
               element: <ManagerFeedbackPage />,
+              errorElement: routeErrorElement,
+            },
+            {
+              path: 'profile',
+              element: <ManagerProfilePage />,
               errorElement: routeErrorElement,
             },
             {

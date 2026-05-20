@@ -216,7 +216,7 @@ describe('manager analytics custom range validation', () => {
 
     expect(screen.getByText(/custom range is active/i)).toBeInTheDocument()
     expect(screen.getAllByText('Apr 1, 2026 - Apr 15, 2026').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText('$4,210.75')).toBeInTheDocument()
+    expect(screen.getByText('4,210.75 DT')).toBeInTheDocument()
     expect(screen.getByText('138')).toBeInTheDocument()
     expect(analyticsApiMocks.useGetManagerStatsQuery).toHaveBeenLastCalledWith({
       startDate: '2026-04-01',

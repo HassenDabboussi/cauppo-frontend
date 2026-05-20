@@ -5,6 +5,17 @@ import {
   attachOwnerRuntimeCollectors,
   createOwnerStorageStateFixtures,
 } from './owner-auth'
+import {
+  expectSprint32OwnerOverviewReplicaProof,
+  expectSprint32OwnerStatsReplicaProof,
+  isSprint32AllIssuesCertificationLane,
+} from './owner/sprint32-owner-replica-proof'
+import { repairAndSyncSprint32AnalyticsReplica } from './sprint32-replica-freshness-proof'
+import {
+  createSprint32AnalyticsSeedHarness,
+  disposeSprint32AnalyticsSeedHarness,
+  seedSprint32PaidSharedOrder,
+} from './sprint32-analytics-seed-proof'
 
 const test = base.extend<Record<string, never>, { workerStorageState: string }>(
   createOwnerStorageStateFixtures('/owner'),
@@ -55,7 +66,7 @@ async function expectOverviewRoute(page: Page) {
   await expectOneOf(page, [
     {
       label: 'restaurant comparison success state',
-      locator: page.getByText('Restaurant Comparison'),
+      locator: page.getByRole('heading', { name: 'Restaurant Comparison' }),
     },
     {
       label: 'overview empty state',
@@ -74,7 +85,10 @@ async function expectAnalyticsRoute(page: Page) {
   await expect(page).toHaveURL(/\/owner\/analytics$/)
   await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
   await expectOneOf(page, [
-    { label: 'analytics success state', locator: page.getByText('Revenue Trend') },
+    {
+      label: 'analytics success state',
+      locator: page.getByRole('heading', { name: 'Revenue Trend' }),
+    },
     {
       label: 'analytics empty state',
       locator: page.getByRole('heading', { name: 'No Data Available' }),
@@ -108,26 +122,35 @@ async function expectManagersRoute(page: Page) {
 }
 
 test('Sprint 10 owner matrix: hardened owner reads and clean workspace routes load on the real stack', async ({
+  browser,
   page,
+  workerStorageState,
 }) => {
   const collectors = attachOwnerRuntimeCollectors(page)
+  if (isSprint32AllIssuesCertificationLane()) {
+    const seedHarness = await createSprint32AnalyticsSeedHarness(
+      browser,
+      page,
+      workerStorageState,
+      'Sprint32-Owner-Dashboard',
+    )
+    try {
+      await seedSprint32PaidSharedOrder(seedHarness)
+    } finally {
+      await disposeSprint32AnalyticsSeedHarness(seedHarness)
+    }
+    repairAndSyncSprint32AnalyticsReplica()
+  }
   const overviewResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/analytics\/overview$/)
-  const statsResponsePromise = waitForOwnerGet(page, /\/v1\/owner\/analytics\/stats$/)
 
-  await test.step('sign in as an owner and prove the hardened owner overview and stats reads', async () => {
+  await test.step('sign in as an owner and prove the hardened owner overview read', async () => {
     await page.goto('/owner')
     await expectOverviewRoute(page)
 
-    const [overviewResponse, statsResponse] = await Promise.all([
-      overviewResponsePromise,
-      statsResponsePromise,
-    ])
-
+    const overviewResponse = await overviewResponsePromise
     expectOwnerReadOk(overviewResponse, 'Owner analytics overview read')
-    expectOwnerReadOk(statsResponse, 'Owner analytics stats read')
 
     const overviewBody = (await overviewResponse.json()) as Record<string, unknown>
-    const statsBody = (await statsResponse.json()) as Record<string, unknown>
 
     expect(overviewBody).toEqual(
       expect.objectContaining({
@@ -138,14 +161,10 @@ test('Sprint 10 owner matrix: hardened owner reads and clean workspace routes lo
         organizationName: expect.any(String),
       }),
     )
-    expect(statsBody).toEqual(
-      expect.objectContaining({
-        aggregated: expect.any(Object),
-        freshness: expect.any(Object),
-        period: expect.any(String),
-        revenueTrend: expect.any(Array),
-      }),
-    )
+
+    if (isSprint32AllIssuesCertificationLane()) {
+      expectSprint32OwnerOverviewReplicaProof(overviewBody)
+    }
   })
 
   await test.step('verify the clean owner analytics route', async () => {
@@ -165,6 +184,15 @@ test('Sprint 10 owner matrix: hardened owner reads and clean workspace routes lo
 
     expectOwnerReadOk(analyticsOverviewResponse, 'Owner analytics route overview read')
     expectOwnerReadOk(analyticsStatsResponse, 'Owner analytics route stats read')
+
+    if (isSprint32AllIssuesCertificationLane()) {
+      expectSprint32OwnerOverviewReplicaProof(
+        (await analyticsOverviewResponse.json()) as Record<string, unknown>,
+      )
+      expectSprint32OwnerStatsReplicaProof(
+        (await analyticsStatsResponse.json()) as Record<string, unknown>,
+      )
+    }
   })
 
   await test.step('verify the hardened feedback-global read and the clean feedback route', async () => {

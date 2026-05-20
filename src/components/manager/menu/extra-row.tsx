@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
+import { formatCurrency } from '@/lib/currency'
 
 import type { MenuWorkspaceExtraSummary } from './menu-types'
 
@@ -46,9 +47,7 @@ export function ExtraRow({ extra, onDelete, onEdit }: ExtraRowProps) {
           ) : null}
         </div>
       </TableCell>
-      <TableCell className='font-medium text-neutral-dark'>
-        ${'{'}extra.price.toFixed(2){'}'}
-      </TableCell>
+      <TableCell className='font-medium text-neutral-dark'>{formatCurrency(extra.price)}</TableCell>
       <TableCell>
         <span className='rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-600'>
           {extra.linkedItemCount} linked item{extra.linkedItemCount === 1 ? '' : 's'}

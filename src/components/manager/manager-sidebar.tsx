@@ -9,6 +9,7 @@ import {
   SquareStack,
   Store,
   Tag,
+  UserCircle2,
   Users2,
   UtensilsCrossed,
 } from 'lucide-react'
@@ -83,6 +84,7 @@ export function ManagerSidebar({
   const isTablesActive = location.pathname === '/manager/tables'
   const isPromotionsActive = location.pathname === '/manager/promotions'
   const isFeedbackActive = location.pathname === '/manager/feedback'
+  const isProfileActive = location.pathname === '/manager/profile'
   const isSettingsActive = location.pathname === '/manager/settings'
 
   const items: SidebarLinkItem[] = [
@@ -155,15 +157,31 @@ export function ManagerSidebar({
 
       <div className='flex items-center gap-3 border-t border-neutral-200 p-4'>
         <div className='min-w-0 flex-1'>
-          <div className='mb-3 flex items-center gap-3'>
-            <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary'>
-              {getInitials(managerName)}
-            </div>
+        <div className='mb-3 flex items-center gap-3'>
+          <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary'>
+            {getInitials(managerName)}
+          </div>
             <div className='min-w-0 flex-1'>
               <p className='truncate text-xs font-medium text-neutral-dark'>{managerName}</p>
               <p className='text-[10px] text-neutral-500'>Manager</p>
             </div>
           </div>
+          <Button
+            asChild
+            className={cn(
+              'mb-1 h-10 w-full justify-start gap-2',
+              isProfileActive
+                ? 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
+                : 'text-neutral-500 hover:bg-background hover:text-neutral-dark',
+            )}
+            type='button'
+            variant='ghost'
+          >
+            <Link onClick={onNavigate} to='/manager/profile'>
+              <UserCircle2 className='h-4 w-4' />
+              <span>Profile</span>
+            </Link>
+          </Button>
           <Button
             aria-label='Sign out of your account'
             className='h-10 w-full justify-start gap-2 text-neutral-500 hover:bg-background hover:text-neutral-dark'

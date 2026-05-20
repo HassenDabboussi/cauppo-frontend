@@ -28,19 +28,12 @@ import {
   CUSTOMER_ORDER_CANCELLATION_GUARDRAILS,
   type CustomerOrderDetail,
 } from '@/contracts/rest/customer-orders.contract'
+import { formatCurrency as formatPrice } from '@/lib/currency'
 import {
   isCustomerOrderFeedbackEligible,
   useCancelCustomerOrderMutation,
   useGetCustomerOrderDetailQuery,
 } from '@/services/api/customer-api'
-
-function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
-}
 
 function formatRelativeTime(timestamp: string) {
   const elapsedMs = Date.now() - new Date(timestamp).getTime()

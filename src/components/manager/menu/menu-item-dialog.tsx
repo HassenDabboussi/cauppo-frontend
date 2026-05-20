@@ -35,6 +35,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 
+import { formatCurrency } from '@/lib/currency'
 import { deriveMenuItemImageLabel, menuItemImageAccept, validateMenuItemImage } from '@/lib/upload'
 
 import type {
@@ -112,7 +113,7 @@ export function MenuItemDialog({
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       {open ? (
-        <DialogContent className='max-w-2xl'>
+        <DialogContent className='max-h-[85vh] max-w-2xl'>
           <DialogHeader>
             <DialogTitle>
               {mode === 'create' ? 'Add item' : `Edit ${item?.name ?? 'item'}`}
@@ -123,15 +124,7 @@ export function MenuItemDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <Alert className='border-primary/15 bg-background'>
-            <AlertTitle>Live item editor</AlertTitle>
-            <AlertDescription>
-              Saving writes the item to menu-service, applies availability and image follow-up
-              actions when needed, and keeps publish-state cues visible until you refresh.
-            </AlertDescription>
-          </Alert>
-
-          <div className='space-y-5'>
+          <div className='min-h-0 flex-1 overflow-y-auto space-y-5'>
             <div className='rounded-3xl border border-dashed border-neutral-300 bg-background p-4'>
               <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                 <div>
@@ -295,7 +288,7 @@ export function MenuItemDialog({
                         </span>
                         <span className='block text-xs text-neutral-500'>
                           {extra.linkedItemCount} linked item
-                          {extra.linkedItemCount === 1 ? '' : 's'} · {extra.price.toFixed(2)}
+                          {extra.linkedItemCount === 1 ? '' : 's'} · {formatCurrency(extra.price)}
                         </span>
                       </span>
                     </label>
@@ -316,7 +309,7 @@ export function MenuItemDialog({
             </div>
           </div>
 
-          <DialogFooter className='sm:justify-between'>
+          <DialogFooter className='sm:justify-between pt-4 border-t border-neutral-200'>
             {mode === 'edit' && onDelete ? (
               <AlertDialog>
                 <AlertDialogTrigger asChild>

@@ -13,16 +13,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { DraftCartItem } from '@/components/customer/menu-item-sheet'
 import { MenuItemSheet } from '@/components/customer/menu-item-sheet'
 import { isCanonicalTableId } from '@/lib/customer-scanner'
+import { formatCurrency as formatPrice } from '@/lib/currency'
 import { useCreateWaiterOrderMutation } from '@/services/api/waiter-api'
 import { useGetMenuQuery, useGetTableContextQuery } from '@/services/api/table-api'
-
-function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
-}
 
 type CartItem = DraftCartItem & { cartId: string }
 

@@ -33,7 +33,7 @@ export function ManagerLayout() {
 
   return (
     <div className='min-h-screen bg-background md:grid md:grid-cols-[14rem_1fr] lg:grid-cols-[15rem_1fr]'>
-      <aside className='hidden h-screen border-r border-neutral-200 bg-surface md:flex'>
+      <aside className='hidden md:flex md:h-screen md:flex-col md:sticky md:top-0 border-r border-neutral-200 bg-surface'>
         <ManagerSidebar
           isLoggingOut={isLoggingOut}
           managerName={userName ?? 'Manager'}

@@ -31,6 +31,7 @@ import type {
   SessionParticipationMode,
   TableSessionParticipantRole,
 } from '@/contracts/rest/menu.contract'
+import { formatCurrency as formatPrice } from '@/lib/currency'
 import type { ApiError } from '@/services/api/base-api'
 import {
   useGetCustomerActiveOrderQuery,
@@ -88,14 +89,6 @@ function getErrorMessage(error: unknown, fallback: string) {
   }
 
   return fallback
-}
-
-function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
 }
 
 function getPromoReasonMessage(reason: string) {

@@ -1,40 +1,30 @@
-import { Clock3, DollarSign, Loader2, RefreshCw, ShoppingBag, TrendingUp } from 'lucide-react'
-import { startTransition, useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRight, Clock3, Loader2, RefreshCw } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 import { getApiErrorMessage, isApiError } from '@/components/auth/auth-helpers'
-import { OrdersByHourChart } from '@/components/manager/charts/orders-by-hour-chart'
-import { RevenueByCategoryChart } from '@/components/manager/charts/revenue-by-category-chart'
 import { RevenueTrendChart } from '@/components/manager/charts/revenue-trend-chart'
 import { ContentActivationStoppedState } from '@/components/state/read-state'
-import { formatCurrency, formatDashboardDate } from '@/components/manager/manager-dashboard-helpers'
+import { formatDashboardDate } from '@/components/manager/manager-dashboard-helpers'
 import { OverviewEmptyState } from '@/components/manager/overview/overview-empty-state'
 import { OverviewErrorState } from '@/components/manager/overview/overview-error-state'
 import { OverviewFreshnessBadge } from '@/components/manager/overview/overview-freshness-badge'
 import { OverviewKpiGrid } from '@/components/manager/overview/overview-kpi-grid'
 import { PopularItemsPanel } from '@/components/manager/overview/popular-items-panel'
 import { RecentOrdersPanel } from '@/components/manager/overview/recent-orders-panel'
-import { PeriodInsights } from '@/components/manager/period-insights'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type {
-  AnalyticsFreshness,
-  AnalyticsPeriod,
-} from '@/contracts/rest/manager-analytics.contract'
+import type { ManagerAnalyticsRevenueTrendPoint } from '@/contracts/rest/manager-analytics.contract'
 import { resolveActiveRoleProtectedRestGateFailure } from '@/lib/active-role-protected-rest'
-import { useGetManagerOverviewQuery, useGetManagerStatsQuery } from '@/services/api/analytics-api'
-
-type DashboardPeriod = Exclude<AnalyticsPeriod, 'year'>
+import { useGetManagerOverviewQuery } from '@/services/api/analytics-api'
 
 function hasOverviewActivity(overview: {
   activeOrdersCount: number
   popularItems: ReadonlyArray<unknown>
   recentOrders: ReadonlyArray<unknown>
+  revenueTrend: ReadonlyArray<unknown>
   servedOrdersCount: number
   todayOrdersCount: number
   todayRevenue: number
@@ -44,123 +34,105 @@ function hasOverviewActivity(overview: {
     overview.todayOrdersCount > 0 ||
     overview.activeOrdersCount > 0 ||
     overview.servedOrdersCount > 0 ||
+    overview.revenueTrend.length > 0 ||
     overview.recentOrders.length > 0 ||
     overview.popularItems.length > 0
   )
 }
 
-function AnalyticsSummaryCards({
-  freshness,
+function RevenueTrendPanel({
   isLoading,
-  averageOrderValue,
-  peakDay,
-  peakHour,
-  totalOrders,
-  totalRevenue,
+  onOpenAnalytics,
+  onRetry,
+  overview,
+  overviewHasActivity,
 }: {
-  freshness?: AnalyticsFreshness
   isLoading: boolean
-  averageOrderValue?: number
-  peakDay?: string
-  peakHour?: string
-  totalOrders?: number
-  totalRevenue?: number
+  onOpenAnalytics: () => void
+  onRetry: () => void
+  overview?: ReturnType<typeof useGetManagerOverviewQuery>['data']
+  overviewHasActivity: boolean
 }) {
-  const isUnavailable = freshness?.status === 'unavailable'
-  const cards = [
-    {
-      description: undefined,
-      icon: DollarSign,
-      label: 'Revenue',
-      value:
-        isUnavailable || totalRevenue === undefined ? 'Unavailable' : formatCurrency(totalRevenue),
-    },
-    {
-      description: undefined,
-      icon: ShoppingBag,
-      label: 'Orders',
-      value: isUnavailable || totalOrders === undefined ? 'Unavailable' : String(totalOrders),
-    },
-    {
-      description: undefined,
-      icon: TrendingUp,
-      label: 'Avg Order Value',
-      value:
-        isUnavailable || averageOrderValue === undefined
-          ? 'Unavailable'
-          : formatCurrency(averageOrderValue),
-    },
-    {
-      description: isUnavailable ? undefined : peakDay,
-      icon: Clock3,
-      label: 'Peak Service',
-      value: isUnavailable || !peakHour ? 'Unavailable' : peakHour,
-    },
-  ] as const
+  const trendData = overview?.revenueTrend ?? []
 
   return (
-    <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-      {cards.map((card) => {
-        const Icon = card.icon
+    <Card className='border-neutral-200 bg-surface shadow-sm'>
+      <CardHeader className='flex flex-col gap-4 pb-3 sm:flex-row sm:items-start sm:justify-between'>
+        <div className='space-y-1'>
+          <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
+            Revenue trend today
+          </CardTitle>
+          <p className='text-sm text-neutral-500'>
+            Live intraday revenue buckets stay on the overview route; deeper historical slicing
+            stays in the dedicated analytics workspace.
+          </p>
+        </div>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Badge className='border-neutral-200 bg-neutral-50 text-neutral-700' variant='outline'>
+            Active {overview?.activeOrdersCount ?? 0}
+          </Badge>
+          <Badge className='border-neutral-200 bg-neutral-50 text-neutral-700' variant='outline'>
+            Served {overview?.servedOrdersCount ?? 0}
+          </Badge>
+          <Badge className='border-neutral-200 bg-neutral-50 text-neutral-700' variant='outline'>
+            Paid {overview?.paidOrdersCount ?? 0}
+          </Badge>
+          <Badge className='border-neutral-200 bg-neutral-50 text-neutral-700' variant='outline'>
+            Cancelled {overview?.cancelledOrdersCount ?? 0}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className='space-y-4 p-5 pt-0'>
+        {isLoading ? (
+          <Skeleton className='h-72 w-full rounded-xl bg-neutral-200' />
+        ) : trendData.length > 0 ? (
+          <div className='h-72'>
+            <RevenueTrendChart
+              data={trendData.map((point: ManagerAnalyticsRevenueTrendPoint) => ({
+                label: point.bucketStart,
+                value: point.revenue,
+              }))}
+              height={288}
+            />
+          </div>
+        ) : overviewHasActivity ? (
+          <OverviewErrorState
+            compact
+            action={{ label: 'Retry', onClick: onRetry }}
+            description='Live counters are present, but the intraday revenue buckets have not arrived yet. Keep using the overview and retry when the next refresh lands.'
+            title='Revenue trend is delayed'
+            tone='partial-failure'
+          />
+        ) : (
+          <OverviewEmptyState className='min-h-72' variant='overview' />
+        )}
 
-        return (
-          <Card className='border-neutral-200 bg-surface shadow-sm' key={card.label}>
-            <CardContent className='p-5'>
-              <div className='flex items-start justify-between gap-4'>
-                <div className='space-y-1'>
-                  <p className='text-sm text-neutral-500'>{card.label}</p>
-                  {isLoading ? (
-                    <Skeleton className='h-8 w-24 bg-neutral-200' />
-                  ) : (
-                    <p className='text-2xl font-bold text-neutral-dark'>{card.value}</p>
-                  )}
-                  {card.description ? (
-                    isLoading ? (
-                      <Skeleton className='h-4 w-24 bg-neutral-200' />
-                    ) : (
-                      <p className='text-sm text-neutral-500'>{card.description}</p>
-                    )
-                  ) : null}
-                </div>
-                <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
-                  <Icon className='h-5 w-5' />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )
-      })}
-    </div>
+        <div className='flex justify-end'>
+          <Button className='gap-2' onClick={onOpenAnalytics} type='button'>
+            Open detailed analytics
+            <ArrowRight className='h-4 w-4' aria-hidden='true' />
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
 export function ManagerOverviewPage() {
-  const location = useLocation()
   const navigate = useNavigate()
-  const [period, setPeriod] = useState<DashboardPeriod>('today')
 
   const overviewQuery = useGetManagerOverviewQuery()
-  const statsQuery = useGetManagerStatsQuery({ period })
 
   const overview = overviewQuery.data
-  const stats = statsQuery.data
   const overviewLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(overviewQuery.error)
-  const statsLiveGateFailure = resolveActiveRoleProtectedRestGateFailure(statsQuery.error)
   const isOverviewLoading = overviewQuery.isLoading && !overview
-  const isStatsLoading = statsQuery.isLoading && !stats
-  const isRefreshing = overviewQuery.isFetching || statsQuery.isFetching
+  const isRefreshing = overviewQuery.isFetching
   const overviewErrorMessage = overviewQuery.error
     ? getApiErrorMessage(overviewQuery.error, 'Unable to load the manager overview right now.')
     : null
-  const statsErrorMessage = statsQuery.error
-    ? getApiErrorMessage(statsQuery.error, 'Unable to load analytics right now.')
-    : null
   const isOverviewForbidden =
     isApiError(overviewQuery.error) && overviewQuery.error.code === 'FORBIDDEN'
-  const isStatsForbidden = isApiError(statsQuery.error) && statsQuery.error.code === 'FORBIDDEN'
-  const isLiveActivationStopped =
-    !overview && !stats && Boolean(overviewLiveGateFailure || statsLiveGateFailure)
-  const activeWorkspace = location.hash === '#analytics' ? 'analytics' : 'overview'
+  const isLiveActivationStopped = !overview && Boolean(overviewLiveGateFailure)
   const overviewHasActivity = overview ? hasOverviewActivity(overview) : false
   const overviewKpiState = isOverviewLoading
     ? 'loading'
@@ -198,43 +170,8 @@ export function ManagerOverviewPage() {
             ? 'empty'
             : 'ready'
 
-  useEffect(() => {
-    if (location.hash !== '#analytics') {
-      return
-    }
-
-    const target = document.getElementById('analytics')
-
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }, [location.hash])
-
   const handleRefresh = () => {
-    void Promise.all([overviewQuery.refetch(), statsQuery.refetch()])
-  }
-
-  const handleWorkspaceChange = (nextWorkspace: string) => {
-    if (nextWorkspace === activeWorkspace) {
-      return
-    }
-
-    if (nextWorkspace === 'analytics') {
-      navigate('/manager/overview#analytics', { replace: false })
-      return
-    }
-
-    navigate('/manager/overview', { replace: false })
-  }
-
-  const handlePeriodChange = (nextPeriod: DashboardPeriod) => {
-    if (nextPeriod === period) {
-      return
-    }
-
-    startTransition(() => {
-      setPeriod(nextPeriod)
-    })
+    void overviewQuery.refetch()
   }
 
   if (isLiveActivationStopped) {
@@ -279,6 +216,10 @@ export function ManagerOverviewPage() {
 
             <div className='flex flex-col items-stretch gap-3 sm:flex-row sm:items-center'>
               <OverviewFreshnessBadge freshness={overview?.freshness} />
+              <Button className='gap-2' onClick={() => navigate('/manager/analytics')} size='sm'>
+                Open analytics
+                <ArrowRight className='h-4 w-4' aria-hidden='true' />
+              </Button>
               <Button
                 className='gap-2 border-neutral-200 bg-surface text-neutral-dark'
                 disabled={isRefreshing}
@@ -296,23 +237,6 @@ export function ManagerOverviewPage() {
               </Button>
             </div>
           </div>
-
-          <Tabs onValueChange={handleWorkspaceChange} value={activeWorkspace}>
-            <TabsList className='w-full justify-start rounded-2xl bg-surface/90 p-1 shadow-sm sm:w-auto'>
-              <TabsTrigger
-                className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground'
-                value='overview'
-              >
-                Live overview
-              </TabsTrigger>
-              <TabsTrigger
-                className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground'
-                value='analytics'
-              >
-                Historical analytics
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
         </CardContent>
       </Card>
 
@@ -362,6 +286,14 @@ export function ManagerOverviewPage() {
             state={overviewKpiState}
           />
 
+          <RevenueTrendPanel
+            isLoading={isOverviewLoading}
+            onOpenAnalytics={() => navigate('/manager/analytics')}
+            onRetry={handleRefresh}
+            overview={overview}
+            overviewHasActivity={overviewHasActivity}
+          />
+
           <div className='grid gap-4 xl:grid-cols-5'>
             <div className='xl:col-span-3'>
               <RecentOrdersPanel
@@ -386,101 +318,6 @@ export function ManagerOverviewPage() {
           </div>
         </div>
       )}
-
-      <Separator className='bg-neutral-200' />
-
-      <PeriodInsights
-        errorMessage={statsErrorMessage}
-        freshness={stats?.freshness}
-        isError={Boolean(statsErrorMessage)}
-        isLoading={isStatsLoading}
-        onPeriodChange={handlePeriodChange}
-        onRetry={() => void statsQuery.refetch()}
-        period={period}
-        topItems={stats?.freshness.status === 'unavailable' ? [] : stats?.topItems}
-      >
-        <AnalyticsSummaryCards
-          averageOrderValue={stats?.summary.averageOrderValue}
-          freshness={stats?.freshness}
-          isLoading={isStatsLoading}
-          peakDay={stats?.summary.peakDay}
-          peakHour={stats?.summary.peakHour}
-          totalOrders={stats?.summary.totalOrders}
-          totalRevenue={stats?.summary.totalRevenue}
-        />
-
-        {isStatsForbidden ? (
-          <OverviewErrorState
-            compact
-            description='Historical analytics is outside the current role scope for this active session.'
-            title='Historical analytics is restricted'
-            tone='forbidden'
-          />
-        ) : null}
-
-        <Card className='border-neutral-200 bg-surface shadow-sm'>
-          <CardHeader className='pb-3'>
-            <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
-              Revenue Trend
-            </CardTitle>
-          </CardHeader>
-          <CardContent className='h-64 p-5 pt-0'>
-            {isStatsLoading ? (
-              <Skeleton className='h-full w-full rounded-lg bg-neutral-200' />
-            ) : (
-              <RevenueTrendChart
-                data={
-                  stats?.freshness.status === 'unavailable'
-                    ? []
-                    : stats?.revenueByDay.map((point) => ({
-                        label: point.date,
-                        value: point.revenue,
-                      }))
-                }
-                height={256}
-              />
-            )}
-          </CardContent>
-        </Card>
-
-        <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]'>
-          <Card className='border-neutral-200 bg-surface shadow-sm'>
-            <CardHeader className='pb-3'>
-              <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
-                Orders by Hour
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='h-48 p-5 pt-0'>
-              {isStatsLoading ? (
-                <Skeleton className='h-full w-full rounded-lg bg-neutral-200' />
-              ) : (
-                <OrdersByHourChart
-                  data={stats?.freshness.status === 'unavailable' ? [] : stats?.ordersByHour}
-                  height={192}
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className='border-neutral-200 bg-surface shadow-sm'>
-            <CardHeader className='pb-3'>
-              <CardTitle className='text-sm font-semibold uppercase tracking-wide text-neutral-500'>
-                Revenue by Category
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='h-48 p-5 pt-0'>
-              {isStatsLoading ? (
-                <Skeleton className='h-full w-full rounded-lg bg-neutral-200' />
-              ) : (
-                <RevenueByCategoryChart
-                  data={stats?.freshness.status === 'unavailable' ? [] : stats?.revenueByCategory}
-                  height={192}
-                />
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </PeriodInsights>
     </div>
   )
 }

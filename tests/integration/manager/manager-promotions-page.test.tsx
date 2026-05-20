@@ -45,7 +45,7 @@ function buildPromotionRecord(overrides: Partial<PromotionDialogRecord>): Promot
     analytics: {
       coverageLabel: 'Order-wide promotion with no minimum spend threshold.',
       currentUses: 0,
-      totalDiscountGivenLabel: '0 TND',
+      totalDiscountGivenLabel: '0 DT',
       usesThisMonth: 0,
       usesThisWeek: 0,
     },
@@ -92,7 +92,7 @@ beforeEach(() => {
     kind: 'automatic',
     discountLabel: '15% off order',
     status: 'active',
-    targetLabel: 'Applies to orders above 40 TND',
+    targetLabel: 'Applies to orders above 40 DT',
     usageLabel: '18 total uses',
     description: 'Automatic lunch incentive.',
     usageConstraints: {
@@ -116,7 +116,7 @@ beforeEach(() => {
     id: 'promotion-expired',
     name: 'Late night flash',
     kind: 'automatic',
-    discountLabel: '5 TND off item',
+    discountLabel: '5 DT off item',
     validityLabel: 'Apr 1 - Apr 5',
     status: 'expired',
     scopeLabel: 'Item-targeted',

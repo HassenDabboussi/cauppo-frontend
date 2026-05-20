@@ -1,9 +1,11 @@
-import { Loader2, MailPlus, Search } from 'lucide-react'
+import { Loader2, MailPlus, Search, UsersRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { getApiErrorMessage } from '@/components/auth/auth-helpers'
+import { EditStaffDialog } from '@/components/manager/staff/edit-staff-dialog'
 import { InviteStaffDialog } from '@/components/manager/staff/invite-staff-dialog'
 import { StaffInvitationsTable } from '@/components/manager/staff/staff-invitations-table'
+import { StaffRosterTable } from '@/components/manager/staff/staff-roster-table'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -30,13 +32,19 @@ import type {
   ManagerStaffCreateInvitationBody,
   ManagerStaffInvitationLifecycle,
   ManagerStaffListResponse,
+  ManagerStaffMember,
   ManagerStaffRole,
+  ManagerStaffStatus,
+  ManagerStaffUpdateBody,
 } from '@/contracts/rest/manager-staff.contract'
 import {
   useCancelManagerStaffInvitationMutation,
   useCreateManagerStaffInvitationMutation,
+  useDeleteManagerStaffMutation,
   useManagerStaffListQuery,
   useResendManagerStaffInvitationMutation,
+  useUpdateManagerStaffMutation,
+  useUpdateManagerStaffStatusMutation,
 } from '@/services/api/manager-api'
 
 type WorkspaceNotice = {
@@ -46,8 +54,8 @@ type WorkspaceNotice = {
 } | null
 
 type PreviewActionState = {
-  invitationId: string
-  kind: 'cancel' | 'resend'
+  id: string
+  kind: 'cancel' | 'delete' | 'resend' | 'status' | 'update'
 } | null
 
 const roleLabels: Record<ManagerStaffRole, string> = {
@@ -56,7 +64,15 @@ const roleLabels: Record<ManagerStaffRole, string> = {
   WAITER: 'Waiter',
 }
 
+const rosterStatusLabels: Record<'ALL' | ManagerStaffStatus, string> = {
+  ACTIVE: 'Active roster',
+  ALL: 'All roster rows',
+  INACTIVE: 'Inactive roster',
+  PENDING: 'Pending roster',
+}
+
 const emptyStaffState: ManagerStaffListResponse = {
+  staff: [],
   invitations: [],
   pagination: {
     total: 0,
@@ -67,7 +83,9 @@ const emptyStaffState: ManagerStaffListResponse = {
     hasPrevious: false,
   },
   summary: {
-    totalInvitations: 0,
+    totalActive: 0,
+    totalInactive: 0,
+    totalPending: 0,
     waitersCount: 0,
     chefsCount: 0,
     cashiersCount: 0,
@@ -81,7 +99,13 @@ const emptyStaffState: ManagerStaffListResponse = {
 export function ManagerStaffPage() {
   const [searchValue, setSearchValue] = useState('')
   const [roleFilter, setRoleFilter] = useState<'ALL' | ManagerStaffRole>('ALL')
+  const [rosterStatusFilter, setRosterStatusFilter] = useState<'ALL' | ManagerStaffStatus>('ALL')
+  const [invitationStatusFilter, setInvitationStatusFilter] = useState<
+    'ALL' | ManagerStaffInvitationLifecycle['status']
+  >('ALL')
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false)
+  const [editingMember, setEditingMember] = useState<ManagerStaffMember | null>(null)
+  const [pendingRemovalMember, setPendingRemovalMember] = useState<ManagerStaffMember | null>(null)
   const [previewAction, setPreviewAction] = useState<PreviewActionState>(null)
   const [pendingCancelInvitationId, setPendingCancelInvitationId] = useState<string | null>(null)
   const [notice, setNotice] = useState<WorkspaceNotice>(null)
@@ -90,28 +114,50 @@ export function ManagerStaffPage() {
     useCreateManagerStaffInvitationMutation()
   const [resendInvitation] = useResendManagerStaffInvitationMutation()
   const [cancelInvitation] = useCancelManagerStaffInvitationMutation()
+  const [updateStaff, { isLoading: isUpdatingStaff }] = useUpdateManagerStaffMutation()
+  const [updateStaffStatus] = useUpdateManagerStaffStatusMutation()
+  const [deleteStaff] = useDeleteManagerStaffMutation()
 
   const workspaceState = managerStaffQuery.data ?? emptyStaffState
   const summary = workspaceState.summary
-  const restaurantName = workspaceState.invitations[0]?.contextName ?? 'your restaurant'
+  const restaurantName =
+    workspaceState.staff[0]?.invitation?.contextName ??
+    workspaceState.invitations[0]?.contextName ??
+    'your restaurant'
 
   const normalizedSearchValue = searchValue.trim().toLowerCase()
+
+  const filteredStaff = useMemo(() => {
+    return workspaceState.staff.filter((member) => {
+      const matchesRole = roleFilter === 'ALL' || member.role === roleFilter
+      const matchesStatus = rosterStatusFilter === 'ALL' || member.status === rosterStatusFilter
+      const matchesSearch =
+        normalizedSearchValue.length === 0 ||
+        `${member.name} ${member.email} ${roleLabels[member.role]} ${member.status}`
+          .toLowerCase()
+          .includes(normalizedSearchValue)
+
+      return matchesRole && matchesStatus && matchesSearch
+    })
+  }, [normalizedSearchValue, roleFilter, rosterStatusFilter, workspaceState.staff])
 
   const filteredInvitations = useMemo(() => {
     return workspaceState.invitations.filter((invitation) => {
       const matchesRole = roleFilter === 'ALL' || invitation.role === roleFilter
+      const matchesStatus =
+        invitationStatusFilter === 'ALL' || invitation.status === invitationStatusFilter
       const matchesSearch =
         normalizedSearchValue.length === 0 ||
-        `${invitation.name} ${invitation.email} ${roleLabels[invitation.role]}`
+        `${invitation.name} ${invitation.email} ${roleLabels[invitation.role]} ${invitation.status}`
           .toLowerCase()
           .includes(normalizedSearchValue)
 
-      return matchesRole && matchesSearch
+      return matchesRole && matchesStatus && matchesSearch
     })
-  }, [normalizedSearchValue, roleFilter, workspaceState.invitations])
+  }, [invitationStatusFilter, normalizedSearchValue, roleFilter, workspaceState.invitations])
 
   const handleResendInvitation = async (invitation: ManagerStaffInvitationLifecycle) => {
-    setPreviewAction({ invitationId: invitation.invitationId, kind: 'resend' })
+    setPreviewAction({ id: invitation.invitationId, kind: 'resend' })
     setNotice(null)
 
     try {
@@ -123,7 +169,7 @@ export function ManagerStaffPage() {
       }).unwrap()
       setNotice({
         title: 'Invitation resent',
-        description: `${invitation.name} now has a refreshed invitation lifecycle backed by the manager staffing API.`,
+        description: `${invitation.name} now has a refreshed invitation lifecycle for this restaurant.`,
         tone: 'success',
       })
     } catch (error) {
@@ -142,7 +188,7 @@ export function ManagerStaffPage() {
       return
     }
 
-    setPreviewAction({ invitationId: pendingCancelInvitationId, kind: 'cancel' })
+    setPreviewAction({ id: pendingCancelInvitationId, kind: 'cancel' })
     setNotice(null)
 
     try {
@@ -171,7 +217,7 @@ export function ManagerStaffPage() {
       const invitation = await createInvitation(values).unwrap()
       setNotice({
         title: 'Invitation sent',
-        description: `${invitation.name} now appears in the invitation lifecycle list with the authoritative seven-day validity window.`,
+        description: `${invitation.name} now appears in the invitation lifecycle list with the current pending window.`,
         tone: 'success',
       })
       setIsInviteDialogOpen(false)
@@ -181,6 +227,90 @@ export function ManagerStaffPage() {
         description: getApiErrorMessage(error, 'The invitation request failed.'),
         tone: 'destructive',
       })
+    }
+  }
+
+  const handleUpdateStaff = async (values: ManagerStaffUpdateBody) => {
+    if (!editingMember) {
+      return
+    }
+
+    setPreviewAction({ id: editingMember.id, kind: 'update' })
+    setNotice(null)
+
+    try {
+      const updated = await updateStaff({
+        staffId: editingMember.id,
+        body: values,
+      }).unwrap()
+      setNotice({
+        title: 'Staff member updated',
+        description: `${updated.name} now reflects the latest roster assignment details.`,
+        tone: 'success',
+      })
+      setEditingMember(null)
+    } catch (error) {
+      setNotice({
+        title: 'Staff member could not be updated',
+        description: getApiErrorMessage(error, 'The roster update failed.'),
+        tone: 'destructive',
+      })
+    } finally {
+      setPreviewAction(null)
+    }
+  }
+
+  const handleToggleStatus = async (member: ManagerStaffMember) => {
+    setPreviewAction({ id: member.id, kind: 'status' })
+    setNotice(null)
+
+    try {
+      const updated = await updateStaffStatus({
+        staffId: member.id,
+        body: {
+          isActive: !member.isActive,
+        },
+      }).unwrap()
+      setNotice({
+        title: updated.isActive ? 'Staff member reactivated' : 'Staff member deactivated',
+        description: `${updated.name} now reflects the latest restaurant access state.`,
+        tone: updated.isActive ? 'success' : 'warning',
+      })
+    } catch (error) {
+      setNotice({
+        title: 'Staff status could not be updated',
+        description: getApiErrorMessage(error, 'The roster status update failed.'),
+        tone: 'destructive',
+      })
+    } finally {
+      setPreviewAction(null)
+    }
+  }
+
+  const handleConfirmDeleteStaff = async () => {
+    if (!pendingRemovalMember) {
+      return
+    }
+
+    setPreviewAction({ id: pendingRemovalMember.id, kind: 'delete' })
+    setNotice(null)
+
+    try {
+      const deleted = await deleteStaff({ staffId: pendingRemovalMember.id }).unwrap()
+      setNotice({
+        title: 'Staff access removed',
+        description: deleted.message,
+        tone: 'warning',
+      })
+      setPendingRemovalMember(null)
+    } catch (error) {
+      setNotice({
+        title: 'Staff member could not be removed',
+        description: getApiErrorMessage(error, 'The roster removal failed.'),
+        tone: 'destructive',
+      })
+    } finally {
+      setPreviewAction(null)
     }
   }
 
@@ -197,31 +327,31 @@ export function ManagerStaffPage() {
         <div className='space-y-2'>
           <div className='flex items-center gap-2'>
             <Badge className='border-primary/20 bg-primary/10 text-primary' variant='outline'>
-              Invitation-first staffing
+              Active roster
             </Badge>
             <Badge
               className='border-accent/20 bg-accent/10 text-accent-foreground'
               variant='outline'
             >
-              7-day validity
+              Invitation lifecycle
             </Badge>
           </div>
           <div>
             <h1 className='text-2xl font-semibold text-neutral-dark'>Staff</h1>
             <p className='mt-1 max-w-2xl text-sm leading-relaxed text-neutral-500'>
-              Send, review, resend, and cancel invitation lifecycle rows while Sprint 23 stays
-              scoped to delivery and readiness visibility only.
+              Manage the assignment-backed staff roster for {restaurantName} while keeping the full
+              invitation lifecycle visible in the same workspace.
             </p>
           </div>
         </div>
 
-        <div className='flex flex-col gap-3 sm:flex-row'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:flex-wrap'>
           <div className='relative min-w-0 sm:w-72'>
             <Search className='pointer-events-none absolute left-3 top-3 h-4 w-4 text-neutral-500' />
             <Input
               className='h-11 pl-9'
               onChange={(event) => setSearchValue(event.target.value)}
-              placeholder='Search invitations'
+              placeholder='Search roster or invitations'
               value={searchValue}
             />
           </div>
@@ -237,6 +367,21 @@ export function ManagerStaffPage() {
               <SelectItem value='WAITER'>Waiters</SelectItem>
               <SelectItem value='CHEF'>Chefs</SelectItem>
               <SelectItem value='CASHIER'>Cashiers</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            onValueChange={(value) => setRosterStatusFilter(value as 'ALL' | ManagerStaffStatus)}
+            value={rosterStatusFilter}
+          >
+            <SelectTrigger className='h-11 sm:w-44'>
+              <SelectValue placeholder='Filter roster state' />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(rosterStatusLabels).map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Button
@@ -292,36 +437,37 @@ export function ManagerStaffPage() {
         </Alert>
       ) : null}
 
-      <Alert>
-        <AlertTitle>Invitation lifecycle only</AlertTitle>
-        <AlertDescription>
-          Invitation reads, create, resend, and cancel actions are live here. Staff acceptance,
-          activation, and roster CRUD remain outside the approved Sprint 23 manager lane.
-        </AlertDescription>
-      </Alert>
-
       <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-4'>
         <Card className='border-border bg-surface/95 shadow-sm'>
           <CardContent className='flex items-center gap-4 p-5'>
             <div className='flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
-              <MailPlus className='h-5 w-5' aria-hidden='true' />
+              <UsersRound className='h-5 w-5' aria-hidden='true' />
             </div>
             <div>
-              <p className='text-sm text-neutral-500'>Total invitations</p>
-              <p className='text-2xl font-semibold text-neutral-dark'>{summary.totalInvitations}</p>
+              <p className='text-sm text-neutral-500'>Active staff</p>
+              <p className='text-2xl font-semibold text-neutral-dark'>{summary.totalActive}</p>
             </div>
           </CardContent>
         </Card>
         <Card className='border-border bg-surface/95 shadow-sm'>
           <CardContent className='flex items-center gap-4 p-5'>
-            <div className='flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent-foreground'>
+            <div className='flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-900'>
+              <UsersRound className='h-5 w-5' aria-hidden='true' />
+            </div>
+            <div>
+              <p className='text-sm text-neutral-500'>Inactive staff</p>
+              <p className='text-2xl font-semibold text-neutral-dark'>{summary.totalInactive}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className='border-border bg-surface/95 shadow-sm'>
+          <CardContent className='flex items-center gap-4 p-5'>
+            <div className='flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-900'>
               <MailPlus className='h-5 w-5' aria-hidden='true' />
             </div>
             <div>
-              <p className='text-sm text-neutral-500'>Pending</p>
-              <p className='text-2xl font-semibold text-neutral-dark'>
-                {summary.pendingInvitations}
-              </p>
+              <p className='text-sm text-neutral-500'>Pending roster</p>
+              <p className='text-2xl font-semibold text-neutral-dark'>{summary.totalPending}</p>
             </div>
           </CardContent>
         </Card>
@@ -331,22 +477,9 @@ export function ManagerStaffPage() {
               <MailPlus className='h-5 w-5' aria-hidden='true' />
             </div>
             <div>
-              <p className='text-sm text-neutral-500'>Expired</p>
+              <p className='text-sm text-neutral-500'>Terminal invitations</p>
               <p className='text-2xl font-semibold text-neutral-dark'>
-                {summary.expiredInvitations}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className='border-border bg-surface/95 shadow-sm'>
-          <CardContent className='flex items-center gap-4 p-5'>
-            <div className='flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-900'>
-              <MailPlus className='h-5 w-5' aria-hidden='true' />
-            </div>
-            <div>
-              <p className='text-sm text-neutral-500'>Cancelled / Declined</p>
-              <p className='text-2xl font-semibold text-neutral-dark'>
-                {summary.cancelledInvitations} / {summary.declinedInvitations}
+                {summary.expiredInvitations + summary.cancelledInvitations + summary.declinedInvitations}
               </p>
             </div>
           </CardContent>
@@ -355,24 +488,60 @@ export function ManagerStaffPage() {
 
       <Card className='border-border bg-surface/95 shadow-sm'>
         <CardHeader>
-          <CardTitle>Invitation threads</CardTitle>
+          <CardTitle>Roster</CardTitle>
           <CardDescription>
-            Pending and historical invitation rows stay visible here so managers can prove delivery
-            readiness without implying roster activation.
+            Assignment-backed roster rows stay separate from invitation history so managers can edit
+            active access without hiding pending invitation work.
           </CardDescription>
+        </CardHeader>
+        <CardContent className='space-y-4'>
+          <StaffRosterTable
+            deletingStaffId={previewAction?.kind === 'delete' ? previewAction.id : null}
+            members={filteredStaff}
+            onEdit={setEditingMember}
+            onRemove={setPendingRemovalMember}
+            onToggleStatus={(member) => void handleToggleStatus(member)}
+            statusUpdatingStaffId={previewAction?.kind === 'status' ? previewAction.id : null}
+            title={`${restaurantName} roster`}
+          />
+        </CardContent>
+      </Card>
+
+      <Card className='border-border bg-surface/95 shadow-sm'>
+        <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <CardTitle>Invitation threads</CardTitle>
+            <CardDescription>
+              Pending and terminal invitation rows remain visible after resend, cancel, expiry, or
+              decline events.
+            </CardDescription>
+          </div>
+          <Select
+            onValueChange={(value) =>
+              setInvitationStatusFilter(value as 'ALL' | ManagerStaffInvitationLifecycle['status'])
+            }
+            value={invitationStatusFilter}
+          >
+            <SelectTrigger className='h-10 w-full sm:w-44'>
+              <SelectValue placeholder='Filter invitation state' />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='ALL'>All invitation states</SelectItem>
+              <SelectItem value='PENDING'>Pending invites</SelectItem>
+              <SelectItem value='EXPIRED'>Expired invites</SelectItem>
+              <SelectItem value='CANCELLED'>Cancelled invites</SelectItem>
+              <SelectItem value='DECLINED'>Declined invites</SelectItem>
+            </SelectContent>
+          </Select>
         </CardHeader>
         <CardContent>
           <StaffInvitationsTable
-            cancelingInvitationId={
-              previewAction?.kind === 'cancel' ? previewAction.invitationId : null
-            }
+            cancelingInvitationId={previewAction?.kind === 'cancel' ? previewAction.id : null}
             invitations={filteredInvitations}
             onCancel={(invitation) => setPendingCancelInvitationId(invitation.invitationId)}
             onResend={(invitation) => void handleResendInvitation(invitation)}
-            resendingInvitationId={
-              previewAction?.kind === 'resend' ? previewAction.invitationId : null
-            }
-            title='Invitation send, resend, and cancel remain in scope; roster appearance is intentionally deferred.'
+            resendingInvitationId={previewAction?.kind === 'resend' ? previewAction.id : null}
+            title='Invitation lifecycle remains visible alongside the active roster.'
           />
         </CardContent>
       </Card>
@@ -383,6 +552,18 @@ export function ManagerStaffPage() {
         onSubmit={handleInviteSubmit}
         open={isInviteDialogOpen}
         restaurantName={restaurantName}
+      />
+
+      <EditStaffDialog
+        isSubmitting={isUpdatingStaff || previewAction?.kind === 'update'}
+        member={editingMember}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingMember(null)
+          }
+        }}
+        onSubmit={handleUpdateStaff}
+        open={Boolean(editingMember)}
       />
 
       <AlertDialog
@@ -397,14 +578,39 @@ export function ManagerStaffPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel invitation?</AlertDialogTitle>
             <AlertDialogDescription>
-              This marks the invitation thread as cancelled through the shared invitation lifecycle
-              endpoint and keeps the row out of the active roster.
+              This marks the invitation thread as cancelled and keeps the historical row visible in
+              the invitation lifecycle list.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep invitation</AlertDialogCancel>
             <AlertDialogAction onClick={() => void handleConfirmCancelInvitation()}>
               Confirm cancellation
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingRemovalMember(null)
+          }
+        }}
+        open={Boolean(pendingRemovalMember)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove staff access?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the selected restaurant assignment and leaves the member out of the active
+              roster until access is granted again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep access</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleConfirmDeleteStaff()}>
+              Remove access
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

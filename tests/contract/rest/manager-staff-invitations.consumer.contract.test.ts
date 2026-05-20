@@ -4,6 +4,7 @@ import type {
   ManagerStaffDeclineInvitationResponse,
   ManagerStaffInvitationReceipt,
   ManagerStaffListResponse,
+  ManagerStaffMember,
   ManagerStaffResendInvitationReceipt,
 } from '@/contracts/rest/manager-staff.contract'
 import {
@@ -45,9 +46,31 @@ const cancelledInvitation = {
 }
 
 const staffListResponse = {
+  staff: [
+    {
+      id: 'staff-001',
+      userId: 'user-001',
+      roleId: 'role-001',
+      name: 'Alice Active',
+      email: 'alice.active@cauppo.test',
+      role: 'WAITER',
+      status: 'ACTIVE',
+      isActive: true,
+      hireDate: '2026-03-01',
+      employmentType: 'FULL_TIME',
+      availability: {
+        monday: ['09:00-17:00'],
+      },
+      skills: ['floor-service'],
+      invitation: null,
+      createdAt: '2026-03-01T10:00:00.000Z',
+      updatedAt: '2026-04-28T10:00:00.000Z',
+      lastLoginAt: '2026-04-28T08:00:00.000Z',
+    } satisfies ManagerStaffMember,
+  ],
   invitations: [pendingInvitation, cancelledInvitation],
   pagination: {
-    total: 2,
+    total: 1,
     page: 1,
     limit: 20,
     totalPages: 1,
@@ -55,9 +78,11 @@ const staffListResponse = {
     hasPrevious: false,
   },
   summary: {
-    totalInvitations: 2,
+    totalActive: 1,
+    totalInactive: 0,
+    totalPending: 0,
     waitersCount: 1,
-    chefsCount: 1,
+    chefsCount: 0,
     cashiersCount: 0,
     pendingInvitations: 1,
     expiredInvitations: 0,
@@ -86,7 +111,7 @@ const declineResponse = {
 } satisfies ManagerStaffDeclineInvitationResponse
 
 describe('manager staff invitation consumer contract', () => {
-  it('defines manager-scoped staff invitation create, list, resend, cancel, and decline payloads', () => {
+  it('defines manager-scoped staff invitation, roster, resend, cancel, and decline payloads', () => {
     expect(MANAGER_STAFF_ENDPOINTS.collection).toBe('/v1/manager/staff')
     expect(MANAGER_STAFF_ENDPOINTS.invitationById('invitation-1')).toBe(
       '/v1/invitations/invitation-1',
@@ -101,13 +126,15 @@ describe('manager staff invitation consumer contract', () => {
     expect(declineResponse.status).toBe('DECLINED')
   })
 
-  it('keeps the manager staff slice limited to invitation lifecycle visibility', () => {
+  it('keeps roster rows and invitation lifecycle rows distinct', () => {
+    expect(staffListResponse.staff).toHaveLength(1)
+    expect(staffListResponse.staff[0]?.status).toBe('ACTIVE')
     expect(staffListResponse.invitations).toHaveLength(2)
     expect(staffListResponse.invitations.map((invitation) => invitation.status)).toEqual([
       'PENDING',
       'CANCELLED',
     ])
-    expect(staffListResponse.summary.totalInvitations).toBe(2)
+    expect(staffListResponse.summary.totalActive).toBe(1)
     expect(staffListResponse.summary.pendingInvitations).toBe(1)
     expect(staffListResponse.summary.cancelledInvitations).toBe(1)
   })
@@ -117,7 +144,7 @@ describe('manager staff invitation consumer contract', () => {
       'Managers must not invite MANAGER or OWNER roles; owner-to-manager handoff remains owner-scoped.',
     )
     expect(MANAGER_STAFF_INVITATION_CONTRACT_NOTES).toContain(
-      'Sprint 23 keeps manager staffing visibility scoped to invitation lifecycle rows only; roster activation remains out of scope.',
+      'The manager staff workspace includes assignment-backed roster rows in `staff[]` and separate invitation lifecycle rows in `invitations[]`.',
     )
     expect(JSON.stringify(MANAGER_STAFF_INVITATION_CONTRACT_NOTES)).not.toContain('/select-role')
   })

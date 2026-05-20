@@ -38,6 +38,26 @@ const liveOverviewFixture = {
   todayAverageOrderValue: 27.79,
   activeOrdersCount: 5,
   servedOrdersCount: 40,
+  paidOrdersCount: 39,
+  cancelledOrdersCount: 2,
+  revenueDelta: {
+    value: 180.25,
+    percentage: 16.8,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
+  ordersDelta: {
+    value: 6,
+    percentage: 15.4,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
+  averageOrderValueDelta: {
+    value: 1.35,
+    percentage: 5.1,
+    direction: 'up',
+    comparisonLabel: 'vs yesterday',
+  },
   recentOrders: [
     {
       id: 'ord-045',
@@ -68,6 +88,20 @@ const liveOverviewFixture = {
       name: 'Bruschetta',
       orderedCount: 8,
       revenue: 68,
+    },
+  ],
+  revenueTrend: [
+    {
+      bucketStart: '2026-04-28T12:00:00.000Z',
+      label: '12 PM',
+      revenue: 280.5,
+      ordersCount: 10,
+    },
+    {
+      bucketStart: '2026-04-28T13:00:00.000Z',
+      label: '1 PM',
+      revenue: 350.25,
+      ordersCount: 12,
     },
   ],
   freshness: {
@@ -142,25 +176,21 @@ afterAll(() => {
 })
 
 describe('manager overview page', () => {
-  it('renders the live manager overview shell with fresh KPI cards, recent orders, and popular items', () => {
+  it('renders the live manager overview shell with revenue trend, fresh KPI cards, recent orders, and popular items', () => {
     renderManagerOverviewPage()
 
     expect(screen.getByRole('heading', { name: /^overview$/i })).toBeInTheDocument()
     expect(screen.getByText(/fresh counters are available for this snapshot/i)).toBeInTheDocument()
     expect(screen.getAllByText('Fresh').length).toBeGreaterThanOrEqual(4)
-    expect(screen.getByText('$1,250.50')).toBeInTheDocument()
-    expect(screen.getByText('$27.79')).toBeInTheDocument()
+    expect(screen.getByText('1,250.50 DT')).toBeInTheDocument()
+    expect(screen.getByText('27.79 DT')).toBeInTheDocument()
+    expect(screen.getByText(/16.8% vs yesterday/i)).toBeInTheDocument()
     expect(screen.getByText('Table 7')).toBeInTheDocument()
     expect(screen.getByText('Margherita Pizza')).toBeInTheDocument()
-
-    const workspaceTabs = within(screen.getAllByRole('tablist')[0]).getAllByRole('tab')
-
-    expect(workspaceTabs.map((tab) => tab.textContent?.trim())).toMatchInlineSnapshot(`
-      [
-        "Live overview",
-        "Historical analytics",
-      ]
-    `)
+    expect(screen.getByText(/revenue trend today/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /open analytics/i })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /^analytics$/i })).not.toBeInTheDocument()
+    expect(screen.queryByText('Orders by hour')).not.toBeInTheDocument()
 
     const recentOrdersTable = screen.getAllByRole('table')[0]
     expect(
@@ -214,6 +244,9 @@ describe('manager overview page', () => {
           todayAverageOrderValue: 0,
           activeOrdersCount: 0,
           servedOrdersCount: 0,
+          paidOrdersCount: 0,
+          cancelledOrdersCount: 0,
+          revenueTrend: [],
           recentOrders: [],
           popularItems: [],
         },
@@ -222,10 +255,42 @@ describe('manager overview page', () => {
 
     renderManagerOverviewPage()
 
-    expect(screen.getByText(/no service activity yet/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/no service activity yet/i).length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText(/no orders yet/i)).toBeInTheDocument()
     expect(screen.getByText(/popular items are waiting for demand/i)).toBeInTheDocument()
+    expect(screen.getByText(/open detailed analytics/i)).toBeInTheDocument()
     expect(screen.getAllByText('No data')).toHaveLength(4)
+  })
+
+  it('keeps the overview in an explicit empty state when live freshness is unavailable instead of implying fresh counters', () => {
+    analyticsApiMocks.useGetManagerOverviewQuery.mockReturnValue(
+      createQueryResult({
+        data: {
+          ...liveOverviewFixture,
+          todayRevenue: 0,
+          todayOrdersCount: 0,
+          todayAverageOrderValue: 0,
+          activeOrdersCount: 0,
+          servedOrdersCount: 0,
+          paidOrdersCount: 0,
+          cancelledOrdersCount: 0,
+          revenueTrend: [],
+          recentOrders: [],
+          popularItems: [],
+          freshness: {
+            status: 'unavailable',
+            asOf: '2026-04-28T14:35:00.000Z',
+            source: 'rollup',
+          },
+        },
+      }),
+    )
+
+    renderManagerOverviewPage()
+
+    expect(screen.getAllByText(/no service activity yet/i).length).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByText(/fresh counters are available for this snapshot/i)).not.toBeInTheDocument()
+    expect(screen.getAllByText('Unavailable').length).toBeGreaterThanOrEqual(1)
   })
 
   it('keeps the dashboard usable when the popular items section degrades while the KPI and recent-orders slices still render', () => {
@@ -242,7 +307,7 @@ describe('manager overview page', () => {
 
     expect(screen.getByText(/popular items are delayed/i)).toBeInTheDocument()
     expect(screen.getByText(/the rest of the overview can keep rendering/i)).toBeInTheDocument()
-    expect(screen.getByText('$1,250.50')).toBeInTheDocument()
+    expect(screen.getByText('1,250.50 DT')).toBeInTheDocument()
     expect(screen.getByText('Table 7')).toBeInTheDocument()
   })
 

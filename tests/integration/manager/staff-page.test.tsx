@@ -9,6 +9,7 @@ import type {
   ManagerStaffCreateInvitationBody,
   ManagerStaffInvitationLifecycle,
   ManagerStaffListResponse,
+  ManagerStaffMember,
 } from '@/contracts/rest/manager-staff.contract'
 import { ManagerStaffPage } from '@/pages/manager/manager-staff-page'
 import { baseApi } from '@/services/api/base-api'
@@ -17,8 +18,11 @@ import { authReducer } from '@/store/auth-slice'
 const managerApiMocks = vi.hoisted(() => ({
   useCancelManagerStaffInvitationMutation: vi.fn(),
   useCreateManagerStaffInvitationMutation: vi.fn(),
+  useDeleteManagerStaffMutation: vi.fn(),
   useManagerStaffListQuery: vi.fn(),
   useResendManagerStaffInvitationMutation: vi.fn(),
+  useUpdateManagerStaffMutation: vi.fn(),
+  useUpdateManagerStaffStatusMutation: vi.fn(),
 }))
 
 vi.mock('@/services/api/manager-api', async () => {
@@ -30,9 +34,12 @@ vi.mock('@/services/api/manager-api', async () => {
       managerApiMocks.useCancelManagerStaffInvitationMutation,
     useCreateManagerStaffInvitationMutation:
       managerApiMocks.useCreateManagerStaffInvitationMutation,
+    useDeleteManagerStaffMutation: managerApiMocks.useDeleteManagerStaffMutation,
     useManagerStaffListQuery: managerApiMocks.useManagerStaffListQuery,
     useResendManagerStaffInvitationMutation:
       managerApiMocks.useResendManagerStaffInvitationMutation,
+    useUpdateManagerStaffMutation: managerApiMocks.useUpdateManagerStaffMutation,
+    useUpdateManagerStaffStatusMutation: managerApiMocks.useUpdateManagerStaffStatusMutation,
   }
 })
 
@@ -50,63 +57,103 @@ vi.stubGlobal(
   }),
 )
 
+const pendingRosterInvitationFixture = {
+  invitationId: 'invite-pending',
+  email: 'penny.pending@cauppo.test',
+  name: 'Penny Pending',
+  role: 'CASHIER',
+  contextId: 'rest-1',
+  contextName: 'North Star Bistro',
+  status: 'PENDING',
+  expiresAt: '2026-05-05T10:00:00.000Z',
+  createdAt: '2026-04-28T10:00:00.000Z',
+  cancelledAt: null,
+  declinedAt: null,
+} satisfies ManagerStaffInvitationLifecycle
+
+const rosterFixture: ManagerStaffMember[] = [
+  {
+    id: 'staff-active-001',
+    userId: 'user-active-001',
+    roleId: 'role-active-001',
+    name: 'Alice Active',
+    email: 'alice.active@cauppo.test',
+    role: 'WAITER',
+    status: 'ACTIVE',
+    isActive: true,
+    hireDate: '2026-03-01',
+    employmentType: 'FULL_TIME',
+    availability: {
+      monday: ['09:00-17:00'],
+    },
+    skills: ['floor-service'],
+    invitation: null,
+    createdAt: '2026-03-01T10:00:00.000Z',
+    updatedAt: '2026-04-28T10:00:00.000Z',
+    lastLoginAt: '2026-04-28T08:00:00.000Z',
+  },
+  {
+    id: 'staff-inactive-001',
+    userId: 'user-inactive-001',
+    roleId: 'role-inactive-001',
+    name: 'Ian Inactive',
+    email: 'ian.inactive@cauppo.test',
+    role: 'CHEF',
+    status: 'INACTIVE',
+    isActive: false,
+    hireDate: '2026-02-10',
+    employmentType: 'PART_TIME',
+    availability: {
+      friday: ['16:00-22:00'],
+    },
+    skills: ['prep'],
+    invitation: null,
+    createdAt: '2026-02-10T10:00:00.000Z',
+    updatedAt: '2026-04-25T10:00:00.000Z',
+    lastLoginAt: null,
+  },
+  {
+    id: 'invite-pending',
+    userId: null,
+    roleId: null,
+    name: 'Penny Pending',
+    email: 'penny.pending@cauppo.test',
+    role: 'CASHIER',
+    status: 'PENDING',
+    isActive: false,
+    hireDate: null,
+    employmentType: null,
+    availability: null,
+    skills: [],
+    invitation: pendingRosterInvitationFixture,
+    createdAt: '2026-04-28T10:00:00.000Z',
+    updatedAt: '2026-04-28T10:00:00.000Z',
+    lastLoginAt: null,
+  },
+]
+
+const invitationFixture: ManagerStaffInvitationLifecycle[] = [
+  pendingRosterInvitationFixture,
+  {
+    invitationId: 'invite-cancelled',
+    email: 'celia.cancelled@cauppo.test',
+    name: 'Celia Cancelled',
+    role: 'CHEF',
+    contextId: 'rest-1',
+    contextName: 'North Star Bistro',
+    status: 'CANCELLED',
+    expiresAt: '2026-04-30T10:00:00.000Z',
+    createdAt: '2026-04-23T10:00:00.000Z',
+    cancelledAt: '2026-04-24T10:00:00.000Z',
+    declinedAt: null,
+  },
+]
+
 const workspaceFixture: ManagerStaffListResponse = {
-  invitations: [
-    {
-      invitationId: 'invite-pending',
-      email: 'penny.pending@cauppo.test',
-      name: 'Penny Pending',
-      role: 'CHEF',
-      contextId: 'rest-1',
-      contextName: 'North Star Bistro',
-      status: 'PENDING',
-      expiresAt: '2026-05-05T10:00:00.000Z',
-      createdAt: '2026-04-28T10:00:00.000Z',
-      cancelledAt: null,
-      declinedAt: null,
-    },
-    {
-      invitationId: 'invite-expired',
-      email: 'erin.expired@cauppo.test',
-      name: 'Erin Expired',
-      role: 'WAITER',
-      contextId: 'rest-1',
-      contextName: 'North Star Bistro',
-      status: 'EXPIRED',
-      expiresAt: '2026-04-20T10:00:00.000Z',
-      createdAt: '2026-04-13T10:00:00.000Z',
-      cancelledAt: null,
-      declinedAt: null,
-    },
-    {
-      invitationId: 'invite-cancelled',
-      email: 'celia.cancelled@cauppo.test',
-      name: 'Celia Cancelled',
-      role: 'CASHIER',
-      contextId: 'rest-1',
-      contextName: 'North Star Bistro',
-      status: 'CANCELLED',
-      expiresAt: '2026-04-30T10:00:00.000Z',
-      createdAt: '2026-04-23T10:00:00.000Z',
-      cancelledAt: '2026-04-24T10:00:00.000Z',
-      declinedAt: null,
-    },
-    {
-      invitationId: 'invite-declined',
-      email: 'daria.declined@cauppo.test',
-      name: 'Daria Declined',
-      role: 'CHEF',
-      contextId: 'rest-1',
-      contextName: 'North Star Bistro',
-      status: 'DECLINED',
-      expiresAt: '2026-04-29T10:00:00.000Z',
-      createdAt: '2026-04-22T10:00:00.000Z',
-      cancelledAt: null,
-      declinedAt: '2026-04-23T11:00:00.000Z',
-    },
-  ],
+  staff: rosterFixture,
+  invitations: invitationFixture,
   pagination: {
-    total: 4,
+    total: 3,
     page: 1,
     limit: 100,
     totalPages: 1,
@@ -114,18 +161,21 @@ const workspaceFixture: ManagerStaffListResponse = {
     hasPrevious: false,
   },
   summary: {
-    totalInvitations: 4,
+    totalActive: 1,
+    totalInactive: 1,
+    totalPending: 1,
     waitersCount: 1,
-    chefsCount: 2,
+    chefsCount: 1,
     cashiersCount: 1,
     pendingInvitations: 1,
-    expiredInvitations: 1,
+    expiredInvitations: 0,
     cancelledInvitations: 1,
-    declinedInvitations: 1,
+    declinedInvitations: 0,
   },
 }
 
 const emptyWorkspaceFixture: ManagerStaffListResponse = {
+  staff: [],
   invitations: [],
   pagination: {
     total: 0,
@@ -136,7 +186,9 @@ const emptyWorkspaceFixture: ManagerStaffListResponse = {
     hasPrevious: false,
   },
   summary: {
-    totalInvitations: 0,
+    totalActive: 0,
+    totalInactive: 0,
+    totalPending: 0,
     waitersCount: 0,
     chefsCount: 0,
     cashiersCount: 0,
@@ -149,7 +201,10 @@ const emptyWorkspaceFixture: ManagerStaffListResponse = {
 
 let cancelInvitation: ReturnType<typeof vi.fn>
 let createInvitation: ReturnType<typeof vi.fn>
+let deleteStaff: ReturnType<typeof vi.fn>
 let resendInvitation: ReturnType<typeof vi.fn>
+let updateStaff: ReturnType<typeof vi.fn>
+let updateStaffStatus: ReturnType<typeof vi.fn>
 let refetchWorkspace: ReturnType<typeof vi.fn>
 
 function createStore() {
@@ -237,6 +292,51 @@ beforeEach(() => {
         cancelledAt: '2026-04-28T12:00:00.000Z',
       }),
   }))
+  updateStaff = vi.fn(() => ({
+    unwrap: () =>
+      Promise.resolve({
+        id: 'staff-active-001',
+        userId: 'user-active-001',
+        roleId: 'role-active-001',
+        name: 'Alice Updated',
+        email: 'alice.active@cauppo.test',
+        role: 'CHEF' as const,
+        restaurantId: 'rest-1',
+        isActive: true,
+        createdAt: '2026-03-01T10:00:00.000Z',
+        updatedAt: '2026-04-28T12:00:00.000Z',
+        lastLoginAt: '2026-04-28T08:00:00.000Z',
+      }),
+  }))
+  updateStaffStatus = vi.fn(() => ({
+    unwrap: () =>
+      Promise.resolve({
+        id: 'staff-active-001',
+        userId: 'user-active-001',
+        roleId: 'role-active-001',
+        name: 'Alice Active',
+        email: 'alice.active@cauppo.test',
+        role: 'WAITER' as const,
+        restaurantId: 'rest-1',
+        isActive: false,
+        createdAt: '2026-03-01T10:00:00.000Z',
+        updatedAt: '2026-04-28T12:00:00.000Z',
+        lastLoginAt: '2026-04-28T08:00:00.000Z',
+      }),
+  }))
+  deleteStaff = vi.fn(() => ({
+    unwrap: () =>
+      Promise.resolve({
+        id: 'staff-active-001',
+        userId: 'user-active-001',
+        roleId: 'role-active-001',
+        role: 'WAITER' as const,
+        restaurantId: 'rest-1',
+        isActive: false,
+        deactivatedAt: '2026-04-28T12:30:00.000Z',
+        message: 'Staff access has been revoked for this restaurant scope.',
+      }),
+  }))
   refetchWorkspace = vi.fn()
 
   installManagerWorkspaceMock()
@@ -252,6 +352,18 @@ beforeEach(() => {
     cancelInvitation,
     { isLoading: false },
   ])
+  managerApiMocks.useUpdateManagerStaffMutation.mockImplementation(() => [
+    updateStaff,
+    { isLoading: false },
+  ])
+  managerApiMocks.useUpdateManagerStaffStatusMutation.mockImplementation(() => [
+    updateStaffStatus,
+    { isLoading: false },
+  ])
+  managerApiMocks.useDeleteManagerStaffMutation.mockImplementation(() => [
+    deleteStaff,
+    { isLoading: false },
+  ])
 })
 
 afterEach(() => {
@@ -260,40 +372,31 @@ afterEach(() => {
 })
 
 describe('manager staff page', () => {
-  it('renders invitation lifecycle visibility only and omits roster tabs', () => {
+  it('renders roster rows and invitation lifecycle rows together', () => {
     renderManagerStaffPage()
 
     expect(screen.getByRole('heading', { name: /^staff$/i })).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /active staff/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /inactive staff/i })).not.toBeInTheDocument()
-    expect(screen.getByText(/invitation lifecycle only/i)).toBeInTheDocument()
-    expect(screen.getByText(/penny\.pending@cauppo\.test/i)).toBeInTheDocument()
-    expect(screen.getByText(/erin\.expired@cauppo\.test/i)).toBeInTheDocument()
+    expect(screen.queryByText(/invitation lifecycle only/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/^active roster$/i)).toBeInTheDocument()
+    expect(screen.getByText(/alice\.active@cauppo\.test/i)).toBeInTheDocument()
+    expect(screen.getByText(/ian\.inactive@cauppo\.test/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/penny\.pending@cauppo\.test/i).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/celia\.cancelled@cauppo\.test/i)).toBeInTheDocument()
-    expect(screen.getByText(/daria\.declined@cauppo\.test/i)).toBeInTheDocument()
   })
 
-  it('shows the zero-state shell without manufacturing invitation rows', async () => {
+  it('shows the zero-state shell without manufacturing roster or invitation rows', async () => {
     const user = userEvent.setup()
 
     installManagerWorkspaceMock({ data: emptyWorkspaceFixture })
     renderManagerStaffPage()
 
-    expect(
-      ['Total invitations', 'Pending', 'Expired', 'Cancelled / Declined'].map((label) =>
-        screen.getByText(label).parentElement?.textContent?.replace(/\s+/g, ' ').trim(),
-      ),
-    ).toMatchInlineSnapshot(`
-      [
-        "Total invitations0",
-        "Pending0",
-        "Expired0",
-        "Cancelled / Declined0 / 0",
-      ]
-    `)
+    expect(screen.getByText(/^active staff$/i).parentElement?.textContent).toContain('0')
+    expect(screen.getByText(/^inactive staff$/i).parentElement?.textContent).toContain('0')
+    expect(screen.getByText(/^pending roster$/i).parentElement?.textContent).toContain('0')
 
-    await user.type(screen.getByPlaceholderText(/search invitations/i), 'nobody')
+    await user.type(screen.getByPlaceholderText(/search roster or invitations/i), 'nobody')
 
+    expect(screen.getByText(/no roster rows match the current filters/i)).toBeInTheDocument()
     expect(screen.getByText(/no invitation rows yet/i)).toBeInTheDocument()
   })
 
@@ -318,64 +421,71 @@ describe('manager staff page', () => {
     })
 
     expect(await screen.findByText(/invitation sent/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        /now appears in the invitation lifecycle list with the authoritative seven-day validity window/i,
-      ),
-    ).toBeInTheDocument()
   })
 
-  it('resends an expired invitation and surfaces the success notice', async () => {
+  it('updates a roster member through the edit dialog', async () => {
     const user = userEvent.setup()
 
     renderManagerStaffPage()
 
-    const expiredRow = screen.getByText(/erin\.expired@cauppo\.test/i).closest('tr')
-    expect(expiredRow).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: /edit alice active/i }))
 
-    await user.click(
-      within(expiredRow as HTMLTableRowElement).getByRole('button', { name: /resend/i }),
-    )
+    const dialog = await screen.findByRole('dialog')
+    const nameInput = within(dialog).getByLabelText(/staff name/i)
+    await user.clear(nameInput)
+    await user.type(nameInput, 'Alice Updated')
+    await user.click(within(dialog).getByRole('button', { name: /save changes/i }))
 
     await waitFor(() => {
-      expect(resendInvitation).toHaveBeenCalledWith({
-        invitationId: 'invite-expired',
-        email: 'erin.expired@cauppo.test',
-        name: 'Erin Expired',
-        role: 'WAITER',
+      expect(updateStaff).toHaveBeenCalledWith({
+        staffId: 'staff-active-001',
+        body: {
+          name: 'Alice Updated',
+          role: 'WAITER',
+        },
       })
     })
 
-    expect(await screen.findByText(/invitation resent/i)).toBeInTheDocument()
+    expect(await screen.findByText(/staff member updated/i)).toBeInTheDocument()
   })
 
-  it('cancels a pending invitation through explicit confirmation and surfaces the success notice', async () => {
+  it('deactivates a roster member through the status action', async () => {
     const user = userEvent.setup()
 
     renderManagerStaffPage()
 
-    const pendingRow = screen.getByText(/penny\.pending@cauppo\.test/i).closest('tr')
-    expect(pendingRow).not.toBeNull()
-
-    await user.click(
-      within(pendingRow as HTMLTableRowElement).getByRole('button', { name: /cancel/i }),
-    )
-
-    const dialog = await screen.findByRole('alertdialog')
-    expect(within(dialog).getByText(/cancel invitation\?/i)).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: /confirm cancellation/i }))
+    await user.click(screen.getByRole('button', { name: /deactivate alice active/i }))
 
     await waitFor(() => {
-      expect(cancelInvitation).toHaveBeenCalledWith({ invitationId: 'invite-pending' })
+      expect(updateStaffStatus).toHaveBeenCalledWith({
+        staffId: 'staff-active-001',
+        body: {
+          isActive: false,
+        },
+      })
     })
 
-    expect(await screen.findByText(/invitation cancelled/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/the invitation thread now reflects the authoritative cancelled status/i),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/staff member deactivated/i)).toBeInTheDocument()
   })
 
-  it('renders the degraded retry state when the invitation query fails', async () => {
+  it('removes staff access after explicit confirmation', async () => {
+    const user = userEvent.setup()
+
+    renderManagerStaffPage()
+
+    await user.click(screen.getByRole('button', { name: /remove alice active/i }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: /remove access/i }))
+
+    await waitFor(() => {
+      expect(deleteStaff).toHaveBeenCalledWith({ staffId: 'staff-active-001' })
+    })
+
+    expect(await screen.findByText(/staff access removed/i)).toBeInTheDocument()
+  })
+
+  it('renders the degraded retry state when the staff query fails', async () => {
     const user = userEvent.setup()
 
     installManagerWorkspaceMock({

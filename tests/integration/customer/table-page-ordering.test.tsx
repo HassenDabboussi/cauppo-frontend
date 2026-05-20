@@ -468,7 +468,7 @@ describe('customer table page ordering', () => {
     expect(screen.getByLabelText(/current path/i)).toHaveTextContent('/table/table-001/cart')
     expect(screen.getByText(/2 items across the table/i)).toBeInTheDocument()
     expect(screen.getByText('Customer Test')).toBeInTheDocument()
-    expect(screen.getByText(/subtotal \$28\.00/i)).toBeInTheDocument()
+    expect(screen.getByText(/subtotal 28\.00 DT/i)).toBeInTheDocument()
 
     fireEvent.change(screen.getByPlaceholderText(/enter promo code/i), {
       target: { value: 'SAVE4' },

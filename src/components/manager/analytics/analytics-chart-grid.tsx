@@ -421,7 +421,7 @@ export function AnalyticsChartGrid({
               <AnalyticsFreshnessNote compact freshness={stats.freshness} />
             </div>
           </CardHeader>
-          <CardContent className='flex h-full min-h-80 flex-col justify-between gap-6 p-5 pt-0'>
+          <CardContent className='space-y-4 p-5 pt-0'>
             {peakState ?? (
               <>
                 <div className='rounded-3xl border border-primary/10 bg-primary/5 p-5'>

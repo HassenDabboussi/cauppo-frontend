@@ -13,6 +13,7 @@ import type {
 import type { ManagerFeedbackSummary } from '@/components/manager/feedback/feedback-summary-cards'
 import type { FeedbackStatus } from '@/contracts/rest/feedback.contract'
 import { resolveActiveRoleProtectedRestGateFailure } from '@/lib/active-role-protected-rest'
+import { formatCurrency } from '@/lib/currency'
 import {
   type ManagerFeedbackBatchMutationResponse,
   type ManagerFeedbackDetail,
@@ -43,13 +44,6 @@ export const feedbackWorkspaceTabs = [
   { label: 'Archived', value: 'archived' },
   { label: 'All', value: 'all' },
 ] as const satisfies ReadonlyArray<{ label: string; value: FeedbackWorkspaceTab }>
-
-const currencyFormatter = new Intl.NumberFormat('en-TN', {
-  style: 'currency',
-  currency: 'TND',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
 
 const dateTimeFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -243,7 +237,7 @@ const buildManagerNote = (
 
   const total = detail?.order?.totalPrice ?? feedback.orderTotal
   if (typeof total === 'number') {
-    parts.push(`Total ${currencyFormatter.format(total)}`)
+    parts.push(`Total ${formatCurrency(total)}`)
   }
 
   if (detail?.order?.status) {
@@ -346,7 +340,7 @@ const buildFeedbackRecord = (
     ),
     orderTotalLabel:
       typeof (detail?.order?.totalPrice ?? feedback.orderTotal) === 'number'
-        ? currencyFormatter.format((detail?.order?.totalPrice ?? feedback.orderTotal) as number)
+        ? formatCurrency((detail?.order?.totalPrice ?? feedback.orderTotal) as number)
         : 'Total unavailable',
     acceptedByLabel: buildAcceptedByLabel(detail),
     itemContextLabel,

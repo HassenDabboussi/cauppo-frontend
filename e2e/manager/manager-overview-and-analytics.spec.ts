@@ -12,13 +12,14 @@ import {
   attachOwnerRuntimeCollectors,
   createOwnerStorageStateFixtures,
 } from '../owner-auth'
+import { completeAppOwnedLogin } from '../final-auth-proof'
 import { readStoredAuthSession } from '../phase-3-auth-proof'
+import { resolveSprint32PreferredAcceptedManagerFixture } from '../sprint32-all-issues-fixtures.js'
 import { playwrightHarnessEnv } from '../test-env.js'
-import { ensureAcceptedManagerRolePickerState } from './accepted-manager-proof'
 import {
-  readSprint23AcceptedManagerMetadata,
-  sprint23AcceptedManagerStorageStatePath,
-} from './sprint23-manager-proof-state'
+  ensureAcceptedManagerRolePickerState,
+  waitForAcceptedManagerRolePicker,
+} from './accepted-manager-proof'
 
 const test = base.extend<Record<string, never>, { workerStorageState: string }>(
   createOwnerStorageStateFixtures('/owner/managers'),
@@ -51,7 +52,8 @@ async function restoreAcceptedManagerRolePickerState(
   let lastFailure: string | null = null
 
   while (Date.now() < deadline) {
-    const managerMetadata = readSprint23AcceptedManagerMetadata()
+    const managerFixture = resolveSprint32PreferredAcceptedManagerFixture()
+    const managerMetadata = managerFixture?.metadata ?? null
 
     if (!managerMetadata) {
       await new Promise((resolve) => {
@@ -61,7 +63,7 @@ async function restoreAcceptedManagerRolePickerState(
     }
 
     const managerContext = await browser.newContext({
-      storageState: sprint23AcceptedManagerStorageStatePath,
+      storageState: managerFixture.storagePath,
     })
     const managerPage = await managerContext.newPage()
 
@@ -94,11 +96,37 @@ async function restoreAcceptedManagerRolePickerState(
         managerPage,
       }
     } catch (error) {
-      lastFailure = error instanceof Error ? error.message : String(error)
       await managerContext.close().catch(() => {})
-      await new Promise((resolve) => {
-        setTimeout(resolve, 1_000)
-      })
+
+      try {
+        const freshManagerContext = await browser.newContext({ serviceWorkers: 'block' })
+        const freshManagerPage = await freshManagerContext.newPage()
+
+        await completeAppOwnedLogin(freshManagerPage, {
+          email: managerMetadata.managerEmail,
+          password: 'Task15Invite123!',
+        })
+        await waitForAcceptedManagerRolePicker(freshManagerPage)
+
+        const managerSession = await readStoredAuthSession(freshManagerPage)
+
+        if (managerSession.user?.email !== managerMetadata.managerEmail) {
+          throw new Error(
+            `Accepted manager live login belongs to ${managerSession.user?.email ?? 'unknown'} instead of ${managerMetadata.managerEmail}.`,
+          )
+        }
+
+        return {
+          managerContext: freshManagerContext,
+          managerPage: freshManagerPage,
+        }
+      } catch (freshLoginError) {
+        lastFailure =
+          freshLoginError instanceof Error ? freshLoginError.message : String(freshLoginError)
+        await new Promise((resolve) => {
+          setTimeout(resolve, 1_000)
+        })
+      }
     }
   }
 
@@ -178,12 +206,6 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
             responsePathEndsWith(response.url(), '/v1/manager/analytics/overview'),
           { timeout: 20_000 },
         )
-        const statsResponsePromise = managerPage.waitForResponse(
-          (response) =>
-            response.request().method() === 'GET' &&
-            responsePathEndsWith(response.url(), '/v1/manager/analytics/stats'),
-          { timeout: 20_000 },
-        )
 
         await managerPage.goto('/manager/overview')
         await expect.poll(() => new URL(managerPage.url()).pathname).toBe('/manager/overview')
@@ -191,24 +213,15 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
           managerPage.getByRole('heading', { name: 'Overview', exact: true }),
         ).toBeVisible()
 
-        const [overviewResponse, statsResponse] = await Promise.all([
-          overviewResponsePromise,
-          statsResponsePromise,
-        ])
+        const overviewResponse = await overviewResponsePromise
 
         expectManagerReadOk(overviewResponse, 'Manager overview read')
-        expectManagerReadOk(statsResponse, 'Manager overview companion stats read')
 
-        const [overviewApiResponse, statsApiResponse] = await Promise.all([
-          managerApiContext.get('/api/v1/manager/analytics/overview'),
-          managerApiContext.get('/api/v1/manager/analytics/stats?period=today'),
-        ])
+        const overviewApiResponse = await managerApiContext.get('/api/v1/manager/analytics/overview')
 
         expect(overviewApiResponse.status()).toBe(200)
-        expect(statsApiResponse.status()).toBe(200)
 
         const overviewBody = (await overviewApiResponse.json()) as Record<string, unknown>
-        const statsBody = (await statsApiResponse.json()) as Record<string, unknown>
 
         expect(overviewBody).toEqual(
           expect.objectContaining({
@@ -223,30 +236,10 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
             recentOrders: expect.any(Array),
             restaurantId: expect.any(String),
             restaurantName: expect.any(String),
+            revenueTrend: expect.any(Array),
             servedOrdersCount: expect.any(Number),
             todayOrdersCount: expect.any(Number),
             todayRevenue: expect.any(Number),
-          }),
-        )
-
-        expect(statsBody).toEqual(
-          expect.objectContaining({
-            freshness: expect.objectContaining({
-              asOf: expect.any(String),
-              source: expect.any(String),
-              status: expect.stringMatching(/^(fresh|stale|unavailable)$/),
-            }),
-            ordersByHour: expect.any(Array),
-            ordersByStatus: expect.any(Object),
-            period: expect.any(String),
-            revenueByCategory: expect.any(Array),
-            revenueByDay: expect.any(Array),
-            summary: expect.objectContaining({
-              averageOrderValue: expect.any(Number),
-              totalOrders: expect.any(Number),
-              totalRevenue: expect.any(Number),
-            }),
-            topItems: expect.any(Array),
           }),
         )
 
@@ -255,6 +248,7 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
           managerPage.getByText(/Stale fallback active/i),
           managerPage.getByText(/No analytics snapshot is available for this window yet\./i),
         ])
+        await expect(managerPage.getByText('Revenue trend today')).toBeVisible()
       })
 
       await test.step('prove the manager analytics route renders and keeps approved freshness cues visible', async () => {
@@ -280,10 +274,18 @@ test('Sprint 23 Task 15.5 red phase: accepted manager can use overview and analy
           managerPage.getByText(/Analytics unavailable for this range/i),
         ])
 
-        await expect(managerPage.getByText('Revenue trend')).toBeVisible()
-        await expect(managerPage.getByText('Orders by status')).toBeVisible()
-        await expect(managerPage.getByText('Revenue by category')).toBeVisible()
-        await expect(managerPage.getByText('Orders by hour')).toBeVisible()
+        await expect(
+          managerPage.getByRole('heading', { name: 'Revenue trend', exact: true }),
+        ).toBeVisible()
+        await expect(
+          managerPage.getByRole('heading', { name: 'Orders by status', exact: true }),
+        ).toBeVisible()
+        await expect(
+          managerPage.getByRole('heading', { name: 'Revenue by category', exact: true }),
+        ).toBeVisible()
+        await expect(
+          managerPage.getByRole('heading', { name: 'Orders by hour', exact: true }),
+        ).toBeVisible()
       })
 
       assertNoOwnerRuntimeFailures(collectors, { trackUnauthorizedResponses: true })

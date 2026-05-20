@@ -13,6 +13,7 @@ import type {
   TableSessionParticipantRole,
   TableSessionStatus,
 } from '@/contracts/rest/menu.contract'
+import { formatCurrency as formatPrice } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 type SessionViewPanelProps = {
@@ -36,14 +37,6 @@ const sessionStatusClasses: Record<TableSessionStatus, string> = {
   ACTIVE: 'bg-primary/10 text-primary',
   CANCELLED: 'bg-red-50 text-red-600',
   COMPLETED: 'bg-neutral-100 text-neutral-500',
-}
-
-function formatPrice(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
 }
 
 function getInitials(value: string) {

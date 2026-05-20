@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import type { SessionParticipationMode } from '@/contracts/rest/menu.contract'
+import { formatCurrency } from '@/lib/currency'
 import { useGetMenuItemQuery } from '@/services/api/table-api'
 
 export type DraftCartItem = {
@@ -40,11 +41,7 @@ function formatPrice(value: number | null | undefined) {
     return '--'
   }
 
-  return new Intl.NumberFormat('en-US', {
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    style: 'currency',
-  }).format(value)
+  return formatCurrency(value)
 }
 
 export function MenuItemSheet({
